@@ -1,0 +1,18 @@
+# Compilación
+.build/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Datos sensibles (por si acaso)
+.env
+*.env
+*.p12
+*.cer
+*.mobileprovision
+*.pem
+*.key

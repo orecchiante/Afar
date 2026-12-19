@@ -1,0 +1,174 @@
+import Foundation
+
+/// Valores que controlan las pausas. Todo en segundos salvo el horario (minutos desde medianoche).
+public struct BreakSettings: Equatable {
+    public var frequencySeconds: TimeInterval
+    public var breakLengthSeconds: TimeInterval
+    public var postponeSeconds: TimeInterval
+    public var postponeLimit: Int
+    public var workingHoursEnabled: Bool
+    /// Días activos, con la numeración de Calendar: 1 = domingo ... 7 = sábado.
+    public var workDays: Set<Int>
+    public var workFromMinutes: Int
+    public var workToMinutes: Int
+    public var idleResetEnabled: Bool
+    public var idleResetSeconds: TimeInterval
+
+    public init(frequencySeconds: TimeInterval = 1200,
+                breakLengthSeconds: TimeInterval = 20,
+                postponeSeconds: TimeInterval = 60,
+                postponeLimit: Int = 1,
+                workingHoursEnabled: Bool = true,
+                workDays: Set<Int> = Set(1...7),
+                workFromMinutes: Int = 600,
+                workToMinutes: Int = 1380,
+                idleResetEnabled: Bool = true,
+                idleResetSeconds: TimeInterval = 300) {
+        self.frequencySeconds = frequencySeconds
+        self.breakLengthSeconds = breakLengthSeconds
+        self.postponeSeconds = postponeSeconds
+        self.postponeLimit = postponeLimit
+        self.workingHoursEnabled = workingHoursEnabled
+        self.workDays = workDays
+        self.workFromMinutes = workFromMinutes
+        self.workToMinutes = workToMinutes
+        self.idleResetEnabled = idleResetEnabled
+        self.idleResetSeconds = idleResetSeconds
+    }
+
+    /// ¿Está `date` dentro del horario activo?
+    public func isWithinWorkingHours(_ date: Date, calendar: Calendar = .current) -> Bool {
+        guard workingHoursEnabled else { return true }
+        let c = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let weekday = c.weekday ?? 1
+        // «Hasta las 00:00» significa hasta medianoche.
+        let workToMinutes = self.workToMinutes % 1440 == 0 ? 1440 : self.workToMinutes
+        if workFromMinutes <= workToMinutes {
+            return workDays.contains(weekday) && minutes >= workFromMinutes && minutes < workToMinutes
+        }
+        // Horario que cruza la medianoche (p. ej. 22:00–02:00): la parte de madrugada
+        // pertenece al día anterior.
+        if minutes >= workFromMinutes { return workDays.contains(weekday) }
+        if minutes < workToMinutes {
+            let previous = weekday == 1 ? 7 : weekday - 1
+            return workDays.contains(previous)
+        }
+        return false
+    }
+}
+
+public enum SchedulerStatus: Equatable {
+    case onBreak
+    case paused(until: Date)
+    case outsideWorkingHours
+    case idle
+    case countingDown(remaining: TimeInterval)
+}
+
+/// El «reloj de cocina»: decide cuándo toca pausa. No sabe nada de ventanas ni sonidos.
+public final class BreakScheduler {
+    public private(set) var nextBreakAt: Date
+    public private(set) var isOnBreak = false
+    public private(set) var breakStartedAt: Date?
+    public private(set) var postponesUsed = 0
+    public private(set) var pausedUntil: Date?
+    private var lastFrequency: TimeInterval
+    private var lastIdleWasReset = false
+
+    public init(settings: BreakSettings, now: Date = Date()) {
+        nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
+        lastFrequency = settings.frequencySeconds
+    }
+
+    /// Se llama cada segundo. Devuelve `true` cuando hay que empezar una pausa.
+    @discardableResult
+    public func tick(now: Date, idleSeconds: TimeInterval, settings: BreakSettings,
+                     calendar: Calendar = .current) -> Bool {
+        if isOnBreak { return false }
+
+        if let until = pausedUntil {
+            if now < until { return false }
+            pausedUntil = nil
+            reset(now: now, settings: settings)
+        }
+
+        if settings.frequencySeconds != lastFrequency {
+            lastFrequency = settings.frequencySeconds
+            reset(now: now, settings: settings)
+        }
+
+        if !settings.isWithinWorkingHours(now, calendar: calendar) {
+            // Fuera de horario el contador se queda «lleno»: al entrar en horario empieza de cero.
+            reset(now: now, settings: settings)
+            return false
+        }
+
+        if settings.idleResetEnabled && idleSeconds >= settings.idleResetSeconds {
+            // Inactivo: reinicio silencioso.
+            reset(now: now, settings: settings)
+            lastIdleWasReset = true
+            return false
+        }
+        lastIdleWasReset = false
+
+        return now >= nextBreakAt
+    }
+
+    public func status(now: Date, settings: BreakSettings, calendar: Calendar = .current) -> SchedulerStatus {
+        if isOnBreak { return .onBreak }
+        if let until = pausedUntil, now < until { return .paused(until: until) }
+        if !settings.isWithinWorkingHours(now, calendar: calendar) { return .outsideWorkingHours }
+        if lastIdleWasReset { return .idle }
+        return .countingDown(remaining: max(0, nextBreakAt.timeIntervalSince(now)))
+    }
+
+    public func startBreak(now: Date) {
+        guard !isOnBreak else { return }
+        pausedUntil = nil
+        isOnBreak = true
+        breakStartedAt = now
+    }
+
+    public func canPostpone(settings: BreakSettings) -> Bool {
+        isOnBreak && postponesUsed < settings.postponeLimit
+    }
+
+    /// Pospone la pausa en curso. Devuelve `false` si ya no quedan posposiciones.
+    @discardableResult
+    public func postpone(now: Date, settings: BreakSettings) -> Bool {
+        guard canPostpone(settings: settings) else { return false }
+        postponesUsed += 1
+        isOnBreak = false
+        breakStartedAt = nil
+        nextBreakAt = now.addingTimeInterval(settings.postponeSeconds)
+        return true
+    }
+
+    public func endBreak(now: Date, settings: BreakSettings) {
+        guard isOnBreak else { return }
+        isOnBreak = false
+        breakStartedAt = nil
+        reset(now: now, settings: settings)
+    }
+
+    /// Segundos que le quedan a la pausa en curso (0 cuando ha terminado).
+    public func breakRemaining(now: Date, settings: BreakSettings) -> TimeInterval {
+        guard let start = breakStartedAt else { return 0 }
+        return max(0, settings.breakLengthSeconds - now.timeIntervalSince(start))
+    }
+
+    public func reset(now: Date, settings: BreakSettings) {
+        nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
+        postponesUsed = 0
+    }
+
+    public func pause(until: Date) {
+        pausedUntil = until
+    }
+
+    public func resume(now: Date, settings: BreakSettings) {
+        pausedUntil = nil
+        reset(now: now, settings: settings)
+    }
+}

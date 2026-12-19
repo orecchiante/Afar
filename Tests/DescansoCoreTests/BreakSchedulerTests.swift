@@ -1,0 +1,121 @@
+import XCTest
+@testable import DescansoCore
+
+final class BreakSchedulerTests: XCTestCase {
+    var cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        return c
+    }()
+
+    /// Jueves 17-12-2026 a la hora indicada.
+    func at(_ h: Int, _ m: Int = 0, day: Int = 17) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))!
+    }
+
+    let s = BreakSettings()
+
+    func testBreakAfterTwentyMinutes() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(sch.tick(now: t0 + 1199, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testPostponeOnlyOnce() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+        sch.startBreak(now: t0 + 1200)
+        XCTAssertTrue(sch.canPostpone(settings: s))
+        XCTAssertTrue(sch.postpone(now: t0 + 1205, settings: s))
+        // Vuelve 60 s después.
+        XCTAssertFalse(sch.tick(now: t0 + 1264, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1265, idleSeconds: 0, settings: s, calendar: cal))
+        sch.startBreak(now: t0 + 1265)
+        XCTAssertFalse(sch.canPostpone(settings: s))
+        XCTAssertFalse(sch.postpone(now: t0 + 1266, settings: s))
+        XCTAssertTrue(sch.isOnBreak)
+        // Al terminar la pausa se recupera la posposición para la siguiente.
+        sch.endBreak(now: t0 + 1290, settings: s)
+        XCTAssertTrue(sch.tick(now: t0 + 1290 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+        sch.startBreak(now: t0 + 2490)
+        XCTAssertTrue(sch.canPostpone(settings: s))
+    }
+
+    func testNoBreaksOutsideWorkingHours() {
+        let t0 = at(9, 30)
+        let sch = BreakScheduler(settings: s, now: t0)
+        for i in stride(from: 0, through: 1799, by: 1) {
+            XCTAssertFalse(sch.tick(now: t0 + Double(i), idleSeconds: 0, settings: s, calendar: cal))
+        }
+        // 10:00 en punto: empieza a contar desde cero.
+        XCTAssertEqual(sch.status(now: at(10), settings: s, calendar: cal), .countingDown(remaining: 1200 - 1))
+        XCTAssertFalse(sch.tick(now: at(10, 19), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: at(10, 20), idleSeconds: 0, settings: s, calendar: cal))
+        // 23:00 en adelante: nada.
+        let late = BreakScheduler(settings: s, now: at(22, 59))
+        XCTAssertFalse(late.tick(now: at(23, 30), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertEqual(late.status(now: at(23, 30), settings: s, calendar: cal), .outsideWorkingHours)
+    }
+
+    func testWorkingHoursEdges() {
+        XCTAssertFalse(s.isWithinWorkingHours(at(9, 59), calendar: cal))
+        XCTAssertTrue(s.isWithinWorkingHours(at(10, 0), calendar: cal))
+        XCTAssertTrue(s.isWithinWorkingHours(at(22, 59), calendar: cal))
+        XCTAssertFalse(s.isWithinWorkingHours(at(23, 0), calendar: cal))
+        var noThursday = s
+        noThursday.workDays.remove(5) // jueves
+        XCTAssertFalse(noThursday.isWithinWorkingHours(at(12), calendar: cal))
+        var untilMidnight = s
+        untilMidnight.workToMinutes = 0
+        XCTAssertTrue(untilMidnight.isWithinWorkingHours(at(23, 59), calendar: cal))
+        XCTAssertFalse(untilMidnight.isWithinWorkingHours(at(9, 59), calendar: cal))
+        var overnight = s
+        overnight.workFromMinutes = 22 * 60
+        overnight.workToMinutes = 2 * 60
+        XCTAssertTrue(overnight.isWithinWorkingHours(at(23), calendar: cal))
+        XCTAssertTrue(overnight.isWithinWorkingHours(at(1), calendar: cal))
+        XCTAssertFalse(overnight.isWithinWorkingHours(at(12), calendar: cal))
+    }
+
+    func testIdleResetsCounterSilently() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 900, idleSeconds: 0, settings: s, calendar: cal)
+        // 5 min sin tocar nada: reinicio.
+        XCTAssertFalse(sch.tick(now: t0 + 1300, idleSeconds: 300, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 1300, settings: s, calendar: cal), .idle)
+        // Vuelve el usuario: cuenta 20 min completos desde el último segundo inactivo.
+        XCTAssertFalse(sch.tick(now: t0 + 1301, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertFalse(sch.tick(now: t0 + 1300 + 1199, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1300 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testIdleBelowThresholdDoesNotReset() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 299, settings: s, calendar: cal))
+    }
+
+    func testPauseAndResume() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.pause(until: t0 + 3600)
+        XCTAssertFalse(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 1200, settings: s, calendar: cal), .paused(until: t0 + 3600))
+        // Al acabar la pausa larga, contador desde cero.
+        XCTAssertFalse(sch.tick(now: t0 + 3600, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 4800, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testBreakRemaining() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.startBreak(now: t0)
+        XCTAssertEqual(sch.breakRemaining(now: t0 + 5, settings: s), 15)
+        XCTAssertEqual(sch.breakRemaining(now: t0 + 25, settings: s), 0)
+        XCTAssertFalse(sch.tick(now: t0 + 5000, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.isOnBreak, "la pausa la termina la app (al cerrarse la ventana), no el reloj")
+    }
+}

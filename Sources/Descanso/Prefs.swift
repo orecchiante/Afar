@@ -1,0 +1,106 @@
+import AppKit
+import DescansoCore
+
+/// Claves de UserDefaults y valores por defecto (copiados de la configuración de BreakTimer).
+enum Prefs {
+    static let frequencySeconds = "frequencySeconds"
+    static let breakLengthSeconds = "breakLengthSeconds"
+    static let postponeSeconds = "postponeSeconds"
+    static let postponeLimit = "postponeLimit"
+    static let workingHoursEnabled = "workingHoursEnabled"
+    static let workDays = "workDays"            // texto con los días activos, p. ej. "1234567" (1 = domingo)
+    static let workFromMinutes = "workFromMinutes"
+    static let workToMinutes = "workToMinutes"
+    static let idleResetEnabled = "idleResetEnabled"
+    static let idleResetSeconds = "idleResetSeconds"
+    static let soundEnabled = "soundEnabled"
+    static let soundVolume = "soundVolume"
+    static let breakTitle = "breakTitle"
+    static let breakMessage = "breakMessage"
+    static let backgroundColor = "backgroundColor"
+    static let textColor = "textColor"
+    static let backdropOpacity = "backdropOpacity"
+    static let loginItemConfigured = "loginItemConfigured"
+    /// Solo para pruebas: simula este tiempo de inactividad (segundos). 0 = desactivado.
+    static let debugIdleSeconds = "debugIdleSeconds"
+    /// Solo para pruebas: permite pulsar botones de la pausa desde fuera.
+    static let debugHooks = "debugHooks"
+
+    static func registerDefaults() {
+        UserDefaults.standard.register(defaults: [
+            frequencySeconds: 1200.0,
+            breakLengthSeconds: 20.0,
+            postponeSeconds: 60.0,
+            postponeLimit: 1,
+            workingHoursEnabled: true,
+            workDays: "1234567",
+            workFromMinutes: 600,
+            workToMinutes: 1380,
+            idleResetEnabled: true,
+            idleResetSeconds: 300.0,
+            soundEnabled: true,
+            soundVolume: 0.5,
+            breakTitle: "Time for a break.",
+            breakMessage: "Mira a >6 m y parpadea 4–5 veces",
+            backgroundColor: "#16a085",
+            textColor: "#ffffff",
+            backdropOpacity: 0.7,
+            debugIdleSeconds: 0.0,
+        ])
+    }
+
+    static var d: UserDefaults { .standard }
+
+    static var breakSettings: BreakSettings {
+        BreakSettings(
+            frequencySeconds: max(10, d.double(forKey: frequencySeconds)),
+            breakLengthSeconds: max(1, d.double(forKey: breakLengthSeconds)),
+            postponeSeconds: max(5, d.double(forKey: postponeSeconds)),
+            postponeLimit: max(0, d.integer(forKey: postponeLimit)),
+            workingHoursEnabled: d.bool(forKey: workingHoursEnabled),
+            workDays: Set((d.string(forKey: workDays) ?? "").compactMap { $0.wholeNumberValue }),
+            workFromMinutes: d.integer(forKey: workFromMinutes),
+            workToMinutes: d.integer(forKey: workToMinutes),
+            idleResetEnabled: d.bool(forKey: idleResetEnabled),
+            idleResetSeconds: max(10, d.double(forKey: idleResetSeconds))
+        )
+    }
+}
+
+extension NSColor {
+    convenience init(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        var v: UInt64 = 0
+        Scanner(string: s).scanHexInt64(&v)
+        if s.count != 6 { v = 0x16a085 }
+        self.init(srgbRed: CGFloat((v >> 16) & 0xff) / 255,
+                  green: CGFloat((v >> 8) & 0xff) / 255,
+                  blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+
+    var hexString: String {
+        let c = usingColorSpace(.sRGB) ?? self
+        return String(format: "#%02x%02x%02x",
+                      Int(round(c.redComponent * 255)),
+                      Int(round(c.greenComponent * 255)),
+                      Int(round(c.blueComponent * 255)))
+    }
+}
+
+func formatDuration(_ seconds: TimeInterval) -> String {
+    let s = Int(seconds.rounded(.up))
+    return String(format: "%d:%02d", s / 60, s % 60)
+}
+
+/// Escribe una línea en la salida estándar (útil para pruebas y diagnóstico).
+private let logTimeFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "HH:mm:ss.SSS"
+    return f
+}()
+
+func log(_ message: String) {
+    print("[\(logTimeFormatter.string(from: Date()))] \(message)")
+    fflush(stdout)
+}
