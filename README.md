@@ -1,7 +1,7 @@
 # Afar
 
 App de barra de menús para macOS 14 o posterior que recuerda descansar la vista: por defecto, 20 s cada 20 min
-entre las 10:00 y las 23:00. Hasta la versión 1.0 se llamó Descanso.
+entre las 10:00 y las 23:00.
 
 Durante la pausa se ve un mar con un faro. El sol baja a medida que pasa el tiempo, se esconde justo al
 terminar, y el faro se enciende.
