@@ -1,0 +1,582 @@
+import AppKit
+import ServiceManagement
+
+/// Ventana de ajustes hecha con AppKit, con dos pestañas: Pausas y Apariencia.
+/// Cada cambio se guarda al momento en UserDefaults.
+final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
+    var onTestBreak: (() -> Void)?
+    var onTestSound: (() -> Void)?
+    var onClose: (() -> Void)?
+
+    private var window: NSWindow?
+    private var bindings: [ObjectIdentifier: (NSControl) -> Void] = [:]
+    private var refreshers: [() -> Void] = []
+    private let d = UserDefaults.standard
+    private static let contentWidth: CGFloat = 460
+
+    /// Abre la ventana o, si ya existe, la trae delante (aunque esté minimizada o en otro escritorio).
+    func show() {
+        if window == nil { build() }
+        guard let window else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+
+    /// Guarda el campo que se esté escribiendo, aunque no se haya pulsado Intro.
+    func commitEditing() { window?.makeFirstResponder(nil) }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        commitEditing()
+        return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
+        DispatchQueue.main.async { [weak self] in self?.onClose?() }
+    }
+
+    /// Solo para pruebas: «type:999» escribe en el primer campo sin pulsar Intro; también minimiza y cierra.
+    func debug(_ command: String) {
+        if command.hasPrefix("type:") {
+            func firstField(_ v: NSView) -> NSTextField? {
+                if let f = v as? NSTextField, f.isEditable { return f }
+                return v.subviews.lazy.compactMap(firstField).first
+            }
+            guard let root = window?.contentView, let field = firstField(root) else { return }
+            window?.makeFirstResponder(field)
+            field.currentEditor()?.selectAll(nil)
+            field.currentEditor()?.insertText(String(command.dropFirst(5)))
+        } else if command == "minimize" {
+            window?.miniaturize(nil)
+        } else if command == "close" {
+            window?.performClose(nil)
+        } else if command == "visible" {
+            log("DEBUG ajustes: visible \(window?.isVisible ?? false), minimizada \(window?.isMiniaturized ?? false)")
+        }
+    }
+
+    // MARK: - Construcción
+
+    private func build() {
+        let tabs = SettingsTabs()
+        tabs.tabStyle = .toolbar
+        tabs.addTabViewItem(tab("Pausas", symbol: "timer", breaksPage()))
+        tabs.addTabViewItem(tab("Apariencia", symbol: "sun.horizon", appearancePage()))
+
+        let w = NSWindow(contentViewController: tabs)
+        w.styleMask = [.titled, .closable, .miniaturizable]
+        w.toolbarStyle = .preference
+        w.collectionBehavior = [.moveToActiveSpace]
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        window = w
+        refreshers.forEach { $0() }
+        w.layoutIfNeeded()
+        w.center()
+        w.initialFirstResponder = nil
+        DispatchQueue.main.async { w.makeFirstResponder(nil) } // que no aparezca un campo resaltado al abrir
+    }
+
+    private func tab(_ title: String, symbol: String, _ sections: [NSView]) -> NSTabViewItem {
+        let stack = NSStackView(views: sections)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 20
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let container = NSView()
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 20),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
+        ] + sections.map { $0.widthAnchor.constraint(equalToConstant: Self.contentWidth) })
+        let vc = NSViewController()
+        vc.view = container
+        vc.title = title
+        vc.preferredContentSize = container.fittingSize
+        let item = NSTabViewItem(viewController: vc)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        return item
+    }
+
+    private func breaksPage() -> [NSView] {
+        let hours = toggle(Prefs.workingHoursEnabled, label: "Solo dentro de un horario")
+        let from = timePicker(Prefs.workFromMinutes, label: "Desde")
+        let to = timePicker(Prefs.workToMinutes, label: "Hasta")
+        let days = daysControl()
+        enable([from.control, to.control, days], when: hours)
+
+        let idle = toggle(Prefs.idleResetEnabled, label: "Reiniciar el contador si no uso el Mac")
+        let idleTime = number(Prefs.idleResetSeconds, label: "Tras", scale: 60, range: 1...60, unit: ("minuto", "minutos"))
+        enable(idleTime.controls, when: idle)
+
+        return [
+            section("Ritmo", [
+                row("Una pausa cada", number(Prefs.frequencySeconds, label: "Una pausa cada", scale: 60, range: 1...180, unit: ("minuto", "minutos")).view),
+                row("Duración", number(Prefs.breakLengthSeconds, label: "Duración", scale: 1, range: 5...600, step: 5, unit: ("segundo", "segundos")).view),
+                row("Al posponer, esperar", number(Prefs.postponeSeconds, label: "Al posponer, esperar", scale: 60, range: 1...30, unit: ("minuto", "minutos")).view),
+                row("Posponer como máximo", number(Prefs.postponeLimit, label: "Posponer como máximo", scale: 1, range: 0...5, unit: ("vez", "veces"), isInt: true).view),
+            ]),
+            section("Horario", [
+                row("Solo dentro de un horario", hours),
+                row("Horas", hstack([from.view, label("a"), to.view])),
+                row("Días", days),
+            ]),
+            section("Inactividad", [
+                row("Reiniciar el contador si no uso el Mac", idle),
+                row("Tras", idleTime.view),
+            ]),
+            section(nil, [row("Abrir al iniciar sesión", loginToggle())]),
+        ]
+    }
+
+    private func appearancePage() -> [NSView] {
+        let sound = toggle(Prefs.soundEnabled, label: "Sonar al empezar")
+        let picker = soundPicker()
+        let listen = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "Escuchar")!, target: nil, action: nil)
+        listen.bezelStyle = .circular
+        listen.toolTip = "Escuchar"
+        bind(listen) { [weak self] _ in self?.onTestSound?() }
+        let volume = NSSlider(value: 0.5, minValue: 0, maxValue: 1, target: nil, action: nil)
+        volume.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        volume.setAccessibilityLabel("Volumen")
+        bind(volume) { [d] in d.set(($0 as! NSSlider).doubleValue, forKey: Prefs.soundVolume) }
+        refreshers.append { [d] in volume.doubleValue = d.double(forKey: Prefs.soundVolume) }
+        enable([picker, listen, volume], when: sound)
+
+        let test = NSButton(title: "Probar pausa", target: nil, action: nil)
+        test.bezelStyle = .rounded
+        bind(test) { [weak self] _ in
+            self?.commitEditing()
+            self?.onTestBreak?()
+        }
+
+        return [
+            landscapePicker(),
+            section("Texto", [
+                row("Título", textField(Prefs.breakTitle, label: "Título")),
+                row("Mensaje", textField(Prefs.breakMessage, label: "Mensaje")),
+            ]),
+            section("Sonido", [
+                row("Sonar al empezar", sound),
+                row("Sonido", hstack([picker, listen])),
+                row("Volumen", volume),
+            ]),
+            hstack([NSView(), test]),
+        ]
+    }
+
+    // MARK: - Estructura
+
+    /// Título y tarjeta redondeada con sus filas.
+    private func section(_ title: String?, _ rows: [NSView]) -> NSView {
+        let card = CardView()
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.spacing = 0
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        for (i, r) in rows.enumerated() {
+            if i > 0 {
+                let line = NSBox()
+                line.boxType = .separator
+                stack.addArrangedSubview(line)
+                line.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -28).isActive = true
+            }
+            stack.addArrangedSubview(r)
+            r.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        card.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+        ])
+        guard let title else { return card }
+        let l = label(title)
+        l.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let all = NSStackView(views: [l, card])
+        all.orientation = .vertical
+        all.alignment = .leading
+        all.spacing = 8
+        card.widthAnchor.constraint(equalTo: all.widthAnchor).isActive = true
+        return all
+    }
+
+    private func row(_ title: String, _ control: NSView) -> NSView {
+        let r = NSView()
+        let l = label(title)
+        for v in [l, control] { v.translatesAutoresizingMaskIntoConstraints = false; r.addSubview(v) }
+        NSLayoutConstraint.activate([
+            r.heightAnchor.constraint(equalToConstant: 40),
+            l.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: 14),
+            l.centerYAnchor.constraint(equalTo: r.centerYAnchor),
+            control.trailingAnchor.constraint(equalTo: r.trailingAnchor, constant: -14),
+            control.centerYAnchor.constraint(equalTo: r.centerYAnchor),
+            control.leadingAnchor.constraint(greaterThanOrEqualTo: l.trailingAnchor, constant: 12),
+        ])
+        return r
+    }
+
+    private func label(_ s: String) -> NSTextField { NSTextField(labelWithString: s) }
+
+    private func hstack(_ views: [NSView]) -> NSStackView {
+        let s = NSStackView(views: views)
+        s.spacing = 8
+        s.alignment = .centerY
+        return s
+    }
+
+    // MARK: - Enlace con los ajustes
+
+    private func bind(_ control: NSControl, _ handler: @escaping (NSControl) -> Void) {
+        bindings[ObjectIdentifier(control)] = handler
+        control.target = self
+        control.action = #selector(changed(_:))
+    }
+
+    @objc private func changed(_ sender: NSControl) {
+        bindings[ObjectIdentifier(sender)]?(sender)
+        refreshers.forEach { $0() }
+    }
+
+    private func enable(_ controls: [NSControl], when toggle: NSSwitch) {
+        refreshers.append { controls.forEach { $0.isEnabled = toggle.state == .on } }
+    }
+
+    // MARK: - Controles
+
+    /// Campo numérico con flechas. `scale` convierte la unidad mostrada a la guardada (minutos → segundos).
+    private func number(_ key: String, label name: String, scale: Double, range: ClosedRange<Int>, step: Int = 1,
+                        unit: (one: String, many: String), isInt: Bool = false) -> (view: NSView, controls: [NSControl]) {
+        let field = NSTextField()
+        field.alignment = .right
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.cell?.sendsActionOnEndEditing = true // guardar también al salir del campo, no solo con Intro
+        field.setAccessibilityLabel(name)
+        field.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        // Fuera de rango se ajusta al guardar (sin límites aquí, que solo bloquearían el campo con un pitido).
+        let fmt = NumberFormatter()
+        fmt.maximumFractionDigits = 0
+        field.formatter = fmt
+        let stepper = NSStepper()
+        stepper.minValue = Double(range.lowerBound)
+        stepper.maxValue = Double(range.upperBound)
+        stepper.increment = Double(step)
+        stepper.valueWraps = false
+        stepper.setAccessibilityLabel(name)
+        let unitLabel = label(unit.many)
+        unitLabel.textColor = .secondaryLabelColor
+        unitLabel.widthAnchor.constraint(equalToConstant: 62).isActive = true
+
+        let read: () -> Int = { [d] in
+            let stored = isInt ? Double(d.integer(forKey: key)) : d.double(forKey: key)
+            return Int((stored / scale).rounded())
+        }
+        let write: (Int) -> Void = { [d] v in
+            let v = min(max(v, range.lowerBound), range.upperBound)
+            if isInt { d.set(v, forKey: key) } else { d.set(Double(v) * scale, forKey: key) }
+        }
+        bind(field) {
+            let f = $0 as! NSTextField
+            if !f.stringValue.isEmpty { write(f.integerValue) }
+            f.integerValue = read()
+        }
+        bind(stepper) { [weak self] in
+            let v = ($0 as! NSStepper).integerValue
+            if field.currentEditor() != nil { self?.commitEditing() }
+            write(v)
+        }
+        refreshers.append {
+            let v = read()
+            if field.currentEditor() == nil { field.integerValue = v }
+            stepper.integerValue = v
+            unitLabel.stringValue = v == 1 ? unit.one : unit.many
+        }
+        return (hstack([FieldBox(field), unitLabel, stepper]), [field, stepper])
+    }
+
+    private func toggle(_ key: String, label name: String) -> NSSwitch {
+        let s = NSSwitch()
+        s.controlSize = .small
+        s.setAccessibilityLabel(name)
+        bind(s) { [d] in d.set(($0 as! NSSwitch).state == .on, forKey: key) }
+        refreshers.append { [d] in s.state = d.bool(forKey: key) ? .on : .off }
+        return s
+    }
+
+    private func loginToggle() -> NSSwitch {
+        let s = NSSwitch()
+        s.controlSize = .small
+        s.setAccessibilityLabel("Abrir al iniciar sesión")
+        bind(s) { c in
+            let on = (c as! NSSwitch).state == .on
+            do {
+                if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                log("No se pudo cambiar el inicio automático: \(error)")
+            }
+            // macOS puede exigir que se apruebe a mano: abrir justo esa pantalla.
+            if on, SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        }
+        refreshers.append { s.state = SMAppService.mainApp.status == .enabled ? .on : .off }
+        return s
+    }
+
+    private func timePicker(_ key: String, label name: String) -> (view: NSView, control: NSDatePicker) {
+        let p = NSDatePicker()
+        p.datePickerStyle = .textField
+        p.datePickerElements = .hourMinute
+        p.locale = Locale(identifier: "es_ES")
+        p.isBordered = false
+        p.isBezeled = false
+        p.drawsBackground = false
+        p.focusRingType = .none
+        p.setAccessibilityLabel(name)
+        p.toolTip = "00:00 es medianoche"
+        bind(p) { [d] in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: ($0 as! NSDatePicker).dateValue)
+            d.set((c.hour ?? 0) * 60 + (c.minute ?? 0), forKey: key)
+        }
+        refreshers.append { [d] in
+            let m = d.integer(forKey: key) % 1440
+            p.dateValue = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+        }
+        return (FieldBox(p), p)
+    }
+
+    private func daysControl() -> NSSegmentedControl {
+        // Lunes primero; valores de Calendar (1 = domingo).
+        let days: [(Int, String)] = [(2, "L"), (3, "M"), (4, "X"), (5, "J"), (6, "V"), (7, "S"), (1, "D")]
+        let seg = NSSegmentedControl(labels: days.map(\.1), trackingMode: .selectAny, target: nil, action: nil)
+        seg.setAccessibilityLabel("Días")
+        bind(seg) { [d] c in
+            let s = c as! NSSegmentedControl
+            let on = days.indices.filter { s.isSelected(forSegment: $0) }.map { days[$0].0 }
+            d.set(on.sorted().map(String.init).joined(), forKey: Prefs.workDays)
+        }
+        refreshers.append { [d] in
+            let active = d.string(forKey: Prefs.workDays) ?? ""
+            for (i, day) in days.enumerated() { seg.setSelected(active.contains(String(day.0)), forSegment: i) }
+        }
+        return seg
+    }
+
+    private func textField(_ key: String, label name: String) -> NSView {
+        let f = NSTextField(string: d.string(forKey: key) ?? "")
+        f.isBordered = false
+        f.drawsBackground = false
+        f.focusRingType = .none
+        f.cell?.isScrollable = true
+        f.cell?.wraps = false
+        f.setAccessibilityLabel(name)
+        f.widthAnchor.constraint(equalToConstant: 310).isActive = true
+        f.delegate = self
+        f.identifier = NSUserInterfaceItemIdentifier(key)
+        return FieldBox(f)
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        guard let f = obj.object as? NSTextField, let key = f.identifier?.rawValue,
+              key == Prefs.breakTitle || key == Prefs.breakMessage else { return }
+        d.set(f.stringValue, forKey: key)
+    }
+
+    private func soundPicker() -> NSPopUpButton {
+        let p = NSPopUpButton()
+        p.setAccessibilityLabel("Sonido")
+        func add(_ s: (id: String, name: String)) {
+            p.addItem(withTitle: s.name)
+            p.lastItem?.representedObject = s.id
+        }
+        Sounds.own.forEach(add)
+        p.menu?.addItem(.sectionHeader(title: "Del Mac"))
+        Sounds.system.forEach(add)
+        bind(p) { [weak self] in
+            guard let id = ($0 as! NSPopUpButton).selectedItem?.representedObject as? String else { return }
+            self?.d.set(id, forKey: Prefs.soundName)
+            self?.onTestSound?() // se oye al elegirlo
+        }
+        refreshers.append { [d] in
+            let id = d.string(forKey: Prefs.soundName)
+            p.select(p.itemArray.first { $0.representedObject as? String == id } ?? p.itemArray.first)
+        }
+        return p
+    }
+
+    /// Vista previa grande y, debajo, una muestra por paisaje.
+    private func landscapePicker() -> NSView {
+        let preview = LandscapeView(palette: .current)
+        preview.layer?.cornerRadius = 10
+        preview.layer?.cornerCurve = .continuous
+        preview.heightAnchor.constraint(equalToConstant: 200).isActive = true
+
+        let well = NSColorWell(style: .minimal)
+        well.setAccessibilityLabel("Color del paisaje personalizado")
+        bind(well) { [d] in
+            d.set(($0 as! NSColorWell).color.hexString, forKey: Prefs.customColor)
+            d.set(Palette.customID, forKey: Prefs.landscape)
+        }
+
+        var swatches: [LandscapeSwatch] = []
+        for item in Palette.presets.map({ ($0.id, $0.name) }) + [(Palette.customID, "Tu color")] {
+            let s = LandscapeSwatch(id: item.0, name: item.1)
+            bind(s) { [d] in d.set(($0 as! LandscapeSwatch).id, forKey: Prefs.landscape) }
+            swatches.append(s)
+        }
+        var shown = ""
+        refreshers.append { [d] in
+            let id = d.string(forKey: Prefs.landscape) ?? ""
+            let hex = d.string(forKey: Prefs.customColor) ?? ""
+            well.color = NSColor(hex: hex)
+            well.isHidden = id != Palette.customID
+            for s in swatches {
+                s.palette = s.id == Palette.customID ? Palette(base: NSColor(hex: hex))
+                    : Palette.presets.first { $0.id == s.id }!.palette
+                s.state = s.id == id ? .on : .off
+            }
+            guard shown != id + hex else { return } // no redibujar si no cambió
+            shown = id + hex
+            preview.palette = .current
+            preview.setProgress(0.82) // sol bajo y faro encendiéndose
+        }
+        let row = hstack(swatches + [well, NSView()])
+        row.spacing = 14
+        row.alignment = .top
+        let all = NSStackView(views: [preview, row])
+        all.orientation = .vertical
+        all.alignment = .leading
+        all.spacing = 14
+        preview.widthAnchor.constraint(equalTo: all.widthAnchor).isActive = true
+        return all
+    }
+}
+
+/// Pestañas que no dejan un campo seleccionado al cambiar.
+private final class SettingsTabs: NSTabViewController {
+    override func tabView(_ tabView: NSTabView, willSelect tabViewItem: NSTabViewItem?) {
+        view.window?.makeFirstResponder(nil) // guarda lo que se estuviera escribiendo
+        super.tabView(tabView, willSelect: tabViewItem)
+    }
+
+    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        super.tabView(tabView, didSelect: tabViewItem)
+        DispatchQueue.main.async { [weak self] in self?.view.window?.makeFirstResponder(nil) }
+    }
+}
+
+// MARK: - Piezas dibujadas
+
+/// Fondo de una sección. Se adapta solo a claro y oscuro.
+private final class CardView: NSView {
+    override var wantsUpdateLayer: Bool { true }
+    override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true }
+    required init?(coder: NSCoder) { fatalError() }
+    override func updateLayer() {
+        layer?.cornerRadius = 10
+        layer?.cornerCurve = .continuous
+        layer?.backgroundColor = NSColor.quaternarySystemFill.cgColor
+    }
+}
+
+/// Campo con esquinas redondeadas y borde de color al escribir en él.
+private final class FieldBox: NSView {
+    private let field: NSControl
+    private var observer: NSKeyValueObservation?
+    private var focused = false { didSet { if focused != oldValue { needsDisplay = true } } }
+
+    init(_ field: NSControl) {
+        self.field = field
+        super.init(frame: .zero)
+        wantsLayer = true
+        field.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(field)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 26),
+            field.centerYAnchor.constraint(equalTo: centerYAnchor),
+            field.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observer = window?.observe(\.firstResponder) { [weak self] w, _ in
+            // En la siguiente vuelta: al avisar, el editor de texto todavía no sabe a qué campo pertenece.
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let r = w.firstResponder
+                self.focused = r === self.field || (r as? NSText)?.delegate === self.field
+            }
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) { window?.makeFirstResponder(field) }
+
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        layer?.cornerRadius = 7
+        layer?.cornerCurve = .continuous
+        layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
+        layer?.borderWidth = focused ? 2 : 1
+        layer?.borderColor = (focused ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+    }
+}
+
+/// Muestra pequeña de un paisaje; la elegida lleva un borde.
+private final class LandscapeSwatch: NSButton {
+    let id: String
+    private let scene = LandscapeView(palette: Palette.presets[0].palette)
+    private var drawn = ""
+    var palette = Palette.presets[0].palette {
+        didSet {
+            let key = palette.sky.hexString + palette.zenith.hexString
+            if key != drawn { drawn = key; scene.palette = palette }
+        }
+    }
+    override var state: NSControl.StateValue { didSet { needsDisplay = true } }
+
+    init(id: String, name: String) {
+        self.id = id
+        super.init(frame: .zero)
+        setButtonType(.radio)
+        title = name
+        setAccessibilityLabel(name)
+        toolTip = name
+        wantsLayer = true
+        scene.layer?.cornerRadius = 7
+        scene.layer?.cornerCurve = .continuous
+        let caption = NSTextField(labelWithString: name)
+        caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        caption.setAccessibilityElement(false)
+        for v in [scene, caption] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
+        translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: 72), heightAnchor.constraint(equalToConstant: 68),
+            scene.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            scene.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
+            scene.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
+            scene.heightAnchor.constraint(equalToConstant: 44),
+            caption.centerXAnchor.constraint(equalTo: centerXAnchor),
+            caption.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9).fill() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard state == .on else { return }
+        NSColor.controlAccentColor.setStroke()
+        let ring = NSBezierPath(roundedRect: scene.frame.insetBy(dx: -2, dy: -2), xRadius: 9, yRadius: 9)
+        ring.lineWidth = 2
+        ring.stroke()
+    }
+}

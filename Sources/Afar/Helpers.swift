@@ -1,5 +1,5 @@
 import AppKit
-import DescansoCore
+import AfarCore
 
 /// Constantes compartidas entre el proceso principal y las ayudantes.
 enum Helper {
@@ -15,25 +15,16 @@ enum Helper {
     static let canPostponeArg = "--can-postpone"
     static let exitEnded: Int32 = 0
     static let exitPostponed: Int32 = 10
-    static let commandNotification = Notification.Name("local.fer.descanso.command")
+    static let commandNotification = Notification.Name("local.fer.afar.command")
     static let testBreakCommand = "testBreak"
-    static let debugNotification = Notification.Name("local.fer.descanso.debug")
+    static let showSettingsCommand = "showSettings"
+    static let debugNotification = Notification.Name("local.fer.afar.debug")
 
     static func value(after flag: String) -> String? {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
-}
-
-func playBreakSound(force: Bool = false) -> NSSound? {
-    guard force || Prefs.d.bool(forKey: Prefs.soundEnabled),
-          let url = Bundle.main.url(forResource: "sonido", withExtension: "wav"),
-          let sound = NSSound(contentsOf: url, byReference: true) else { return nil }
-    sound.volume = Float(Prefs.d.double(forKey: Prefs.soundVolume))
-    let playing = sound.play()
-    log("Sonido: \(playing ? "sonando" : "no suena") (volumen \(sound.volume))")
-    return sound
 }
 
 // MARK: - Ayudante de pausa
@@ -55,18 +46,18 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         let settings = Prefs.breakSettings
         let d = Prefs.d
         windows.delegate = self
-        windows.show(title: d.string(forKey: Prefs.breakTitle) ?? "",
-                     message: d.string(forKey: Prefs.breakMessage) ?? "",
-                     background: NSColor(hex: d.string(forKey: Prefs.backgroundColor) ?? ""),
-                     text: NSColor(hex: d.string(forKey: Prefs.textColor) ?? "#ffffff"),
-                     backdropOpacity: CGFloat(d.double(forKey: Prefs.backdropOpacity)),
-                     canPostpone: canPostpone,
-                     postponeLabel: "Posponer \(describeDuration(settings.postponeSeconds))",
-                     total: settings.breakLengthSeconds,
+        windows.show(BreakContent(title: d.string(forKey: Prefs.breakTitle) ?? "",
+                                  message: d.string(forKey: Prefs.breakMessage) ?? "",
+                                  palette: .current,
+                                  postponeLabel: "Posponer \(describeDuration(settings.postponeSeconds))",
+                                  canPostpone: canPostpone,
+                                  total: settings.breakLengthSeconds),
                      remaining: remaining)
-        sound = playBreakSound()
+        sound = Sounds.play()
 
-        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+        // Una revisión por segundo, justo cuando cambia el número.
+        let next = startedAt.addingTimeInterval(Date().timeIntervalSince(startedAt).rounded(.up))
+        let t = Timer(fire: next, interval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
         if d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
@@ -88,7 +79,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
 
     private func tick() {
         let left = remaining
-        windows.update(remaining: left, canPostpone: canPostpone)
+        windows.update(remaining: left)
         if left <= 0 && !finishing {
             // Fin de la pausa: se cierra sola.
             finishing = true
@@ -132,9 +123,24 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
             DistributedNotificationCenter.default().postNotificationName(
                 Helper.commandNotification, object: Helper.testBreakCommand, userInfo: nil, deliverImmediately: true)
         }
-        controller.onTestSound = { [weak self] in self?.sound = playBreakSound(force: true) }
+        controller.onTestSound = { [weak self] in self?.sound = Sounds.play(force: true) }
         controller.onClose = { NSApp.terminate(nil) }
+        NSApp.mainMenu = makeMenu()
         controller.show()
+        // «Ajustes…» con la ventana ya abierta: es esta ayudante quien se pone delante, porque
+        // macOS no deja que lo haga por ella otro proceso que está en segundo plano.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Helper.commandNotification, object: Helper.showSettingsCommand, queue: .main
+        ) { [weak self] _ in self?.controller.show() }
+        if Prefs.d.bool(forKey: Prefs.debugHooks) {
+            DistributedNotificationCenter.default().addObserver(
+                forName: Helper.debugNotification, object: nil, queue: .main
+            ) { [weak self] note in
+                guard let cmd = note.object as? String else { return }
+                if cmd == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }
+                self?.controller.debug(cmd)
+            }
+        }
 
         let src = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
         src.setEventHandler { NSApp.terminate(nil) }
@@ -142,6 +148,36 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
         parentWatcher = src
     }
     private var parentWatcher: DispatchSourceProcess?
+
+    /// Clic en el icono del Dock.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        controller.show()
+        return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        controller.commitEditing()
+        return .terminateNow
+    }
+
+    /// Menú mínimo: sin él no funcionan copiar, pegar ni cerrar con el teclado.
+    private func makeMenu() -> NSMenu {
+        let main = NSMenu()
+        func submenu(_ title: String, _ items: [(String, Selector, String)]) {
+            let m = NSMenu(title: title)
+            for (t, a, k) in items { m.addItem(withTitle: t, action: a, keyEquivalent: k) }
+            let holder = NSMenuItem()
+            holder.submenu = m
+            main.addItem(holder)
+        }
+        submenu("Afar", [("Cerrar ajustes", #selector(NSApplication.terminate(_:)), "q")])
+        submenu("Edición", [("Deshacer", Selector(("undo:")), "z"), ("Cortar", #selector(NSText.cut(_:)), "x"),
+                            ("Copiar", #selector(NSText.copy(_:)), "c"), ("Pegar", #selector(NSText.paste(_:)), "v"),
+                            ("Seleccionar todo", #selector(NSText.selectAll(_:)), "a")])
+        submenu("Ventana", [("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m"),
+                            ("Cerrar", #selector(NSWindow.performClose(_:)), "w")])
+        return main
+    }
 }
 
 // MARK: - Ayudante del menú de la barra

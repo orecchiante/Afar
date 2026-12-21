@@ -1,0 +1,159 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.30980,0.56078,0.86667,1.00000",
+          "srgb:0.07059,0.19608,0.48627,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.08627,0.14902,0.30980,1.00000",
+          "srgb:0.02745,0.05098,0.12549,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": "automatic"
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.03922,0.12157,0.34510,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.04706,0.10196,0.25882,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "image-name": "mar.png",
+          "name": "mar"
+        }
+      ],
+      "name": "Mar",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.05882,0.18431,0.47843,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.16471,0.34118,0.65882,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "image-name": "franjas.png",
+          "name": "franjas"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,0.85098,0.47059,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.85098,0.47059,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "image-name": "luz.png",
+          "name": "luz"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.87451,0.91373,0.98431,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "image-name": "torre.png",
+          "name": "torre"
+        }
+      ],
+      "name": "Faro",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,0.91373,0.69020,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.85098,0.47059,1.00000"
+              }
+            }
+          ],
+          "glass": false,
+          "image-name": "haces.png",
+          "name": "haces"
+        }
+      ],
+      "name": "Haces",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

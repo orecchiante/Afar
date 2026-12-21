@@ -12,6 +12,7 @@ struct Note {
     var gain: Double = 1
     var decay: Double
     var harmonics: [(Double, Double)] = [(1, 1)]   // (múltiplo, amplitud)
+    var attack: Double = 0.012                     // segundos hasta el volumen máximo
     var detune: Double = 0                         // segunda voz ligeramente desafinada: «brillo» suave
 }
 
@@ -22,7 +23,7 @@ func render(_ notes: [Note], duration: Double) -> [Double] {
         let s0 = Int(note.start * rate)
         for i in s0..<n {
             let t = Double(i - s0) / rate
-            let attack = min(1, t / 0.012)           // ataque suave (12 ms), sin golpe seco
+            let attack = min(1, t / note.attack)     // sin golpe seco
             let env = attack * exp(-t / note.decay)
             if env < 0.0005 && t > 0.1 { break }
             var v = 0.0
@@ -58,19 +59,20 @@ func writeWav(_ samples: [Double], _ name: String) {
 }
 
 // Notas (Hz)
+let A4 = 440.0, D5 = 587.33, A5 = 880.0
 let C5 = 523.25, E5 = 659.25, G5 = 783.99, E4 = 329.63, C6 = 1046.5
 
 // 1. Cuenco: una nota grave y larga (Mi), armónicos limpios y un leve batido que «respira».
 writeWav(render([
     Note(freq: E4, start: 0, decay: 1.6, harmonics: [(1, 1), (2, 0.35), (3, 0.12), (4, 0.05)], detune: 1.1),
-], duration: 4.0), "1-cuenco.wav")
+], duration: 4.0), "cuenco.wav")
 
 // 2. Campanilla: «ding-dong» de dos notas (Mi → Do), como un timbre amable.
 let bell: [(Double, Double)] = [(1, 1), (2, 0.25), (3, 0.08)]
 writeWav(render([
     Note(freq: E5, start: 0, decay: 0.9, harmonics: bell),
     Note(freq: C5, start: 0.42, decay: 1.2, harmonics: bell),
-], duration: 3.0), "2-campanilla.wav")
+], duration: 3.0), "campanilla.wav")
 
 // 3. Acorde: Do-Mi-Sol-Do subiendo, suave (tipo kalimba).
 let kal: [(Double, Double)] = [(1, 1), (2, 0.12), (4, 0.05)]
@@ -79,4 +81,19 @@ writeWav(render([
     Note(freq: E5, start: 0.13, gain: 0.85, decay: 0.8, harmonics: kal),
     Note(freq: G5, start: 0.26, gain: 0.8, decay: 0.9, harmonics: kal),
     Note(freq: C6, start: 0.39, gain: 0.7, decay: 1.3, harmonics: kal),
-], duration: 3.0), "3-acorde.wav")
+], duration: 3.0), "acorde.wav")
+
+// 4. Madera: dos toques cortos y secos de marimba (La → Re).
+let wood: [(Double, Double)] = [(1, 1), (4, 0.22), (10, 0.04)]
+writeWav(render([
+    Note(freq: A4, start: 0, gain: 0.9, decay: 0.28, harmonics: wood, attack: 0.004),
+    Note(freq: D5, start: 0.2, decay: 0.42, harmonics: wood, attack: 0.004),
+], duration: 2.0), "madera.wav")
+
+// 5. Brisa: tres notas que entran despacio y se funden, sin golpe inicial.
+let air: [(Double, Double)] = [(1, 1), (2, 0.1)]
+writeWav(render([
+    Note(freq: A4, start: 0, gain: 0.8, decay: 1.1, harmonics: air, attack: 0.35, detune: 0.8),
+    Note(freq: E5, start: 0.3, gain: 0.7, decay: 1.1, harmonics: air, attack: 0.35, detune: 0.9),
+    Note(freq: A5, start: 0.6, gain: 0.4, decay: 1.2, harmonics: air, attack: 0.4, detune: 1.1),
+], duration: 4.0), "brisa.wav")

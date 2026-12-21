@@ -1,12 +1,16 @@
 import AppKit
 
-// Un mismo programa con tres papeles:
+// Un mismo programa con cuatro papeles:
 //  - sin argumentos: icono de la barra + reloj (siempre encendido, muy ligero)
 //  - --break: ventana de pausa (se cierra al terminar la pausa)
 //  - --settings: ventana de ajustes (se cierra al cerrar la ventana)
 //  - --menu: menú del icono de la barra (se cierra al elegir una opción)
 let app = NSApplication.shared
 let args = CommandLine.arguments
+if let i = args.firstIndex(of: "--snapshot") {
+    Prefs.registerDefaults()
+    renderSnapshot(Array(args[(i + 1)...]))
+}
 let delegate: NSApplicationDelegate
 if args.contains(Helper.breakArg) {
     delegate = BreakHelperDelegate()
@@ -18,5 +22,6 @@ if args.contains(Helper.breakArg) {
     delegate = AppDelegate()
 }
 app.delegate = delegate
-app.setActivationPolicy(.accessory) // sin icono en el Dock
+// Solo los ajustes aparecen en el Dock y en ⌘Tab: son una ventana normal que hay que poder reencontrar.
+app.setActivationPolicy(args.contains(Helper.settingsArg) ? .regular : .accessory)
 app.run()

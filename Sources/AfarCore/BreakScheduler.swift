@@ -81,7 +81,7 @@ public final class BreakScheduler {
         lastFrequency = settings.frequencySeconds
     }
 
-    /// Se llama cada segundo. Devuelve `true` cuando hay que empezar una pausa.
+    /// Se llama cada pocos segundos. Devuelve `true` cuando hay que empezar una pausa.
     @discardableResult
     public func tick(now: Date, idleSeconds: TimeInterval, settings: BreakSettings,
                      calendar: Calendar = .current) -> Bool {
@@ -125,13 +125,13 @@ public final class BreakScheduler {
 
     public func startBreak(now: Date) {
         guard !isOnBreak else { return }
-        pausedUntil = nil
+        // Una pausa a mano no reactiva las pausas detenidas («Pausar las pausas» sigue en pie).
         isOnBreak = true
         breakStartedAt = now
     }
 
     public func canPostpone(settings: BreakSettings) -> Bool {
-        isOnBreak && postponesUsed < settings.postponeLimit
+        isOnBreak && pausedUntil == nil && postponesUsed < settings.postponeLimit
     }
 
     /// Pospone la pausa en curso. Devuelve `false` si ya no quedan posposiciones.
@@ -161,6 +161,16 @@ public final class BreakScheduler {
     public func reset(now: Date, settings: BreakSettings) {
         nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
         postponesUsed = 0
+    }
+
+    /// El Mac despertó. Si el reposo duró al menos el tiempo de inactividad elegido, cuenta como
+    /// descanso y el contador empieza de cero.
+    @discardableResult
+    public func wake(now: Date, sleptSince: Date, settings: BreakSettings) -> Bool {
+        guard !isOnBreak, settings.idleResetEnabled,
+              now.timeIntervalSince(sleptSince) >= settings.idleResetSeconds else { return false }
+        reset(now: now, settings: settings)
+        return true
     }
 
     public func pause(until: Date) {

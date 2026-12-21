@@ -1,5 +1,5 @@
 import XCTest
-@testable import DescansoCore
+@testable import AfarCore
 
 final class BreakSchedulerTests: XCTestCase {
     var cal: Calendar = {
@@ -117,5 +117,31 @@ final class BreakSchedulerTests: XCTestCase {
         XCTAssertEqual(sch.breakRemaining(now: t0 + 25, settings: s), 0)
         XCTAssertFalse(sch.tick(now: t0 + 5000, idleSeconds: 0, settings: s, calendar: cal))
         XCTAssertTrue(sch.isOnBreak, "la pausa la termina la app (al cerrarse la ventana), no el reloj")
+    }
+
+    func testWakeAfterLongSleepResetsCounter() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(sch.wake(now: t0 + 7200, sleptSince: t0 + 600, settings: s))
+        XCTAssertFalse(sch.tick(now: t0 + 7200, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 7200 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testWakeAfterShortSleepKeepsCounter() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(sch.wake(now: t0 + 660, sleptSince: t0 + 600, settings: s))
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testManualBreakKeepsLongPause() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.pause(until: t0 + 7200)
+        sch.startBreak(now: t0 + 60)
+        XCTAssertEqual(sch.status(now: t0 + 60, settings: s, calendar: cal), .onBreak)
+        XCTAssertFalse(sch.canPostpone(settings: s))
+        sch.endBreak(now: t0 + 80, settings: s)
+        XCTAssertEqual(sch.status(now: t0 + 80, settings: s, calendar: cal), .paused(until: t0 + 7200))
     }
 }

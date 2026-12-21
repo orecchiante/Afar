@@ -1,7 +1,7 @@
 import AppKit
-import DescansoCore
+import AfarCore
 
-/// Claves de UserDefaults y valores por defecto (copiados de la configuración de BreakTimer).
+/// Claves de UserDefaults y valores por defecto.
 enum Prefs {
     static let frequencySeconds = "frequencySeconds"
     static let breakLengthSeconds = "breakLengthSeconds"
@@ -17,9 +17,9 @@ enum Prefs {
     static let soundVolume = "soundVolume"
     static let breakTitle = "breakTitle"
     static let breakMessage = "breakMessage"
-    static let backgroundColor = "backgroundColor"
-    static let textColor = "textColor"
-    static let backdropOpacity = "backdropOpacity"
+    static let soundName = "soundName"
+    static let landscape = "landscape"
+    static let customColor = "customColor"
     static let loginItemConfigured = "loginItemConfigured"
     /// Solo para pruebas: simula este tiempo de inactividad (segundos). 0 = desactivado.
     static let debugIdleSeconds = "debugIdleSeconds"
@@ -40,11 +40,11 @@ enum Prefs {
             idleResetSeconds: 300.0,
             soundEnabled: true,
             soundVolume: 0.5,
-            breakTitle: "Time for a break.",
+            breakTitle: "Descansa los ojos",
             breakMessage: "Mira a >6 m y parpadea 4–5 veces",
-            backgroundColor: "#16a085",
-            textColor: "#ffffff",
-            backdropOpacity: 0.7,
+            soundName: Sounds.own[0].id,
+            landscape: Palette.presets[0].id,
+            customColor: "#a8452f",
             debugIdleSeconds: 0.0,
         ])
     }
@@ -73,7 +73,7 @@ extension NSColor {
         if s.hasPrefix("#") { s.removeFirst() }
         var v: UInt64 = 0
         Scanner(string: s).scanHexInt64(&v)
-        if s.count != 6 { v = 0x16a085 }
+        if s.count != 6 { v = 0x2b5da8 }
         self.init(srgbRed: CGFloat((v >> 16) & 0xff) / 255,
                   green: CGFloat((v >> 8) & 0xff) / 255,
                   blue: CGFloat(v & 0xff) / 255, alpha: 1)

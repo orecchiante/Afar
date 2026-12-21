@@ -1,6 +1,6 @@
 import AppKit
 import ServiceManagement
-import DescansoCore
+import AfarCore
 
 /// Proceso principal: solo el icono de la barra y el reloj. Las ventanas (pausa y ajustes) se abren
 /// en procesos ayudantes que se cierran al terminar, para que este proceso no cargue con su memoria.
@@ -21,8 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpLoginItemOnFirstRun()
 
         listenForCommands()
+        watchSleep()
         if Prefs.d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
-        log("Descanso iniciado. Ajustes: \(Prefs.breakSettings)")
+        log("Afar iniciado. Ajustes: \(Prefs.breakSettings)")
         tick()
     }
 
@@ -113,12 +114,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "eye", accessibilityDescription: "Descanso")
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        statusItem.button?.image = Self.menuBarIcon()
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusItemClicked)
         statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+    }
+
+    /// Faro en una sola tinta; macOS le pone el color de la barra.
+    static func menuBarIcon() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+            func shape(_ points: [(CGFloat, CGFloat)]) {
+                let p = NSBezierPath()
+                for (i, q) in points.enumerated() {
+                    if i == 0 { p.move(to: NSPoint(x: q.0, y: q.1)) } else { p.line(to: NSPoint(x: q.0, y: q.1)) }
+                }
+                p.close()
+                p.fill()
+            }
+            shape([(5.2, 1), (12.8, 1), (12.35, 4.2), (5.65, 4.2)])        // torre, en dos tramos
+            shape([(5.85, 5.6), (12.15, 5.6), (11.5, 10.2), (6.5, 10.2)])
+            shape([(7.4, 11.4), (10.6, 11.4), (10.6, 14), (7.4, 14)])      // linterna
+            shape([(6.6, 14.6), (11.4, 14.6), (9, 17.2)])                  // techo
+            shape([(5.8, 12.4), (5.8, 13.2), (0.8, 15), (0.8, 10.6)])      // haces de luz
+            shape([(12.2, 12.4), (12.2, 13.2), (17.2, 15), (17.2, 10.6)])
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Afar"
+        return image
     }
 
     @objc private func statusItemClicked() {
@@ -217,7 +241,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         if let p = settingsProcess, p.isRunning {
-            NSRunningApplication(processIdentifier: p.processIdentifier)?.activate()
+            DistributedNotificationCenter.default().postNotificationName(
+                Helper.commandNotification, object: Helper.showSettingsCommand, userInfo: nil, deliverImmediately: true)
             return
         }
         settingsProcess = launchHelper([Helper.settingsArg]) { [weak self] _ in
@@ -242,6 +267,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Abrir Afar cuando ya está funcionando (Finder, Spotlight) muestra los ajustes.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openSettings()
+        return false
+    }
+
+    /// El tiempo con el Mac en reposo también es descanso: al despertar no debe saltar una pausa atrasada.
+    private func watchSleep() {
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.sleptAt = Date()
+        }
+        center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, let since = self.sleptAt else { return }
+            self.sleptAt = nil
+            if self.scheduler.wake(now: Date(), sleptSince: since, settings: Prefs.breakSettings) {
+                log("El Mac estuvo en reposo: contador reiniciado")
+            }
+            self.updateMenu()
+        }
+    }
+    private var sleptAt: Date?
+
     // MARK: - Abrir al iniciar sesión
 
     private func setUpLoginItemOnFirstRun() {
@@ -257,11 +305,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Prefs.d.set(true, forKey: Prefs.loginItemConfigured)
     }
 
-    // MARK: - Modo de prueba (solo con `defaults write local.fer.descanso debugHooks -bool true`)
+    // MARK: - Modo de prueba (solo con `defaults write local.fer.afar debugHooks -bool true`)
 
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("local.fer.descanso.debug"), object: nil, queue: .main
+            forName: Notification.Name("local.fer.afar.debug"), object: nil, queue: .main
         ) { [weak self] note in
             guard let self, let cmd = note.object as? String else { return }
             switch cmd {
