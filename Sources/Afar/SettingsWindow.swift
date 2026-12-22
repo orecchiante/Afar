@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 
-/// Ventana de ajustes hecha con AppKit, con dos pestañas: Pausas y Apariencia.
+/// Ventana de ajustes hecha con AppKit, con tres pestañas: Pausas, Apariencia y General.
 /// Cada cambio se guarda al momento en UserDefaults.
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     var onTestBreak: (() -> Void)?
@@ -67,6 +67,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             field.currentEditor()?.insertText(String(command.dropFirst(5)))
         } else if command == "appearance" {
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
+        } else if command == "general" {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 2
         } else if command == "pausas" {
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
         } else if command.hasPrefix("height:"), let w = window, let h = Double(command.dropFirst(7)) {
@@ -92,6 +94,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         tabs.tabStyle = .toolbar
         tabs.addTabViewItem(tab("Pausas", symbol: "timer", breaksPage()))
         tabs.addTabViewItem(tab("Apariencia", symbol: "sun.horizon", appearancePage()))
+        tabs.addTabViewItem(tab("General", symbol: "gearshape", generalPage()))
 
         let w = NSWindow(contentViewController: tabs)
         w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
@@ -186,10 +189,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let idleRow = row("Tiempo sin usarlo", idleTime.view)
         enable(idleTime.controls, rows: [idleRow], when: idle)
 
-        let version = label(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
-        version.textColor = .secondaryLabelColor
-        version.isSelectable = true
-
         return [
             section("Ritmo", [
                 row("Una pausa cada", number(Prefs.frequencySeconds, label: "Una pausa cada", scale: 60, range: 1...180, unit: ("minuto", "minutos")).view),
@@ -210,10 +209,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 row("Reiniciar el contador si no uso el Mac", idle),
                 idleRow,
             ]),
-            section("General", [
-                row("Abrir al iniciar sesión", loginToggle()),
-                row("Versión", version),
-            ]),
+        ]
+    }
+
+    /// Lo que es de la app y no de las pausas.
+    private func generalPage() -> [NSView] {
+        let version = label(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+        version.textColor = .secondaryLabelColor
+        version.isSelectable = true
+
+        return [
+            section("Inicio", [row("Abrir al iniciar sesión", loginToggle())]),
+            section("Acerca de Afar", [row("Versión", version)]),
         ]
     }
 
