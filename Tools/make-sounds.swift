@@ -17,7 +17,7 @@ struct Note {
 }
 
 /// `fadeOut`: segundos finales que bajan hasta el silencio, para que no se corte de golpe.
-func render(_ notes: [Note], duration: Double, fadeOut: Double = 0) -> [Double] {
+func render(_ notes: [Note], duration: Double, fadeOut: Double = 0.4) -> [Double] {
     let n = Int(rate * duration)
     var out = [Double](repeating: 0, count: n)
     for note in notes {
@@ -41,8 +41,37 @@ func render(_ notes: [Note], duration: Double, fadeOut: Double = 0) -> [Double] 
     }
     let fade = Int(rate * fadeOut)
     for i in 0..<fade { out[n - 1 - i] *= Double(i) / Double(fade) }
-    let peak = out.map(abs).max() ?? 1
-    return out.map { $0 / peak * 0.85 }
+    // Todos con el mismo volumen percibido, sin pasar de 0,85 de pico.
+    let gain = min(pow(10, (targetLoudness - loudness(out)) / 20), 0.85 / (out.map(abs).max() ?? 1))
+    return out.map { $0 * gain }
+}
+
+/// Volumen percibido (LUFS, norma ITU-R BS.1770) de los 0,4 s más fuertes. El valor común es el que
+/// alcanza el más suave, Madera, sin distorsionar.
+let targetLoudness = -11.2
+func loudness(_ x: [Double]) -> Double {
+    func filter(_ x: [Double], _ b: [Double], _ a: [Double]) -> [Double] {
+        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+        return x.map { v in
+            let y = b[0] * v + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2
+            (x2, x1, y2, y1) = (x1, v, y1, y)
+            return y
+        }
+    }
+    // Coeficientes de la norma, recalculados para 44,1 kHz.
+    let k = tan(.pi * 1681.97 / rate), q = 0.7071752, v = pow(10, 3.99984 / 20), vb = pow(v, 0.4996667741545416), n = 1 + k / q + k * k
+    let shelf = filter(x, [(v + vb * k / q + k * k) / n, 2 * (k * k - v) / n, (v - vb * k / q + k * k) / n],
+                       [2 * (k * k - 1) / n, (1 - k / q + k * k) / n])
+    let h = tan(.pi * 38.135 / rate), hq = 0.500327, m = 1 + h / hq + h * h
+    let y = filter(shelf, [1, -2, 1], [2 * (h * h - 1) / m, (1 - h / hq + h * h) / m])
+    let window = Int(rate * 0.4)
+    var loudest = 0.0
+    for i in stride(from: 0, through: max(0, y.count - window), by: window / 4) {
+        var sum = 0.0
+        for v in y[i..<min(i + window, y.count)] { sum += v * v }
+        loudest = max(loudest, sum / Double(window))
+    }
+    return -0.691 + 10 * log10(loudest)
 }
 
 func writeWav(_ samples: [Double], _ name: String) {
@@ -77,61 +106,62 @@ writeWav(render([
     Note(freq: C5, start: 0.42, decay: 1.2, harmonics: bell),
 ], duration: 3.0), "campanilla.wav")
 
-// 3. Acorde: Do-Mi-Sol-Do subiendo, suave (tipo kalimba).
+// 3. Acorde, final: Do-Mi-Sol-Do subiendo, suave (tipo kalimba).
 let kal: [(Double, Double)] = [(1, 1), (2, 0.12), (4, 0.05)]
 writeWav(render([
     Note(freq: C5, start: 0.00, gain: 0.9, decay: 0.8, harmonics: kal),
     Note(freq: E5, start: 0.13, gain: 0.85, decay: 0.8, harmonics: kal),
     Note(freq: G5, start: 0.26, gain: 0.8, decay: 0.9, harmonics: kal),
     Note(freq: C6, start: 0.39, gain: 0.7, decay: 1.3, harmonics: kal),
-], duration: 3.0), "acorde.wav")
+], duration: 3.0), "acorde-final.wav")
 
-// 4. Madera: dos toques cortos y secos de marimba (La → Re).
+// 4. Madera, final: dos toques cortos y secos de marimba (La → Re).
 let wood: [(Double, Double)] = [(1, 1), (4, 0.22), (10, 0.04)]
 writeWav(render([
     Note(freq: A4, start: 0, gain: 0.9, decay: 0.28, harmonics: wood, attack: 0.004),
     Note(freq: D5, start: 0.2, decay: 0.42, harmonics: wood, attack: 0.004),
-], duration: 2.0), "madera.wav")
+], duration: 2.0), "madera-final.wav")
 
-// 5. Brisa: tres notas que entran despacio y se funden, sin golpe inicial.
+// 5. Brisa, final: tres notas que suben, entran despacio y se funden, sin golpe inicial.
 let air: [(Double, Double)] = [(1, 1), (2, 0.1)]
 writeWav(render([
     Note(freq: A4, start: 0, gain: 0.8, decay: 1.1, harmonics: air, attack: 0.35, detune: 0.8),
     Note(freq: E5, start: 0.3, gain: 0.7, decay: 1.1, harmonics: air, attack: 0.35, detune: 0.9),
     Note(freq: A5, start: 0.6, gain: 0.4, decay: 1.2, harmonics: air, attack: 0.4, detune: 1.1),
-], duration: 4.0), "brisa.wav")
+], duration: 4.0), "brisa-final.wav")
 
-// Finales de la pausa: el mismo instrumento con la melodía al revés, para reconocer cuál es cuál.
-// Se llaman igual que su inicio, con «-final».
+// La otra mitad de cada pareja: el mismo instrumento con la melodía al revés.
+// Regla: la melodía baja al empezar la pausa (soltar) y sube al terminar (volver).
+// El final se llama igual que su inicio, con «-final».
 
 // Cuenco: es una sola nota, así que el final suena una quinta más arriba (Si) y más corto.
 writeWav(render([
     Note(freq: B4, start: 0, decay: 1.1, harmonics: [(1, 1), (2, 0.35), (3, 0.12), (4, 0.05)], detune: 1.1),
-], duration: 3.0, fadeOut: 0.4), "cuenco-final.wav")
+], duration: 3.0), "cuenco-final.wav")
 
-// Campanilla: Do → Mi.
+// Campanilla, final: Do → Mi.
 writeWav(render([
     Note(freq: C5, start: 0, decay: 0.9, harmonics: bell),
     Note(freq: E5, start: 0.42, decay: 1.0, harmonics: bell),
-], duration: 3.0, fadeOut: 0.4), "campanilla-final.wav")
+], duration: 3.0), "campanilla-final.wav")
 
-// Acorde: Do-Sol-Mi-Do bajando.
+// Acorde, inicio: Do-Sol-Mi-Do bajando.
 writeWav(render([
     Note(freq: C6, start: 0.00, gain: 0.7, decay: 0.8, harmonics: kal),
     Note(freq: G5, start: 0.13, gain: 0.8, decay: 0.8, harmonics: kal),
     Note(freq: E5, start: 0.26, gain: 0.85, decay: 0.9, harmonics: kal),
     Note(freq: C5, start: 0.39, gain: 0.9, decay: 1.1, harmonics: kal),
-], duration: 3.0, fadeOut: 0.4), "acorde-final.wav")
+], duration: 3.0), "acorde.wav")
 
-// Madera: Re → La.
+// Madera, inicio: Re → La.
 writeWav(render([
     Note(freq: D5, start: 0, gain: 0.9, decay: 0.28, harmonics: wood, attack: 0.004),
     Note(freq: A4, start: 0.2, decay: 0.42, harmonics: wood, attack: 0.004),
-], duration: 2.0, fadeOut: 0.4), "madera-final.wav")
+], duration: 2.0), "madera.wav")
 
-// Brisa: de la nota más aguda a la más grave.
+// Brisa, inicio: de la nota más aguda a la más grave.
 writeWav(render([
     Note(freq: A5, start: 0, gain: 0.4, decay: 0.8, harmonics: air, attack: 0.3, detune: 1.1),
     Note(freq: E5, start: 0.3, gain: 0.7, decay: 0.8, harmonics: air, attack: 0.3, detune: 0.9),
     Note(freq: A4, start: 0.6, gain: 0.8, decay: 0.8, harmonics: air, attack: 0.3, detune: 0.8),
-], duration: 3.5, fadeOut: 0.4), "brisa-final.wav")
+], duration: 3.5), "brisa.wav")

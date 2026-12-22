@@ -3,6 +3,7 @@ import AppKit
 /// Solo para desarrollo: guarda la pantalla de pausa como imagen, sin mostrarla.
 /// Uso: Afar --snapshot <archivo.png> <paisaje> <progreso 0–1> [ancho alto]
 /// Con `icono` y un paisaje, guarda el icono de la app con esos colores.
+/// Con `sonido` y el nombre de uno del Mac, guarda cómo suena (y con `final`, al terminar) como WAV.
 /// Con `barra` en lugar del paisaje, dibuja el icono de la barra de menús ampliado.
 func renderSnapshot(_ args: [String]) {
     if args.count >= 2, args[1] == "barra" {
@@ -13,6 +14,12 @@ func renderSnapshot(_ args: [String]) {
         AppDelegate.menuBarIcon().draw(in: NSRect(x: 0, y: 0, width: 360, height: 360))
         NSGraphicsContext.restoreGraphicsState()
         try? rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[0]))
+        exit(0)
+    }
+    if args.count >= 3, args[1] == "sonido" {
+        guard let url = Sounds.url(for: "mac:" + args[2], .start), url.pathExtension == "aiff",
+              let data = Sounds.louder(url, twice: args.last == "final") else { print("No se pudo leer"); exit(1) }
+        try? data.write(to: URL(fileURLWithPath: args[0]))
         exit(0)
     }
     if args.count >= 3, args[1] == "icono" {

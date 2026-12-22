@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.7 — 2026-12-21
+- Todos los sonidos propios bajan al empezar la pausa y suben al terminar (Acorde, Madera y Brisa iban al revés).
+- Los sonidos propios suenan igual de fuerte entre sí y ya no se cortan de golpe.
+- Los sonidos del Mac suenan más fuerte y se repiten dos veces al terminar.
+
 ## 2.6 — 2026-12-21
 - Los iconos de color tienen el brillo y las esquinas del original, para que se vean como una familia.
 - El faro se distingue mejor en «Noche» y con un «Tu color» muy claro.
