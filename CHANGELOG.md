@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.2.1 — 2026-12-21
+- La versión se ve en los ajustes (Pausas → General) y ya no en el menú de la barra.
+
 ## 2.2 — 2026-12-21
 - El icono de la app toma los colores del paisaje elegido, también con «Tu color». «Hora azul» conserva el original.
 - Las muestras de paisaje quedan centradas en los ajustes; el selector de «Tu color» va encima de su muestra.

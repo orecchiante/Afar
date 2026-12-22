@@ -132,6 +132,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let idleTime = number(Prefs.idleResetSeconds, label: "Tras", scale: 60, range: 1...60, unit: ("minuto", "minutos"))
         enable(idleTime.controls, when: idle)
 
+        let version = label(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+        version.textColor = .secondaryLabelColor
+        version.isSelectable = true
+
         return [
             section("Ritmo", [
                 row("Una pausa cada", number(Prefs.frequencySeconds, label: "Una pausa cada", scale: 60, range: 1...180, unit: ("minuto", "minutos")).view),
@@ -148,7 +152,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 row("Reiniciar el contador si no uso el Mac", idle),
                 row("Tras", idleTime.view),
             ]),
-            section(nil, [row("Abrir al iniciar sesión", loginToggle())]),
+            section("General", [
+                row("Abrir al iniciar sesión", loginToggle()),
+                row("Versión", version),
+            ]),
         ]
     }
 

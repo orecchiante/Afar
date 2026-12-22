@@ -13,7 +13,7 @@ terminar, y el faro se enciende.
 
 - Compilar: `./build.sh`  ·  Compilar e instalar en /Applications: `./build.sh install`
 - Pruebas de la lógica: `swift test`
-- Versión: archivo `VERSION` (cambios en `CHANGELOG.md`). Se ve al final del menú de la app.
+- Versión: archivo `VERSION` (cambios en `CHANGELOG.md`). Se ve en Ajustes → Pausas → General.
 - Ajustes guardados: `defaults read local.fer.afar`
 
 ## Dónde está cada cosa

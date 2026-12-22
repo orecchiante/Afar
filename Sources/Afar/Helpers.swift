@@ -248,11 +248,6 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         menu.addItem(.separator())
         menu.addItem(item("Ajustes…", .settings))
         menu.addItem(item("Salir", .quit))
-        menu.addItem(.separator())
-        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        let version = NSMenuItem(title: "Versión \(v)", action: nil, keyEquivalent: "")
-        version.isEnabled = false
-        menu.addItem(version)
 
         if Prefs.d.bool(forKey: Prefs.debugHooks) {
             // Modo de prueba: cerrar el menú solo.
