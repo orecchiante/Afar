@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.8 — 2026-12-22
+- Los ajustes usan Liquid Glass, el diseño actual de macOS. Afar sigue funcionando desde macOS 14, con el diseño de esa versión.
+
 ## 3.7.1 — 2026-12-22
 - Interrupciones: textos más claros y nota de privacidad completa.
 - Las notas y las unidades de los ajustes se leen mejor en modo claro.

@@ -13,7 +13,10 @@ BIN="$(swift build -c release --show-bin-path)/Afar"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Afar"
+# `swift build` marca la app como hecha para macOS 14 y el Mac la dibuja con el diseño antiguo. Aquí se anota la versión real
+# de las herramientas, para que use Liquid Glass. El mínimo (14.0) no cambia.
+vtool -set-build-version macos 14.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace -output "$APP/Contents/MacOS/Afar" "$BIN" 2>/dev/null
+chmod +x "$APP/Contents/MacOS/Afar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Versión: el número visible sale del archivo VERSION; el número interno (build) es la cantidad de commits.
 VERSION="$(tr -d '[:space:]' < VERSION)"

@@ -46,6 +46,8 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - Las traducciones las hizo una IA y no las han revisado hablantes nativos.
 
 ## Limitaciones conocidas
+- `build.sh` anota en la app la versión de macOS de las herramientas (`vtool`) para que use Liquid Glass; el mínimo sigue
+  siendo macOS 14. Compilada solo con `swift build`, se ve con el diseño antiguo.
 - La pantalla compartida se detecta con una función de macOS que no es pública (`Interruption.swift`). Si un día
   desaparece, Afar sigue funcionando, pero deja de notarlo. También impide publicar la app en la Mac App Store.
 - «A pantalla completa» solo cuenta si la app de delante es un juego o si algo impide que la pantalla se apague (como hacen
