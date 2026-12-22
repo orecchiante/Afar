@@ -2,11 +2,16 @@ import AppKit
 import AfarCore
 
 /// Aviso pequeño, arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
+/// Se va llenando con el color del paisaje: lleno = empieza la pausa.
 /// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var panels: [NSPanel] = []
     private var labels: [NSTextField] = []
     private var buttons: [NSButton] = []
+    private var backs: [WarningBackground] = []
+    /// Cuánto dura el aviso completo, en segundos. Lo usa también el proceso principal para saber cuándo abrirlo.
+    static let duration: TimeInterval = 10
+    private static let height: CGFloat = 44, side: CGFloat = 18, buttonInset: CGFloat = 8
     private var timer: Timer?
     private var parentWatcher: DispatchSourceProcess?
     private let date = Date(timeIntervalSince1970: TimeInterval(Helper.value(after: Helper.atArg) ?? "") ?? 0)
@@ -19,6 +24,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         for screen in NSScreen.screens { panels.append(makePanel(on: screen)) }
         update()
         panels.forEach { $0.orderFrontRegardless() }
+        backs.forEach { $0.fill(until: date, total: Self.duration) }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             panels.forEach { $0.animator().alphaValue = 1 }
@@ -42,7 +48,9 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private func makePanel(on screen: NSScreen) -> NSPanel {
         let label = NSTextField(labelWithString: "")
         label.font = .monospacedDigitSystemFont(ofSize: 15, weight: .medium)
-        // Ancho fijo, el del texto más largo, para que nada se mueva al cambiar.
+        // Ancho fijo, para que nada se mueva al cambiar el número. Con una cifra sobran unos puntos a cada
+        // lado del texto; los márgenes de alrededor ya los descuentan.
+        label.alignment = .center
         let widest = [text(10), text(0)].map { string -> CGFloat in
             label.stringValue = string
             return label.intrinsicContentSize.width
@@ -51,26 +59,29 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         labels.append(label)
 
         let row = NSStackView(views: [NSImageView(image: AppDelegate.menuBarIcon()), label])
-        row.spacing = 8
+        row.spacing = 5
         if canPostpone {
             let duration = describeDuration(Prefs.breakSettings.postponeSeconds)
-            let button = FirstClickButton(title: "Posponer", target: self, action: #selector(postpone))
-            button.bezelStyle = .rounded
+            let button = PillButton(title: "Posponer", target: self, action: #selector(postpone))
+            button.isBordered = false
+            button.font = .systemFont(ofSize: 13, weight: .medium)
+            button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
             button.toolTip = "Posponer \(duration)"
             button.setAccessibilityLabel("Posponer \(duration)")
             row.addArrangedSubview(button)
-            row.setCustomSpacing(14, after: label)
+            row.setCustomSpacing(10, after: label)
             buttons.append(button)
         }
         row.translatesAutoresizingMaskIntoConstraints = false
         let back = WarningBackground()
+        backs.append(back)
         back.addSubview(row)
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: back.leadingAnchor, constant: 18),
+            row.leadingAnchor.constraint(equalTo: back.leadingAnchor, constant: Self.side),
             row.centerYAnchor.constraint(equalTo: back.centerYAnchor),
         ])
 
-        let size = NSSize(width: row.fittingSize.width + 18 + (canPostpone ? 10 : 18), height: 44)
+        let size = NSSize(width: row.fittingSize.width + Self.side + (canPostpone ? Self.buttonInset : Self.side - 4), height: Self.height)
         let area = screen.visibleFrame
         let p = NSPanel(contentRect: NSRect(x: (area.midX - size.width / 2).rounded(), y: area.maxY - size.height - 12,
                                             width: size.width, height: size.height),
@@ -90,7 +101,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var secondsLeft: Int { Int(date.timeIntervalSinceNow.rounded(.up)) }
 
     private func text(_ left: Int) -> String {
-        left > 0 ? "\(isPending ? "Pausa pendiente" : "Pausa") en \(left) s" : "Empieza la pausa"
+        left > 0 ? "\(isPending ? "Pausa pendiente" : "Pausa") en \(left) s" : "Empieza ya"
     }
 
     private func update() {
@@ -118,19 +129,97 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Botón en forma de píldora, con el mismo margen arriba, abajo y a la derecha.
 /// Responde al primer clic aunque se esté usando otra app.
-private final class FirstClickButton: NSButton {
+private final class PillButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: attributedTitle.size().width.rounded(.up) + 26, height: super.intrinsicContentSize.height)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.isDark
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        NSColor(white: 1, alpha: dark ? (isHighlighted ? 0.3 : 0.16) : 1).setFill()
+        shape.fill()
+        if !dark {
+            NSColor(white: 0, alpha: isHighlighted ? 0.12 : 0).setFill()
+            shape.fill()
+            NSColor(white: 0, alpha: 0.18).setStroke()
+            shape.stroke()
+        }
+        let text = NSAttributedString(string: title, attributes: [
+            .font: font!, .foregroundColor: isEnabled ? NSColor.labelColor : NSColor.secondaryLabelColor])
+        let size = text.size()
+        text.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2))
+    }
 }
 
-/// Fondo sólido con borde fino: se distingue igual sobre ventanas claras y oscuras.
+private extension NSAppearance {
+    var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+}
+
+/// Fondo sólido con borde fino, que se distingue igual sobre ventanas claras y oscuras, y que se llena de izquierda a derecha.
 private final class WarningBackground: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
-        NSColor(white: dark ? 0.2 : 0.98, alpha: 1).setFill()
-        shape.fill()
-        (dark ? NSColor(white: 1, alpha: 0.28) : NSColor(white: 0, alpha: 0.18)).setStroke()
-        shape.stroke()
+    private let bar = CALayer()
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        layer?.borderWidth = 1
+        bar.anchorPoint = .zero
+        layer?.insertSublayer(bar, at: 0)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        let dark = effectiveAppearance.isDark
+        layer?.cornerRadius = bounds.height / 2
+        layer?.backgroundColor = NSColor(white: dark ? 0.2 : 0.98, alpha: 1).cgColor
+        layer?.borderColor = NSColor(white: dark ? 1 : 0, alpha: dark ? 0.28 : 0.18).cgColor
+        bar.backgroundColor = Self.tint(dark: dark).cgColor
+    }
+
+    /// Lo anima macOS, sin despertar a la app en cada cuadro. Con «Reducir movimiento» avanza un paso por segundo.
+    func fill(until date: Date, total: TimeInterval) {
+        layoutSubtreeIfNeeded()
+        let left = max(0.01, date.timeIntervalSinceNow), start = max(0, 1 - left / total)
+        let steps = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion)
+        bar.bounds = CGRect(origin: .zero, size: bounds.size)
+        if steps {
+            let k = CAKeyframeAnimation(keyPath: "bounds.size.width")
+            let count = max(1, Int(left.rounded(.up)))
+            k.values = (0..<count).map { bounds.width * (start + (1 - start) * CGFloat($0) / CGFloat(count)) }
+            k.keyTimes = (0...count).map { NSNumber(value: Double($0) / Double(count)) }
+            k.calculationMode = .discrete
+            k.duration = left
+            bar.add(k, forKey: "fill")
+        } else {
+            let a = CABasicAnimation(keyPath: "bounds.size.width")
+            a.fromValue = bounds.width * start
+            a.toValue = bounds.width
+            a.duration = left
+            a.timingFunction = CAMediaTimingFunction(name: .linear)
+            bar.add(a, forKey: "fill")
+        }
+    }
+
+    /// El tono del paisaje elegido, ajustado para que el texto se lea siempre encima.
+    private static func tint(dark: Bool) -> NSColor {
+        let c = Palette.current.sky.usingColorSpace(.sRGB)!
+        func luminance(_ c: NSColor) -> CGFloat {
+            func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
+        }
+        var level: CGFloat = 1
+        while level > 0.05 {
+            let color = NSColor(colorSpace: .sRGB, hue: c.hueComponent, saturation: min(c.saturationComponent, 0.75) * (dark ? 1 : level * 0.6),
+                                brightness: dark ? level : 0.96, alpha: 1)
+            if dark ? luminance(color) <= 0.1 : luminance(color) >= 0.58 { return color }
+            level -= 0.02
+        }
+        return NSColor(white: dark ? 0.35 : 0.85, alpha: 1)
     }
 }

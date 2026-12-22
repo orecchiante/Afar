@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuProcess: Process?
     private var warnProcess: Process?
     private var warnedFor: Date?
-    private static let warnSeconds: TimeInterval = 10
+    private static let warnSeconds = WarningHelperDelegate.duration
     private var lastStatus = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {

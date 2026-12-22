@@ -2,6 +2,10 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.2 — 2026-12-21
+- El aviso previo se va llenando con el color del paisaje hasta que empieza la pausa.
+- Márgenes del aviso corregidos: mismos espacios a ambos lados y botón mejor encajado.
+
 ## 3.1 — 2026-12-21
 - El aviso previo permite posponer la pausa, con el mismo límite de siempre.
 - El aviso sale en todas las pantallas, con fondo sólido y borde para que se distinga mejor.
