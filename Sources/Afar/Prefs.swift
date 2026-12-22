@@ -32,6 +32,8 @@ enum Prefs {
     static let debugBusy = "debugBusy"
     /// Solo para pruebas: actúa como con «Reducir movimiento».
     static let debugReduceMotion = "debugReduceMotion"
+    /// Solo para pruebas: alto disponible de la pantalla, para simular una más chica.
+    static let debugScreenHeight = "debugScreenHeight"
     /// Solo para pruebas: permite pulsar botones de la pausa desde fuera.
     static let debugHooks = "debugHooks"
 

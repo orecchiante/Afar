@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.3.1 — 2026-12-21
+- Corregido: la ventana de ajustes ya no queda tapada por el Dock. Se adapta a la pantalla, se puede cambiar de alto y se desplaza si no cabe.
+
 ## 3.3 — 2026-12-21
 - Si una pausa se queda pegada, Afar la cierra sola para que no siga tapando la pantalla.
 - Fuera de horario y con las pausas detenidas, la app revisa el reloj cada 10 minutos en vez de cada 30 segundos.

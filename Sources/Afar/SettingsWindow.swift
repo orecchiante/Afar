@@ -14,6 +14,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private var refreshers: [() -> Void] = []
     private let d = UserDefaults.standard
     private static let contentWidth: CGFloat = 460
+    private static let pageWidth = contentWidth + 40 // con los márgenes
 
     /// Abre la ventana o, si ya existe, la trae delante (aunque esté minimizada o en otro escritorio).
     func show() {
@@ -66,6 +67,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             field.currentEditor()?.insertText(String(command.dropFirst(5)))
         } else if command == "appearance" {
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
+        } else if command == "pausas" {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
+        } else if command.hasPrefix("height:"), let w = window, let h = Double(command.dropFirst(7)) {
+            w.setFrame(NSRect(x: w.frame.minX, y: w.frame.maxY - h, width: w.frame.width, height: h), display: true)
+        } else if command == "bottom" {
+            func find(_ v: NSView) -> NSScrollView? { v as? NSScrollView ?? v.subviews.lazy.compactMap(find).first }
+            if let s = window?.contentView.flatMap(find), let page = s.documentView { page.scroll(NSPoint(x: 0, y: page.frame.height)) }
+        } else if command == "size", let w = window {
+            log("DEBUG tamaño \(w.frame) visible \(w.screen?.visibleFrame ?? .zero) mín \(w.contentMinSize) máx \(w.contentMaxSize) ajustable \(w.styleMask.contains(.resizable))")
         } else if command == "minimize" {
             window?.miniaturize(nil)
         } else if command == "close" {
@@ -84,17 +94,47 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         tabs.addTabViewItem(tab("Apariencia", symbol: "sun.horizon", appearancePage()))
 
         let w = NSWindow(contentViewController: tabs)
-        w.styleMask = [.titled, .closable, .miniaturizable]
+        w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         w.toolbarStyle = .preference
-        w.collectionBehavior = [.moveToActiveSpace]
+        w.collectionBehavior = [.moveToActiveSpace, .fullScreenNone] // el botón verde solo ajusta el alto
         w.isReleasedWhenClosed = false
         w.delegate = self
         window = w
         refreshers.forEach { $0() }
         w.layoutIfNeeded()
+        fitToScreen()
         w.center()
+        fitToScreen()
+        tabs.onSelect = { [weak self] in self?.fitToScreen() }
+        // Al cambiar de resolución, conectar un monitor o mover el Dock.
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {
+            [weak self] _ in self?.fitToScreen()
+        }
         w.initialFirstResponder = nil
         DispatchQueue.main.async { w.makeFirstResponder(nil) } // que no aparezca un campo resaltado al abrir
+    }
+
+    /// Da a la ventana el alto de la pestaña abierta, sin pasar nunca del espacio libre entre la barra de menús y el Dock.
+    /// Lo que no quepa se ve desplazando. El ancho es fijo; el alto se puede cambiar a mano.
+    private func fitToScreen() {
+        guard let window, let content = window.contentView,
+              let tabs = window.contentViewController as? NSTabViewController,
+              let scroll = tabs.tabViewItems[tabs.selectedTabViewItemIndex].viewController?.view as? NSScrollView,
+              let page = scroll.documentView,
+              var area = (window.screen ?? NSScreen.main)?.visibleFrame.insetBy(dx: 0, dy: 8) else { return }
+        let limit = Prefs.d.double(forKey: Prefs.debugScreenHeight)
+        if limit > 0 { area = NSRect(x: area.minX, y: area.maxY - limit, width: area.width, height: limit) }
+        let full = page.fittingSize.height
+        window.contentMinSize = NSSize(width: Self.pageWidth, height: min(full, 260))
+        window.contentMaxSize = NSSize(width: Self.pageWidth, height: full)
+        var frame = window.frame
+        let top = min(frame.maxY, area.maxY)
+        frame.size.width = Self.pageWidth
+        frame.size.height = min(full + frame.height - content.frame.height, area.height)
+        frame.origin.y = max(top - frame.height, area.minY)
+        window.setFrame(frame, display: true, animate: window.isVisible)
+        page.scroll(.zero)
+        scroll.flashScrollers() // señal de que hay más abajo
     }
 
     private func tab(_ title: String, symbol: String, _ sections: [NSView]) -> NSTabViewItem {
@@ -103,7 +143,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         stack.alignment = .leading
         stack.spacing = 20
         stack.translatesAutoresizingMaskIntoConstraints = false
-        let container = NSView()
+        let container = PageView()
+        container.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 20),
@@ -111,10 +152,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
         ] + sections.map { $0.widthAnchor.constraint(equalToConstant: Self.contentWidth) })
+        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: NSSize(width: Self.pageWidth, height: 400)))
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay // no le quita ancho al contenido
+        scroll.verticalScrollElasticity = .none
+        scroll.documentView = container
+        NSLayoutConstraint.activate([
+            container.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            container.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            container.widthAnchor.constraint(equalToConstant: Self.pageWidth),
+        ])
         let vc = NSViewController()
-        vc.view = container
+        vc.view = scroll
         vc.title = title
-        vc.preferredContentSize = container.fittingSize
         let item = NSTabViewItem(viewController: vc)
         item.label = title
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
@@ -512,6 +564,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
 /// Pestañas que no dejan un campo seleccionado al cambiar.
 private final class SettingsTabs: NSTabViewController {
+    var onSelect: (() -> Void)?
+
     override func tabView(_ tabView: NSTabView, willSelect tabViewItem: NSTabViewItem?) {
         view.window?.makeFirstResponder(nil) // guarda lo que se estuviera escribiendo
         super.tabView(tabView, willSelect: tabViewItem)
@@ -519,8 +573,16 @@ private final class SettingsTabs: NSTabViewController {
 
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
-        DispatchQueue.main.async { [weak self] in self?.view.window?.makeFirstResponder(nil) }
+        DispatchQueue.main.async { [weak self] in
+            self?.view.window?.makeFirstResponder(nil)
+            self?.onSelect?()
+        }
     }
+}
+
+/// Contenido de una pestaña. Se cuenta desde arriba, para que al desplazar empiece por el principio.
+private final class PageView: NSView {
+    override var isFlipped: Bool { true }
 }
 
 // MARK: - Piezas dibujadas
