@@ -137,7 +137,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shape([(5.2, 1), (12.8, 1), (12.35, 4.2), (5.65, 4.2)])        // torre, en dos tramos
             shape([(5.85, 5.6), (12.15, 5.6), (11.5, 10.2), (6.5, 10.2)])
             shape([(7.4, 11.4), (10.6, 11.4), (10.6, 14), (7.4, 14)])      // linterna
-            shape([(6.6, 14.6), (11.4, 14.6), (9, 17.2)])                  // techo
+            let roof = NSBezierPath()                                      // techo, redondeado como en el icono de la app
+            roof.move(to: NSPoint(x: 6.4, y: 14.6))
+            roof.curve(to: NSPoint(x: 11.6, y: 14.6), controlPoint1: NSPoint(x: 7.8, y: 18), controlPoint2: NSPoint(x: 10.2, y: 18))
+            roof.close()
+            roof.fill()
             shape([(5.8, 12.4), (5.8, 13.2), (0.8, 15), (0.8, 10.6)])      // haces de luz
             shape([(12.2, 12.4), (12.2, 13.2), (17.2, 15), (17.2, 10.6)])
             return true

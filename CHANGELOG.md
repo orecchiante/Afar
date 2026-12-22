@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.6 — 2026-12-21
+- Los iconos de color tienen el brillo y las esquinas del original, para que se vean como una familia.
+- El faro se distingue mejor en «Noche» y con un «Tu color» muy claro.
+- Dibujo más simple en los tamaños pequeños, y techo redondeado en el faro de la barra.
+
 ## 2.5 — 2026-12-21
 - Pausa: el texto ya no salta al terminar y «¡Listo!» se alcanza a leer.
 - Pausa: la tecla Esc pospone, y el botón desaparece en los últimos segundos.

@@ -48,46 +48,124 @@ enum AppIcon {
 
     // MARK: - Dibujo, en un lienzo de 1024
 
+    private static let tile = continuousTile(CGRect(x: 100, y: 100, width: 824, height: 824), radius: 205)
+
+    /// Cuadrado con las esquinas suaves de los iconos de Apple: la curva entra poco a poco.
+    private static func continuousTile(_ r: CGRect, radius: CGFloat) -> CGPath {
+        // Puntos de una esquina, en radios desde el vértice: (a lo largo del lado por el que llega, hacia el otro lado).
+        let c: [(CGFloat, CGFloat)] = [(1.5287, 0), (1.0885, 0), (0.8684, 0), (0.6315, 0.0749), (0.3728, 0.1691),
+                                       (0.1691, 0.3728), (0.0749, 0.6315), (0, 0.8684), (0, 1.0885), (0, 1.5287)]
+        let path = CGMutablePath()
+        // Vértice, dirección de vuelta por el lado de llegada y dirección del lado de salida.
+        let corners: [(CGPoint, CGVector, CGVector)] = [
+            (CGPoint(x: r.maxX, y: r.maxY), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: -1)),
+            (CGPoint(x: r.maxX, y: r.minY), CGVector(dx: 0, dy: 1), CGVector(dx: -1, dy: 0)),
+            (CGPoint(x: r.minX, y: r.minY), CGVector(dx: 1, dy: 0), CGVector(dx: 0, dy: 1)),
+            (CGPoint(x: r.minX, y: r.maxY), CGVector(dx: 0, dy: -1), CGVector(dx: 1, dy: 0)),
+        ]
+        for (i, (v, a, b)) in corners.enumerated() {
+            let q = c.map { CGPoint(x: v.x + (a.dx * $0.0 + b.dx * $0.1) * radius, y: v.y + (a.dy * $0.0 + b.dy * $0.1) * radius) }
+            if i == 0 { path.move(to: q[0]) } else { path.addLine(to: q[0]) }
+            for k in [1, 4, 7] { path.addCurve(to: q[k + 2], control1: q[k], control2: q[k + 1]) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// Luminosidad percibida (0 = negro, 1 = blanco) y contraste entre dos colores, como en las guías de accesibilidad.
+    private static func luminance(_ c: NSColor) -> CGFloat {
+        let c = c.usingColorSpace(.sRGB) ?? c
+        func f(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
+    }
+    private static func contrast(_ a: NSColor, _ b: NSColor) -> CGFloat {
+        let l = [luminance(a), luminance(b)].sorted()
+        return (l[1] + 0.05) / (l[0] + 0.05)
+    }
+
+    /// Colores del icono a partir del paisaje, ajustados para que el faro siempre se distinga.
+    private static func colors(_ p: Palette) -> (top: NSColor, bottom: NSColor, bands: NSColor, sea: NSColor) {
+        /// En pequeño los colores del paisaje se ven apagados: aquí van más vivos, sin pasar de cierta luz ni quedar negros.
+        func vivid(_ c: NSColor, _ light: CGFloat, _ range: ClosedRange<CGFloat>) -> NSColor {
+            let c = c.usingColorSpace(.sRGB) ?? c
+            var v = NSColor(hue: c.hueComponent, saturation: min(1, c.saturationComponent * 1.25),
+                            brightness: min(1, c.brightnessComponent * light), alpha: 1)
+            for _ in 0..<60 where luminance(v) > range.upperBound { v = v.mixed(with: .black, 0.03) }
+            for _ in 0..<60 where luminance(v) < range.lowerBound { v = v.mixed(with: p.low, 0.03) }
+            return v
+        }
+        let top = vivid(p.sky.mixed(with: p.low, 0.35), 1.18, 0.045...0.56)
+        let bottom = vivid(p.zenith.mixed(with: p.sky, 0.25), 1.15, 0.018...0.33)
+        let sky = top.mixed(with: bottom, 0.5)
+        var bands = p.zenith.mixed(with: p.sky, 0.2)
+        if luminance(sky) < 0.08 { // de noche, franjas más claras que el cielo
+            for _ in 0..<40 where contrast(bands, sky) < 2.4 || luminance(bands) < luminance(sky) { bands = bands.mixed(with: p.glow, 0.05) }
+        } else {
+            for _ in 0..<40 where contrast(bands, sky) < 2 { bands = bands.mixed(with: p.nearRidge, 0.08) }
+        }
+        return (top, bottom, bands, p.nearRidge.mixed(with: p.zenith, 0.6))
+    }
+
     private static func draw(_ p: Palette, in ctx: CGContext, scale: CGFloat) {
-        // Margen y esquinas de los iconos de macOS.
-        let tile = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil)
+        let (top, bottom, bands, sea) = colors(p)
+        let small = scale <= 32 / 1024 // en pequeño: faro más grande y una sola franja
         func shadow(_ alpha: CGFloat, _ blur: CGFloat, _ dy: CGFloat) { // las sombras no siguen la escala del lienzo
             ctx.setShadow(offset: CGSize(width: 0, height: dy * scale), blur: blur * scale, color: CGColor(gray: 0, alpha: alpha))
         }
         func gradient(_ colors: [NSColor], _ from: CGPoint, _ to: CGPoint) {
             let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors.map(\.cgColor) as CFArray, locations: nil)!
-            ctx.drawLinearGradient(g, start: from, end: to, options: [])
+            ctx.drawLinearGradient(g, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         }
-        /// En pequeño los colores del paisaje se ven apagados: aquí van más vivos.
-        func vivid(_ c: NSColor, _ light: CGFloat) -> NSColor {
-            let c = c.usingColorSpace(.sRGB) ?? c
-            return NSColor(hue: c.hueComponent, saturation: min(1, c.saturationComponent * 1.25),
-                           brightness: min(1, c.brightnessComponent * light), alpha: 1)
+        /// Filo de luz por dentro de una pieza, como un canto de vidrio: más claro donde da la luz.
+        func rim(_ path: CGPath, _ width: CGFloat, _ lights: [CGFloat], _ from: CGPoint, _ to: CGPoint, glow: CGFloat = 0) {
+            ctx.saveGState()
+            ctx.addPath(path)
+            ctx.clip()
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            if glow > 0 { ctx.setShadow(offset: .zero, blur: glow * scale, color: CGColor(gray: 1, alpha: 0.9)) }
+            ctx.addPath(path)
+            ctx.setLineWidth(width * 2)
+            ctx.setStrokeColor(.white)
+            ctx.strokePath()
+            ctx.setShadow(offset: .zero, blur: 0, color: nil)
+            ctx.setBlendMode(.sourceIn)
+            gradient(lights.map { NSColor(white: 1, alpha: $0) }, from, to)
+            ctx.endTransparencyLayer()
+            ctx.restoreGState()
         }
-        let top = vivid(p.sky.mixed(with: p.low, 0.35), 1.18), bottom = vivid(p.zenith.mixed(with: p.sky, 0.25), 1.15)
+        func fill(_ path: CGPath, _ color: NSColor) {
+            ctx.addPath(path)
+            ctx.setFillColor(color.cgColor)
+            ctx.fillPath()
+        }
 
         ctx.saveGState()
         shadow(0.3, 20, -10)
-        ctx.addPath(tile)
-        ctx.setFillColor(bottom.cgColor)
-        ctx.fillPath()
+        fill(tile, bottom)
         ctx.restoreGState()
 
         ctx.saveGState()
         ctx.addPath(tile)
         ctx.clip()
-        gradient([top, bottom], CGPoint(x: 512, y: 924), CGPoint(x: 512, y: 100))
+        gradient([top, bottom], CGPoint(x: 512, y: 924), CGPoint(x: 512, y: 200))
 
         // El dibujo ocupa el recuadro entero, como en el icono original.
         ctx.translateBy(x: 100, y: 100)
         ctx.scaleBy(x: 824 / 1024, y: 824 / 1024)
         let cx: CGFloat = 512
+        ctx.saveGState()
+        if small { // crece desde la base
+            ctx.translateBy(x: cx, y: 200)
+            ctx.scaleBy(x: 1.45, y: 1.08)
+            ctx.translateBy(x: -cx, y: -200)
+        }
         func half(_ y: CGFloat) -> CGFloat { 128 - 52 * (y - 210) / 400 }
-        func slab(_ y0: CGFloat, _ y1: CGFloat, _ color: NSColor) {
-            ctx.addLines(between: [CGPoint(x: cx - half(y0), y: y0), CGPoint(x: cx + half(y0), y: y0),
-                                   CGPoint(x: cx + half(y1), y: y1), CGPoint(x: cx - half(y1), y: y1)])
-            ctx.setFillColor(color.cgColor)
-            ctx.fillPath()
+        func slab(_ y0: CGFloat, _ y1: CGFloat) -> CGPath {
+            let q = CGMutablePath()
+            q.addLines(between: [CGPoint(x: cx - half(y0), y: y0), CGPoint(x: cx + half(y0), y: y0),
+                                 CGPoint(x: cx + half(y1), y: y1), CGPoint(x: cx - half(y1), y: y1)])
+            q.closeSubpath()
+            return q
         }
 
         let beam = NSColor(hex: "#ffe9b0")
@@ -102,49 +180,46 @@ enum AppIcon {
         }
 
         // Faro: una sola sombra para todo el conjunto.
-        let bands = p.zenith.mixed(with: p.sky, 0.2)
+        let roof = CGMutablePath()
+        roof.move(to: CGPoint(x: cx - 92, y: 762))
+        roof.addQuadCurve(to: CGPoint(x: cx + 92, y: 762), control: CGPoint(x: cx, y: 920))
+        roof.closeSubpath()
+        let balcony = CGPath(roundedRect: CGRect(x: cx - 118, y: 604, width: 236, height: 34), cornerWidth: 12, cornerHeight: 12, transform: nil)
+        let lantern = CGPath(rect: CGRect(x: cx - 58, y: 634, width: 116, height: 130), transform: nil)
+        let stripes = small ? [slab(350, 500)] : [slab(300, 390), slab(480, 560)]
         ctx.saveGState()
         shadow(0.35, 24, -8)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        slab(200, 610, .white)
-        slab(300, 390, bands)
-        slab(480, 560, bands)
-        ctx.setFillColor(NSColor(hex: "#ffd978").cgColor)
-        ctx.fill(CGRect(x: cx - 58, y: 634, width: 116, height: 130))
-        ctx.setFillColor(bands.cgColor)
-        ctx.addPath(CGPath(roundedRect: CGRect(x: cx - 118, y: 604, width: 236, height: 34), cornerWidth: 12, cornerHeight: 12, transform: nil))
-        ctx.move(to: CGPoint(x: cx - 92, y: 762))
-        ctx.addQuadCurve(to: CGPoint(x: cx + 92, y: 762), control: CGPoint(x: cx, y: 920))
-        ctx.closePath()
-        ctx.fillPath()
+        fill(slab(200, 610), .white)
+        fill(lantern, NSColor(hex: "#ffd978"))
+        for piece in stripes + [balcony, roof] { fill(piece, bands) }
         ctx.endTransparencyLayer()
         ctx.restoreGState()
+        if !small {
+            for piece in stripes + [balcony, roof] {
+                let b = piece.boundingBox
+                rim(piece, 7, [0.5, 0.12, 0.3], CGPoint(x: b.minX, y: b.maxY), CGPoint(x: b.maxX, y: b.minY))
+            }
+            rim(lantern, 9, [0.75, 0.35, 0.6], CGPoint(x: cx - 58, y: 764), CGPoint(x: cx + 58, y: 634))
+        }
+        ctx.restoreGState()
 
+        let wave = CGMutablePath()
+        wave.move(to: CGPoint(x: -40, y: -40))
+        wave.addLine(to: CGPoint(x: -40, y: 226))
+        wave.addLine(to: CGPoint(x: 0, y: 236))
+        wave.addCurve(to: CGPoint(x: 1024, y: 236), control1: CGPoint(x: 340, y: 320), control2: CGPoint(x: 684, y: 150))
+        wave.addLine(to: CGPoint(x: 1064, y: 246))
+        wave.addLine(to: CGPoint(x: 1064, y: -40))
+        wave.closeSubpath()
         ctx.saveGState()
         shadow(0.3, 24, 6)
-        ctx.move(to: .zero)
-        ctx.addLine(to: CGPoint(x: 0, y: 236))
-        ctx.addCurve(to: CGPoint(x: 1024, y: 236), control1: CGPoint(x: 340, y: 320), control2: CGPoint(x: 684, y: 150))
-        ctx.addLine(to: CGPoint(x: 1024, y: 0))
-        ctx.closePath()
-        ctx.setFillColor(p.nearRidge.mixed(with: p.zenith, 0.6).cgColor)
-        ctx.fillPath()
+        fill(wave, sea)
         ctx.restoreGState()
-        ctx.move(to: CGPoint(x: 0, y: 233))
-        ctx.addCurve(to: CGPoint(x: 1024, y: 233), control1: CGPoint(x: 340, y: 317), control2: CGPoint(x: 684, y: 147))
-        ctx.setLineWidth(7)
-        ctx.setStrokeColor(p.low.withAlphaComponent(0.4).cgColor)
-        ctx.strokePath()
+        rim(wave, 8, [0.5, 0.2, 0.4], CGPoint(x: 0, y: 0), CGPoint(x: 1024, y: 0))
         ctx.restoreGState()
 
-        // Filo de luz del borde.
-        ctx.saveGState()
-        ctx.addPath(tile)
-        ctx.clip()
-        ctx.addPath(tile)
-        ctx.setLineWidth(10)
-        ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.28))
-        ctx.strokePath()
-        ctx.restoreGState()
+        // Canto de vidrio del recuadro: la luz entra por arriba a la izquierda y sale por la esquina opuesta.
+        rim(tile, 7, [0.75, 0.25, 0.2, 0.5], CGPoint(x: 160, y: 924), CGPoint(x: 864, y: 100), glow: 16)
     }
 }
