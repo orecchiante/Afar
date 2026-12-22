@@ -587,80 +587,80 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return p
     }
 
-    /// Vista previa grande y, debajo, una muestra por lugar. La costa tiene además una fila con sus colores.
+    /// Vista previa grande y, debajo, una muestra por lugar y otra por cada versión de color del lugar elegido.
     private func landscapeSection() -> NSView {
         let preview = LandscapeView(palette: .current)
         preview.layer?.cornerRadius = 10
         preview.layer?.cornerCurve = .continuous
         preview.heightAnchor.constraint(equalToConstant: 156).isActive = true
-        func chosen() -> String { d.string(forKey: Prefs.landscape) ?? "" }
-        /// Al dejar la costa, recuerda sus colores.
-        func choose(_ id: String) {
-            d.set(Palette.chosenCoast, forKey: Prefs.coastColors)
-            d.set(id, forKey: Prefs.landscape)
+        /// El lugar elegido; ninguno si es «Según la hora».
+        func place() -> Palette.Place? {
+            let id = d.string(forKey: Prefs.landscape)
+            return id == Palette.automaticID ? nil : Palette.places.first { $0.id == id } ?? Palette.coast
         }
 
-        let coast = "costa" // no se guarda: al elegirla se vuelve a sus últimos colores
-        var places: [LandscapeSwatch] = []
-        for (id, name) in [(Palette.automaticID, L("Según la hora")), (Palette.mountains.id, Palette.mountains.name),
-                           (Palette.lake.id, Palette.lake.name), (coast, L("Costa")), (Palette.desert.id, Palette.desert.name)] {
-            let s = LandscapeSwatch(id: id, name: name, scenes: id == Palette.automaticID ? 4 : 1)
-            bind(s) { _ in choose(id == coast ? Palette.chosenCoast : id) }
-            places.append(s)
+        let places = [(Palette.automaticID, L("Según la hora"))] + Palette.places.map { ($0.id, $0.name) }
+        let placeSwatches = places.map { id, name in
+            let s = LandscapeSwatch(scenes: id == Palette.automaticID ? 4 : 1)
+            s.show(id, name)
+            bind(s) { [d] in d.set(($0 as! LandscapeSwatch).id, forKey: Prefs.landscape) }
+            return s
         }
-
+        // Todos los lugares tienen el mismo número de colores: las muestras se reutilizan.
+        let colorSwatches = (0...Palette.coast.colors.count).map { _ in
+            let s = LandscapeSwatch()
+            bind(s) { [d] in if let p = place() { d.set(($0 as! LandscapeSwatch).id, forKey: p.colorsKey) } }
+            return s
+        }
         let well = NSColorWell(style: .minimal)
         well.setAccessibilityLabel(L("Color del paisaje personalizado"))
         bind(well) { [d] in
-            d.set(($0 as! NSColorWell).color.hexString, forKey: Prefs.customColor)
-            choose(Palette.customID)
-        }
-        var colors: [LandscapeSwatch] = []
-        for (id, name) in Palette.coasts.map({ ($0.id, $0.name) }) + [(Palette.customID, L("Tu color"))] {
-            let s = LandscapeSwatch(id: id, name: name)
-            bind(s) { _ in choose(id) }
-            colors.append(s)
+            guard let p = place() else { return }
+            d.set(($0 as! NSColorWell).color.hexString, forKey: p.customKey)
+            d.set(Palette.customID, forKey: p.colorsKey)
         }
 
-        let placeRow = swatchRow(places), colorRow = swatchRow(colors)
+        let placeRow = swatchRow(placeSwatches), colorRow = swatchRow(colorSwatches)
         // El selector de color va encima de su muestra, para no descentrar la fila al aparecer.
         well.translatesAutoresizingMaskIntoConstraints = false
         colorRow.addSubview(well)
         NSLayoutConstraint.activate([
-            well.centerXAnchor.constraint(equalTo: colors.last!.centerXAnchor),
-            well.centerYAnchor.constraint(equalTo: colors.last!.topAnchor, constant: 25),
+            well.centerXAnchor.constraint(equalTo: colorSwatches.last!.centerXAnchor),
+            well.centerYAnchor.constraint(equalTo: colorSwatches.last!.topAnchor, constant: 25),
         ])
-        let colorTitle = label(L("Colores de la costa"))
-        let colorBox = NSStackView(views: [colorTitle, colorRow])
+        let colorBox = NSStackView(views: [label(L("Colores")), colorRow])
         colorBox.orientation = .vertical
         colorBox.alignment = .leading
         colorBox.spacing = 8
         let note = noteLabel("")
 
         var shown = ""
-        refreshers.append { [weak self, d] in
-            let id = chosen(), isCoast = Palette.isCoast(id)
-            let hex = d.string(forKey: Prefs.customColor) ?? ""
-            well.color = NSColor(hex: hex)
-            well.isHidden = id != Palette.customID
-            for s in places {
-                s.palettes = s.id == Palette.automaticID ? DayPart.allCases.map(Palette.at) : [.named(s.id == coast ? Palette.chosenCoast : s.id)]
-                s.state = s.id == id || (s.id == coast && isCoast) ? .on : .off
+        refreshers.append { [weak self] in
+            let p = place()
+            for s in placeSwatches {
+                s.palettes = s.id == Palette.automaticID ? DayPart.allCases.map(Palette.at) : [.named(s.id)]
+                s.state = s.id == p?.id ?? Palette.automaticID ? .on : .off
             }
-            for s in colors {
-                s.palettes = [.named(s.id)]
-                s.state = s.id == id ? .on : .off
+            if let p {
+                for (s, color) in zip(colorSwatches, p.colors.map { ($0.id, $0.name) } + [(Palette.customID, L("Tu color"))]) {
+                    s.show(color.0, color.1)
+                    s.palettes = [p.palette(color.0)]
+                    s.state = color.0 == p.chosen ? .on : .off
+                }
+                well.color = NSColor(hex: p.customColor)
             }
-            guard shown != id + hex else { return } // no redibujar si no cambió
-            shown = id + hex
-            note.stringValue = id == Palette.automaticID
+            well.isHidden = p?.chosen != Palette.customID
+            let key = p.map { $0.id + $0.chosen + $0.customColor } ?? Palette.automaticID
+            guard shown != key else { return } // no redibujar si no cambió
+            shown = key
+            note.stringValue = p == nil
                 ? L("Cordillera por la mañana, lago de día, costa al atardecer y desierto de noche. El icono de Afar no cambia.")
                 : L("También cambia el icono de Afar.")
             preview.palette = .current
             preview.setProgress(preview.bestMoment)
             self?.updateIcon()
-            if colorBox.isHidden == isCoast {
-                colorBox.isHidden = !isCoast
+            if colorBox.isHidden != (p == nil) {
+                colorBox.isHidden = p == nil
                 self?.fitToScreen()
             }
         }
@@ -788,14 +788,15 @@ private final class FieldBox: NSView {
 
 /// Muestra pequeña de un paisaje, o de varios en franjas; la elegida lleva un borde.
 private final class LandscapeSwatch: NSButton {
-    let id: String
+    private(set) var id = ""
+    private let caption = NSTextField(labelWithString: "")
     private static let width: CGFloat = 84
     private let scene = NSView()
     private let views: [LandscapeView]
     private var drawn = ""
     var palettes: [Palette] = [] {
         didSet {
-            let key = palettes.map { $0.scene.rawValue + $0.sky.hexString + $0.zenith.hexString }.joined()
+            let key = palettes.map { $0.scene.rawValue + $0.sky.hexString + $0.zenith.hexString + $0.nearRidge.hexString }.joined()
             guard key != drawn else { return }
             drawn = key
             for (view, palette) in zip(views, palettes) {
@@ -806,14 +807,10 @@ private final class LandscapeSwatch: NSButton {
     }
     override var state: NSControl.StateValue { didSet { needsDisplay = true } }
 
-    init(id: String, name: String, scenes: Int = 1) {
-        self.id = id
-        views = (0..<scenes).map { _ in LandscapeView(palette: Palette.coasts[0].palette) }
+    init(scenes: Int = 1) {
+        views = (0..<scenes).map { _ in LandscapeView(palette: Palette.coast.colors[0].palette) }
         super.init(frame: .zero)
         setButtonType(.radio)
-        title = name
-        setAccessibilityLabel(name)
-        toolTip = name
         wantsLayer = true
         scene.wantsLayer = true
         scene.layer?.masksToBounds = true
@@ -829,7 +826,6 @@ private final class LandscapeSwatch: NSButton {
             window.addSubview(view)
             scene.addSubview(window)
         }
-        let caption = NSTextField(labelWithString: name)
         caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         caption.setAccessibilityElement(false)
         for v in [scene, caption] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
@@ -845,6 +841,15 @@ private final class LandscapeSwatch: NSButton {
         ])
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ id: String, _ name: String) {
+        self.id = id
+        guard name != title else { return }
+        title = name
+        caption.stringValue = name
+        toolTip = name
+        setAccessibilityLabel(name)
+    }
 
     override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
     override var focusRingMaskBounds: NSRect { bounds }

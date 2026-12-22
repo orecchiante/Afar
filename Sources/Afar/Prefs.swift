@@ -20,7 +20,7 @@ enum Prefs {
     static let soundName = "soundName"
     static let landscape = "landscape"
     static let customColor = "customColor"
-    /// Últimos colores elegidos para la costa, para volver a ellos y para «Según la hora».
+    /// Versión de color de la costa. Las de los demás lugares se guardan en «colors.» más el lugar.
     static let coastColors = "coastColors"
     static let warnBefore = "warnBefore"
     static let waitWhileBusy = "waitWhileBusy"
@@ -70,10 +70,16 @@ enum Prefs {
             breakTitle: L("Descansa los ojos"),
             breakMessage: L("Mira a más de 6 metros y parpadea varias veces"),
             soundName: Sounds.own[0].id,
-            landscape: Palette.coasts[0].id,
-            customColor: "#a8452f",
+            landscape: Palette.coast.id,
+            customColor: Palette.defaultCustomColor,
             debugIdleSeconds: 0.0,
         ])
+        // Hasta la 3.9, los colores de la costa se guardaban como si cada uno fuera un paisaje.
+        let old = d.string(forKey: landscape) ?? ""
+        if old == Palette.customID || Palette.coast.colors.contains(where: { $0.id == old }) {
+            d.set(old, forKey: coastColors)
+            d.set(Palette.coast.id, forKey: landscape)
+        }
     }
 
     static var d: UserDefaults { .standard }

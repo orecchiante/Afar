@@ -27,8 +27,8 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
 - **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
-- **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. La costa también
-  puede llevar tu color.
+- **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. Cada paisaje
+  tiene cuatro versiones de color, o una a partir del tuyo.
 - **Habla tu idioma.** Español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino (simplificado y
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.

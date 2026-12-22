@@ -10,23 +10,70 @@ struct Palette {
     var zenith, sky, low, glow, sun, farRidge, nearRidge: NSColor
 
     typealias Named = (id: String, name: String, palette: Palette)
+    /// Un lugar y sus versiones de color; la primera es la original. `id` es lo que se guarda en los ajustes.
+    struct Place {
+        let id: String, name: String, colors: [Named]
+        var colorsKey: String { id == Palette.coast.id ? Prefs.coastColors : "colors." + id }
+        var customKey: String { id == Palette.coast.id ? Prefs.customColor : "customColor." + id }
+        /// Versión elegida para este lugar.
+        var chosen: String { Prefs.d.string(forKey: colorsKey) ?? colors[0].id }
+        var customColor: String { Prefs.d.string(forKey: customKey) ?? Palette.defaultCustomColor }
 
-    /// Colores de la costa. `id` es lo que se guarda en los ajustes.
-    static let coasts: [Named] = [
+        func palette(_ color: String) -> Palette {
+            guard color == Palette.customID || color.hasPrefix("#") else { return (colors.first { $0.id == color } ?? colors[0]).palette }
+            let base = NSColor(hex: color == Palette.customID ? customColor : color)
+            return id == Palette.coast.id ? Palette(base: base) : colors[0].palette.toned(Tone(base: base))
+        }
+        var palette: Palette { palette(chosen) }
+    }
+
+    static let coast = Place(id: "costa", name: L("Costa"), colors: [
         ("horaAzul", L("Hora azul"), Palette("#0f2458", "#2b5da8", "#8db4e0", "#f7dfc9", "#fff3e0", "#7ba0cf", "#0a1840")),
         ("alba", L("Ocaso"), Palette("#33406f", "#8a7aa6", "#e8a9a0", "#ffe3c2", "#fff4e2", "#b98fa6", "#241d3f")),
         ("fiordo", L("Fiordo"), Palette("#0a3a46", "#277a80", "#9bcfc2", "#f0f0d6", "#fffbe8", "#6faaa6", "#052229")),
         ("noche", L("Noche"), Palette("#060a1a", "#142046", "#34497d", "#8ea3d0", "#f1f4ff", "#33456f", "#03050f")),
-    ]
-    static let mountains: Named = ("cordillera", L("Cordillera"),
-        Palette("#2f6fb5", "#7db2dd", "#cfe2ea", "#ffe6bd", "#fff6dd", "#8398bd", "#131b36", scene: .mountains))
-    static let lake: Named = ("lago", L("Lago"),
-        Palette("#2a78bd", "#5aa9dc", "#a9d8ec", "#e6f4f0", "#ffffff", "#7fa6c2", "#0a2f33", scene: .lake))
-    static let desert: Named = ("desierto", L("Desierto"),
-        Palette("#050818", "#10163c", "#2a2a5e", "#66497a", "#f6ecd2", "#2d2555", "#0b0819", scene: .desert))
+    ])
+    static let mountains = place("cordillera", L("Cordillera"),
+        Palette("#2f6fb5", "#7db2dd", "#cfe2ea", "#ffe6bd", "#fff6dd", "#8398bd", "#131b36", scene: .mountains), [
+            ("violeta", L("Violeta"), Tone()),
+            ("dorado", L("Dorado"), Tone(sky: .init(hue: 72, pull: 0.9, chroma: 0.13, onlyLight: true), land: .init(hue: 40, pull: 0.45, chroma: 0.07))),
+            ("glaciar", L("Glaciar"), Tone(sky: .init(hue: 215, pull: 0.72, chroma: 0.08), land: .init(hue: 215, pull: 0.75, chroma: 0.06))),
+            ("rosa", L("Rosa"), Tone(sky: .init(hue: 5, pull: 0.55, chroma: 0.1), land: .init(hue: 350, pull: 0.6, chroma: 0.07))),
+        ])
+    static let lake = place("lago", L("Lago"),
+        Palette("#2a78bd", "#5aa9dc", "#a9d8ec", "#e6f4f0", "#ffffff", "#7fa6c2", "#0a2f33", scene: .lake), [
+            ("verano", L("Verano"), Tone()),
+            ("otono", L("Otoño"), Tone(sky: .init(hue: 75, pull: 0.3, chroma: 0.05), land: .init(hue: 55, pull: 0.95, chroma: 0.1))),
+            ("turquesa", L("Turquesa"), Tone(sky: .init(hue: 190, pull: 0.75, chroma: 0.1), land: .init(hue: 165, pull: 0.4, chroma: 0.08))),
+            ("niebla", L("Niebla"), Tone(sky: .init(hue: 240, pull: 0.8, chroma: 0.018), land: .init(hue: 200, pull: 0.7, chroma: 0.02))),
+        ])
+    static let desert = place("desierto", L("Desierto"),
+        Palette("#050818", "#10163c", "#2a2a5e", "#66497a", "#f6ecd2", "#2d2555", "#0b0819", scene: .desert), [
+            ("violeta", L("Violeta"), Tone()),
+            ("cobre", L("Cobre"), Tone(sky: .init(hue: 25, pull: 0.65, chroma: 0.13), land: .init(hue: 40, pull: 0.85, chroma: 0.11))),
+            ("indigo", L("Índigo"), Tone(sky: .init(hue: 262, pull: 0.8, chroma: 0.17), land: .init(hue: 265, pull: 0.85, chroma: 0.12))),
+            ("esmeralda", L("Esmeralda"), Tone(sky: .init(hue: 175, pull: 0.78, chroma: 0.11), land: .init(hue: 180, pull: 0.82, chroma: 0.085))),
+        ])
+    static let places = [mountains, lake, coast, desert]
+
+    private static func place(_ id: String, _ name: String, _ base: Palette, _ tones: [(String, String, Tone)]) -> Place {
+        Place(id: id, name: name, colors: tones.map { ($0.0, $0.1, base.toned($0.2)) })
+    }
 
     static let customID = "personalizado"
     static let automaticID = "segunLaHora"
+    static let defaultCustomColor = "#a8452f"
+
+    /// Cómo cambian los colores de las piezas en esta versión.
+    var tone = Tone()
+
+    func toned(_ t: Tone) -> Palette {
+        var p = self
+        p.tone = t
+        for key in [\Palette.zenith, \.sky, \.low, \.glow] { p[keyPath: key] = t.apply(p[keyPath: key], .sky) }
+        for key in [\Palette.farRidge, \.nearRidge] { p[keyPath: key] = t.apply(p[keyPath: key], scene == .lake && key == \.farRidge ? .sky : .land) }
+        return p
+    }
 
     init(_ zenith: String, _ sky: String, _ low: String, _ glow: String, _ sun: String, _ far: String, _ near: String, scene: Scene = .coast) {
         self.scene = scene
@@ -54,29 +101,75 @@ struct Palette {
     /// El paisaje elegido en los ajustes.
     static var current: Palette { named(Prefs.d.string(forKey: Prefs.landscape) ?? "") }
 
-    /// ¿Es una de las versiones de la costa?
-    static func isCoast(_ id: String) -> Bool { id == customID || coasts.contains { $0.id == id } }
-
-    /// La costa con los últimos colores que se eligieron para ella.
-    static var chosenCoast: String {
-        let id = Prefs.d.string(forKey: Prefs.landscape) ?? ""
-        return isCoast(id) ? id : Prefs.d.string(forKey: Prefs.coastColors) ?? coasts[0].id
-    }
-
-    /// Un paisaje por su `id`; si no se conoce, la costa original.
+    /// Un paisaje por su nombre: un lugar («lago»), un lugar y su color («lago/otono», «lago/#a8452f»), «segunLaHora»,
+    /// o solo un color de la costa («alba», «#a8452f»). Si no se conoce, la costa.
     static func named(_ id: String) -> Palette {
-        if id == customID { return Palette(base: NSColor(hex: Prefs.d.string(forKey: Prefs.customColor) ?? "")) }
         if id == automaticID { return at(DayPart.at(Date())) }
-        return ([mountains, lake, desert] + coasts).first { $0.id == id }?.palette ?? coasts[0].palette
+        let parts = id.split(separator: "/").map(String.init)
+        guard let place = places.first(where: { $0.id == parts.first }) else { return coast.palette(id) }
+        return parts.count > 1 ? place.palette(parts[1]) : place.palette
     }
 
     static func at(_ part: DayPart) -> Palette {
         switch part {
         case .morning: mountains.palette
         case .midday: lake.palette
-        case .evening: named(chosenCoast)
+        case .evening: coast.palette
         case .night: desert.palette
         }
+    }
+}
+
+/// Una versión de color de un lugar: acerca sus colores a un tono sin cambiar cuánta luz tienen,
+/// así las sombras, la profundidad y el contraste del texto quedan igual que en el original.
+struct Tone {
+    enum Part { case sky, land }
+    struct Shift {
+        var hue: CGFloat = 0     // tono al que se acerca, en grados
+        var pull: CGFloat = 0    // cuánto se acerca, de 0 a 1
+        var chroma: CGFloat = 0  // intensidad de ese tono
+        var onlyLight = false    // solo los colores claros: el horizonte, y no lo alto del cielo
+    }
+    var sky = Shift(), land = Shift()
+
+    init(sky: Shift = Shift(), land: Shift = Shift()) { self.sky = sky; self.land = land }
+
+    /// A partir de un color elegido a mano.
+    init(base: NSColor) {
+        let c = base.oklab, chroma = hypot(c.a, c.b)
+        sky = Shift(hue: atan2(c.b, c.a) * 180 / .pi, pull: 0.85, chroma: min(chroma, 0.14) * 0.75)
+        land = sky
+    }
+
+    func apply(_ color: NSColor, _ part: Part) -> NSColor {
+        let s = part == .sky ? sky : land
+        guard s.pull > 0 else { return color }
+        let c = color.oklab, angle = s.hue * .pi / 180
+        let chroma = s.chroma * max(0.3, min(1, c.l / 0.55)) // los tonos oscuros, menos vivos: así no se ven artificiales
+        let pull = s.pull * (s.onlyLight ? max(0, min(1, (c.l - 0.55) / 0.3)) : 1)
+        return NSColor(l: c.l, a: c.a + (chroma * cos(angle) - c.a) * pull, b: c.b + (chroma * sin(angle) - c.b) * pull, alpha: c.alpha)
+    }
+}
+
+/// Espacio OKLab: separa la luz del color como lo hace el ojo.
+extension NSColor {
+    var oklab: (l: CGFloat, a: CGFloat, b: CGFloat, alpha: CGFloat) {
+        let c = usingColorSpace(.sRGB) ?? self
+        func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        let r = f(c.redComponent), g = f(c.greenComponent), b = f(c.blueComponent)
+        let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s, c.alphaComponent)
+    }
+
+    convenience init(l: CGFloat, a: CGFloat, b: CGFloat, alpha: CGFloat) {
+        let x = pow(l + 0.3963377774 * a + 0.2158037573 * b, 3), y = pow(l - 0.1055613458 * a - 0.0638541728 * b, 3)
+        let z = pow(l - 0.0894841775 * a - 1.2914855480 * b, 3)
+        func f(_ v: CGFloat) -> CGFloat { let v = max(0, min(1, v)); return v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055 }
+        self.init(srgbRed: f(4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z), green: f(-1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z),
+                  blue: f(-0.0041960863 * x - 0.7034186147 * y + 1.7076147010 * z), alpha: alpha)
     }
 }
 

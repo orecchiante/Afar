@@ -24,7 +24,7 @@ func renderSnapshot(_ args: [String]) {
         exit(0)
     }
     if args.count >= 3, args[1] == "icono" {
-        let palette = args[2].hasPrefix("#") ? Palette(base: NSColor(hex: args[2])) : .named(args[2])
+        let palette = Palette.named(args[2])
         try? AppIcon.bitmap(palette, args.count > 3 ? Int(args[3]) ?? 1024 : 1024)
             .representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[0]))
         exit(0)
@@ -33,7 +33,7 @@ func renderSnapshot(_ args: [String]) {
         let size = NSSize(width: 720, height: 450), gap: CGFloat = 16
         let sheet = NSView(frame: NSRect(x: 0, y: 0, width: size.width * 2 + gap, height: size.height * 2 + gap))
         sheet.wantsLayer = true
-        for (i, palette) in [Palette.mountains.palette, Palette.lake.palette, Palette.coasts[0].palette, Palette.desert.palette].enumerated() {
+        for (i, palette) in Palette.places.map({ $0.colors[0].palette }).enumerated() {
             let v = LandscapeView(palette: palette)
             v.frame = NSRect(origin: NSPoint(x: CGFloat(i % 2) * (size.width + gap), y: i < 2 ? size.height + gap : 0), size: size)
             v.layer?.cornerRadius = 14
@@ -44,7 +44,7 @@ func renderSnapshot(_ args: [String]) {
     }
     guard args.count >= 3, let progress = Double(args[2]) else { print("Faltan datos"); exit(2) }
     let size = args.count >= 5 ? NSSize(width: Double(args[3]) ?? 1512, height: Double(args[4]) ?? 982) : NSSize(width: 1512, height: 982)
-    let palette = args[1].hasPrefix("#") ? Palette(base: NSColor(hex: args[1])) : .named(args[1])
+    let palette = Palette.named(args[1])
     let isLong = Helper.value(after: Helper.longArg) == "1"
     let view = BreakContentView(BreakContent(title: isLong ? L("Levántate un momento") : Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
                                              message: isLong ? L("Estira las piernas, toma agua y mira a lo lejos") : Prefs.d.string(forKey: Prefs.breakMessage) ?? "",

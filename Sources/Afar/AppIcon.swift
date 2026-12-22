@@ -6,7 +6,7 @@ import AppKit
 enum AppIcon {
     private static var usesOriginal: Bool {
         let id = Prefs.d.string(forKey: Prefs.landscape) ?? ""
-        return id == Palette.coasts[0].id || id == Palette.automaticID || id.isEmpty
+        return id == Palette.automaticID || (id == Palette.coast.id && Palette.coast.chosen == Palette.coast.colors[0].id)
     }
 
     /// macOS guarda el icono propio de una app en este archivo, dentro de ella.

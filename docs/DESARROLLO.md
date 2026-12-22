@@ -35,9 +35,10 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 
 ## Para probar
 - Ver la pausa como imagen, sin mostrarla: `build/Afar.app/Contents/MacOS/Afar --snapshot pausa.png horaAzul 0.8`
-  (paisaje `cordillera`, `lago`, `desierto`, `segunLaHora`; la costa es `horaAzul`, `alba`, `fiordo`, `noche` o un color como `#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
+  (paisaje `cordillera`, `lago`, `costa`, `desierto` o `segunLaHora`, con su color si se quiere: `lago/otono`, `lago/#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
 - Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
 - Los cuatro paisajes juntos, como en el `README`: `build/Afar.app/Contents/MacOS/Afar --snapshot docs/img/escenarios.png escenarios`
+- Las versiones de color (`Tone`, en `Landscape.swift`) cambian el tono de cada pieza, nunca su luz: así el texto se lee igual en todas.
 - Modo de prueba (apagado por defecto): `defaults write io.github.orecchiante.afar debugHooks -bool true`
 
 ## Idiomas

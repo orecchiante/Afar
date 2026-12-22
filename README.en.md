@@ -26,8 +26,8 @@ passes fills the screen. On the coast, for example, the sun sets just as the bre
 - **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
 - **Understands when you are away.** Stop using your Mac and the timer starts over. Watching a video does not count as being away.
 - **Respects your schedule.** Choose the days and hours when you want breaks.
-- **Adapts to you.** Four landscapes, which can follow the time of day, and five original sounds. The coast can also use your
-  own color.
+- **Adapts to you.** Four landscapes, which can follow the time of day, and five original sounds. Each landscape
+  comes in four color versions, or one made from your own color.
 - **Speaks your language.** English, Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Chinese
   (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.

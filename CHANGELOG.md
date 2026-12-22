@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.10 — 2026-12-22
+- Todos los paisajes tienen cuatro versiones de color, o una a partir de tu color. Cada uno recuerda la suya.
+- Desierto: observatorio nuevo, con un láser que se enciende al abrir la cúpula, luz de luna en los volcanes y una duna.
+- Lago: nubes, reflejo del volcán, bosque y velero más cuidados.
+- Cordillera: nieve menos regular, refugio con volumen y pinos.
+
 ## 3.9 — 2026-12-22
 - Tres paisajes nuevos, cada uno con su momento del día: cordillera al amanecer, lago de día y desierto de noche.
 - «Según la hora»: Afar elige el paisaje de acuerdo con el momento del día.
