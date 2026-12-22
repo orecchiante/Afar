@@ -2,6 +2,10 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.4.1 — 2026-12-21
+- Corregido: al menú de la barra le faltaba espacio debajo de la última opción.
+- Corregido: con un monitor encima de otro, el menú podía abrirse en la pantalla equivocada.
+
 ## 2.4 — 2026-12-21
 - Ajustes más claros: textos nuevos, días como «Lu Ma Mi…» y título en el bloque de paisajes.
 - Dos notas explican que ver un video no cuenta como ausencia y que el paisaje también cambia el icono.

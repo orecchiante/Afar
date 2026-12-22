@@ -264,10 +264,11 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             RunLoop.main.add(t, forMode: .common)
         }
         NSApp.activate(ignoringOtherApps: true)
-        // Justo debajo de la barra de menús (si no, el Mac recorta el menú con una flecha).
+        // Justo debajo de la barra de menús. Con menos de 6 puntos de margen el Mac encoge el menú para que
+        // quepa y le quita el espacio de abajo. La pantalla se busca con x e y: puede haber una sobre otra.
         var point = NSPoint(x: x, y: y)
-        if let screen = NSScreen.screens.first(where: { $0.frame.minX <= x && x < $0.frame.maxX }) {
-            point.y = min(point.y, screen.visibleFrame.maxY - 1)
+        if let screen = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) }) {
+            point.y = min(point.y, screen.visibleFrame.maxY - 6)
         }
         menu.popUp(positioning: nil, at: point, in: nil)
         exit(choice.rawValue)
