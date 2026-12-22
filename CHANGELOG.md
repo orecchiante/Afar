@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.3 — 2026-12-21
+- Menú más claro: «Hacer una pausa ahora», «Detener las pausas», «Reiniciar el contador» y «Salir de Afar», separado de los ajustes.
+- El menú muestra en minutos lo que falta para la próxima pausa.
+- El faro de la barra se atenúa mientras las pausas están detenidas.
+
 ## 2.2.1 — 2026-12-21
 - La versión se ve en los ajustes (Pausas → General) y ya no en el menú de la barra.
 

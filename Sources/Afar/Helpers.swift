@@ -230,7 +230,7 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
-        menu.addItem(item("Iniciar pausa ahora", .startBreak, enabled: !onBreak))
+        menu.addItem(item("Hacer una pausa ahora", .startBreak, enabled: !onBreak))
         if paused {
             menu.addItem(item("Reanudar las pausas", .resume))
         } else {
@@ -239,15 +239,16 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
                                ("4 horas", .pause240), ("Hasta mañana", .pauseUntilTomorrow)] {
                 sub.addItem(item(title, c))
             }
-            let pause = NSMenuItem(title: "Pausar las pausas", action: nil, keyEquivalent: "")
+            let pause = NSMenuItem(title: "Detener las pausas", action: nil, keyEquivalent: "")
             pause.submenu = sub
             pause.isEnabled = !onBreak
             menu.addItem(pause)
         }
-        menu.addItem(item("Reiniciar contador", .reset, enabled: !onBreak))
+        menu.addItem(item("Reiniciar el contador", .reset, enabled: !onBreak))
         menu.addItem(.separator())
         menu.addItem(item("Ajustes…", .settings))
-        menu.addItem(item("Salir", .quit))
+        menu.addItem(.separator())
+        menu.addItem(item("Salir de Afar", .quit))
 
         if Prefs.d.bool(forKey: Prefs.debugHooks) {
             // Modo de prueba: cerrar el menú solo.

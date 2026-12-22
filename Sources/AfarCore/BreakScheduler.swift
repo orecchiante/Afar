@@ -128,7 +128,7 @@ public final class BreakScheduler {
 
     public func startBreak(now: Date) {
         guard !isOnBreak else { return }
-        // Una pausa a mano no reactiva las pausas detenidas («Pausar las pausas» sigue en pie).
+        // Una pausa a mano no reactiva las pausas detenidas («Detener las pausas» sigue en pie).
         isOnBreak = true
         breakStartedAt = now
     }

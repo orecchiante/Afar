@@ -200,9 +200,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .paused(let until): text = "Pausas detenidas \(untilText(until))"
         case .outsideWorkingHours: text = "Fuera del horario activo"
         case .idle: text = "Inactivo: el contador se ha reiniciado"
-        case .countingDown(let remaining): text = "Próxima pausa en \(formatDuration(remaining))"
+        case .countingDown(let remaining): text = "Próxima pausa en \(minutesText(remaining))"
         }
         statusText = text
+        // Faro atenuado mientras las pausas están detenidas, para no olvidarlo.
+        var stopped = false
+        if case .paused = status { stopped = true }
+        if let button = statusItem.button, button.appearsDisabled != stopped {
+            button.appearsDisabled = stopped
+            button.setAccessibilityLabel(stopped ? "Afar, pausas detenidas" : "Afar")
+        }
         scheduleNextTick()
 
         // Registrar solo cambios de estado (no cada segundo).

@@ -93,6 +93,11 @@ func formatDuration(_ seconds: TimeInterval) -> String {
     return String(format: "%d:%02d", s / 60, s % 60)
 }
 
+/// «19 min», para el menú: no avanza mientras está abierto, así que no muestra segundos.
+func minutesText(_ seconds: TimeInterval) -> String {
+    seconds < 60 ? "menos de 1 min" : "\(Int((seconds / 60).rounded(.up))) min"
+}
+
 /// Escribe una línea en la salida estándar (útil para pruebas y diagnóstico).
 private let logTimeFormatter: DateFormatter = {
     let f = DateFormatter()
