@@ -2,6 +2,10 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.2 — 2026-12-21
+- El icono de la app toma los colores del paisaje elegido, también con «Tu color». «Hora azul» conserva el original.
+- Las muestras de paisaje quedan centradas en los ajustes; el selector de «Tu color» va encima de su muestra.
+
 ## 2.1 — 2026-12-21
 - La pausa también suena al terminar. Los cinco sonidos propios tienen su final, con la melodía al revés; los del Mac se repiten.
 - Al elegir o escuchar un sonido en los ajustes se oyen el inicio y el final.

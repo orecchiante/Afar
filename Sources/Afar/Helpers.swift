@@ -6,6 +6,7 @@ enum Helper {
     static let breakArg = "--break"
     static let settingsArg = "--settings"
     static let menuArg = "--menu"
+    static let iconArg = "--icon"
     static let xArg = "--x"
     static let yArg = "--y"
     static let statusArg = "--status"
@@ -181,6 +182,7 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         controller.commitEditing()
+        controller.saveIconIfPending()
         return .terminateNow
     }
 

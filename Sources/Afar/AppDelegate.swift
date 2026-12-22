@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Prefs.d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
         log("Afar iniciado. Ajustes: \(Prefs.breakSettings)")
         tick()
+        if AppIcon.needsRestore { _ = launchHelper([Helper.iconArg]) { _ in } }
     }
 
     // MARK: - Reloj

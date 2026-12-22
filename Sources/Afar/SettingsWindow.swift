@@ -7,6 +7,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     var onTestBreak: (() -> Void)?
     var onTestSound: (() -> Void)?
     var onClose: (() -> Void)?
+    private var iconSave: DispatchWorkItem?
 
     private var window: NSWindow?
     private var bindings: [ObjectIdentifier: (NSControl) -> Void] = [:]
@@ -26,6 +27,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     /// Guarda el campo que se esté escribiendo, aunque no se haya pulsado Intro.
     func commitEditing() { window?.makeFirstResponder(nil) }
+
+    /// El Dock cambia al momento; el icono guardado espera a que se termine de elegir el color.
+    private func updateIcon() {
+        AppIcon.showInDock()
+        iconSave?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.saveIconIfPending() }
+        iconSave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+    }
+
+    func saveIconIfPending() {
+        guard iconSave != nil else { return }
+        iconSave = nil
+        AppIcon.save()
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         commitEditing()
@@ -48,6 +64,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             window?.makeFirstResponder(field)
             field.currentEditor()?.selectAll(nil)
             field.currentEditor()?.insertText(String(command.dropFirst(5)))
+        } else if command == "appearance" {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
         } else if command == "minimize" {
             window?.miniaturize(nil)
         } else if command == "close" {
@@ -429,7 +447,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             swatches.append(s)
         }
         var shown = ""
-        refreshers.append { [d] in
+        refreshers.append { [weak self, d] in
             let id = d.string(forKey: Prefs.landscape) ?? ""
             let hex = d.string(forKey: Prefs.customColor) ?? ""
             well.color = NSColor(hex: hex)
@@ -443,13 +461,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             shown = id + hex
             preview.palette = .current
             preview.setProgress(0.82) // sol bajo y faro encendiéndose
+            self?.updateIcon()
         }
-        let row = hstack(swatches + [well, NSView()])
+        let row = hstack(swatches)
         row.spacing = 14
         row.alignment = .top
+        // El selector de color va encima de su muestra, para no descentrar la fila al aparecer.
+        well.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(well)
+        NSLayoutConstraint.activate([
+            well.centerXAnchor.constraint(equalTo: swatches.last!.centerXAnchor),
+            well.centerYAnchor.constraint(equalTo: swatches.last!.topAnchor, constant: 25),
+        ])
         let all = NSStackView(views: [preview, row])
         all.orientation = .vertical
-        all.alignment = .leading
+        all.alignment = .centerX
         all.spacing = 14
         preview.widthAnchor.constraint(equalTo: all.widthAnchor).isActive = true
         return all

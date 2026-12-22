@@ -2,6 +2,7 @@ import AppKit
 
 /// Solo para desarrollo: guarda la pantalla de pausa como imagen, sin mostrarla.
 /// Uso: Afar --snapshot <archivo.png> <paisaje> <progreso 0–1> [ancho alto]
+/// Con `icono` y un paisaje, guarda el icono de la app con esos colores.
 /// Con `barra` en lugar del paisaje, dibuja el icono de la barra de menús ampliado.
 func renderSnapshot(_ args: [String]) {
     if args.count >= 2, args[1] == "barra" {
@@ -12,6 +13,13 @@ func renderSnapshot(_ args: [String]) {
         AppDelegate.menuBarIcon().draw(in: NSRect(x: 0, y: 0, width: 360, height: 360))
         NSGraphicsContext.restoreGraphicsState()
         try? rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[0]))
+        exit(0)
+    }
+    if args.count >= 3, args[1] == "icono" {
+        let palette = args[2].hasPrefix("#") ? Palette(base: NSColor(hex: args[2]))
+            : (Palette.presets.first { $0.id == args[2] } ?? Palette.presets[0]).palette
+        try? AppIcon.bitmap(palette, args.count > 3 ? Int(args[3]) ?? 1024 : 1024)
+            .representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[0]))
         exit(0)
     }
     guard args.count >= 3, let progress = Double(args[2]) else { print("Faltan datos"); exit(2) }

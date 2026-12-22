@@ -1,15 +1,21 @@
 import AppKit
 
-// Un mismo programa con cuatro papeles:
+// Un mismo programa con cinco papeles:
 //  - sin argumentos: icono de la barra + reloj (siempre encendido, muy ligero)
 //  - --break: ventana de pausa (se cierra al terminar la pausa)
 //  - --settings: ventana de ajustes (se cierra al cerrar la ventana)
 //  - --menu: menú del icono de la barra (se cierra al elegir una opción)
+//  - --icon: pone a la app el icono del paisaje elegido y termina
 let app = NSApplication.shared
 let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--snapshot") {
     Prefs.registerDefaults()
     renderSnapshot(Array(args[(i + 1)...]))
+}
+if args.contains(Helper.iconArg) {
+    Prefs.registerDefaults()
+    AppIcon.save()
+    exit(0)
 }
 let delegate: NSApplicationDelegate
 if args.contains(Helper.breakArg) {

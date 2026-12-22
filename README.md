@@ -24,6 +24,7 @@ terminar, y el faro se enciende.
 | `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
 | `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
 | `Sources/Afar/Landscape.swift` | El paisaje y sus colores |
+| `Sources/Afar/AppIcon.swift` | Icono de la app con los colores del paisaje |
 | `Sources/Afar/BreakWindows.swift` | Pantalla de pausa |
 | `Sources/Afar/SettingsWindow.swift` | Ventana de ajustes |
 | `Sources/Afar/Sounds.swift` | Sonidos propios y del Mac |
@@ -42,4 +43,5 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 ## Para probar
 - Ver la pausa como imagen, sin mostrarla: `build/Afar.app/Contents/MacOS/Afar --snapshot pausa.png horaAzul 0.8`
   (paisaje `horaAzul`, `alba`, `fiordo`, `noche` o un color como `#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
+- Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
 - Modo de prueba (apagado por defecto): `defaults write local.fer.afar debugHooks -bool true`
