@@ -90,6 +90,8 @@ public final class BreakScheduler {
     private var lastIdleWasReset = false
     /// Tocaba pausa, pero se espera a que termine una llamada o deje de compartirse la pantalla.
     public private(set) var isWaiting = false
+    /// La próxima pausa es la que quedó pendiente de esa espera.
+    public private(set) var isPending = false
     /// Margen que se da al terminar la espera, para no saltar de golpe.
     public static let graceSeconds: TimeInterval = 10
 
@@ -141,6 +143,7 @@ public final class BreakScheduler {
         }
         if isWaiting {
             isWaiting = false
+            isPending = true
             nextBreakAt = now.addingTimeInterval(Self.graceSeconds)
             return false
         }
@@ -161,6 +164,7 @@ public final class BreakScheduler {
         // Una pausa a mano no reactiva las pausas detenidas («Detener las pausas» sigue en pie).
         isOnBreak = true
         isWaiting = false
+        isPending = false
         breakStartedAt = now
     }
 
@@ -175,6 +179,22 @@ public final class BreakScheduler {
         postponesUsed += 1
         isOnBreak = false
         breakStartedAt = nil
+        nextBreakAt = now.addingTimeInterval(settings.postponeSeconds)
+        return true
+    }
+
+    /// ¿Se puede posponer la próxima pausa antes de que empiece (desde el aviso)?
+    public func canPostponeUpcoming(settings: BreakSettings) -> Bool {
+        !isOnBreak && pausedUntil == nil && postponesUsed < settings.postponeLimit
+    }
+
+    /// Pospone la próxima pausa antes de que empiece. Gasta una posposición, igual que desde la pausa.
+    @discardableResult
+    public func postponeUpcoming(now: Date, settings: BreakSettings) -> Bool {
+        guard canPostponeUpcoming(settings: settings) else { return false }
+        postponesUsed += 1
+        isWaiting = false
+        isPending = false
         nextBreakAt = now.addingTimeInterval(settings.postponeSeconds)
         return true
     }
@@ -196,6 +216,7 @@ public final class BreakScheduler {
         nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
         postponesUsed = 0
         isWaiting = false
+        isPending = false
     }
 
     /// El Mac despertó. Si el reposo duró al menos el tiempo de inactividad elegido, cuenta como

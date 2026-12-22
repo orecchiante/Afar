@@ -5,7 +5,7 @@ entre las 10:00 y las 23:00.
 
 Suena al empezar y al terminar; si se pospone (botón o Esc), no suena el final.
 
-Avisa 10 s antes. Si hay una llamada o se comparte la pantalla, la pausa espera a que termine.
+Avisa 10 s antes, y desde el aviso se puede posponer. Si hay una llamada o se comparte la pantalla, la pausa espera a que termine.
 
 Si no se usa el Mac durante 10 min, el contador empieza de cero. Con un video en marcha sigue contando, salvo
 que la pantalla esté apagada o bloqueada.

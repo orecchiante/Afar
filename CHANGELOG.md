@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.1 — 2026-12-21
+- El aviso previo permite posponer la pausa, con el mismo límite de siempre.
+- El aviso sale en todas las pantallas, con fondo sólido y borde para que se distinga mejor.
+- Si la pausa esperó a que terminara una llamada, el aviso dice «Pausa pendiente».
+
 ## 3.0 — 2026-12-21
 - La pausa espera si hay una llamada (micrófono en uso) o si se comparte, graba o duplica la pantalla.
 - Aviso pequeño 10 segundos antes de cada pausa; se puede apagar.

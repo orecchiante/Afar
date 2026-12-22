@@ -91,8 +91,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               warnedFor != scheduler.nextBreakAt, Interruption.current == nil else { return }
         warnedFor = scheduler.nextBreakAt
         log("Aviso previo")
-        warnProcess = launchHelper([Helper.warnArg, Helper.atArg, String(scheduler.nextBreakAt.timeIntervalSince1970)]) { [weak self] _ in
-            self?.warnProcess = nil
+        warnProcess = launchHelper([Helper.warnArg, Helper.atArg, String(scheduler.nextBreakAt.timeIntervalSince1970),
+                                    Helper.canPostponeArg, scheduler.canPostponeUpcoming(settings: Prefs.breakSettings) ? "1" : "0",
+                                    Helper.pendingArg, scheduler.isPending ? "1" : "0"]) { [weak self] code in
+            guard let self else { return }
+            self.warnProcess = nil
+            let settings = Prefs.breakSettings
+            if code == Helper.exitPostponed, self.scheduler.postponeUpcoming(now: Date(), settings: settings) {
+                log("POSPUESTA desde el aviso \(Int(settings.postponeSeconds)) s (usadas: \(self.scheduler.postponesUsed)/\(settings.postponeLimit))")
+                self.updateMenu()
+            }
         }
     }
 

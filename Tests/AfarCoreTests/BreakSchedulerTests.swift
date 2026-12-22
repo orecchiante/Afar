@@ -43,6 +43,33 @@ final class BreakSchedulerTests: XCTestCase {
         XCTAssertTrue(sch.canPostpone(settings: s))
     }
 
+    func testPostponeFromWarningSharesLimit() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(sch.postponeUpcoming(now: t0 + 1192, settings: s))
+        XCTAssertFalse(sch.tick(now: t0 + 1251, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertFalse(sch.canPostponeUpcoming(settings: s))
+        XCTAssertFalse(sch.postponeUpcoming(now: t0 + 1251, settings: s))
+        XCTAssertTrue(sch.tick(now: t0 + 1252, idleSeconds: 0, settings: s, calendar: cal))
+        sch.startBreak(now: t0 + 1252)
+        XCTAssertFalse(sch.canPostpone(settings: s)) // ya se usó en el aviso
+        XCTAssertFalse(sch.postponeUpcoming(now: t0 + 1253, settings: s)) // no toca una pausa en curso
+        XCTAssertTrue(sch.isOnBreak)
+        sch.endBreak(now: t0 + 1272, settings: s)
+        XCTAssertTrue(sch.canPostponeUpcoming(settings: s))
+    }
+
+    func testPendingAfterWaiting() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 1200, idleSeconds: 0, isBusy: true, settings: s, calendar: cal)
+        XCTAssertFalse(sch.isPending)
+        sch.tick(now: t0 + 1300, idleSeconds: 0, isBusy: false, settings: s, calendar: cal)
+        XCTAssertTrue(sch.isPending)
+        XCTAssertTrue(sch.postponeUpcoming(now: t0 + 1302, settings: s))
+        XCTAssertFalse(sch.isPending)
+    }
+
     func testNoBreaksOutsideWorkingHours() {
         let t0 = at(9, 30)
         let sch = BreakScheduler(settings: s, now: t0)

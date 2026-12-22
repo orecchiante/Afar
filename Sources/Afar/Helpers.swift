@@ -9,6 +9,7 @@ enum Helper {
     static let iconArg = "--icon"
     static let warnArg = "--warn"
     static let atArg = "--at"
+    static let pendingArg = "--pending"
     static let canResetArg = "--can-reset"
     static let xArg = "--x"
     static let yArg = "--y"
