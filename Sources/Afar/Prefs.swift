@@ -41,7 +41,7 @@ enum Prefs {
             soundEnabled: true,
             soundVolume: 0.5,
             breakTitle: "Descansa los ojos",
-            breakMessage: "Mira a >6 m y parpadea 4–5 veces",
+            breakMessage: "Mira a más de 6 metros y parpadea varias veces",
             soundName: Sounds.own[0].id,
             landscape: Palette.presets[0].id,
             customColor: "#a8452f",

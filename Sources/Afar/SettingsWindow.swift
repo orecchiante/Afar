@@ -126,11 +126,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let from = timePicker(Prefs.workFromMinutes, label: "Desde")
         let to = timePicker(Prefs.workToMinutes, label: "Hasta")
         let days = daysControl()
-        enable([from.control, to.control, days], when: hours)
+        let hoursRow = row("Horas", hstack([from.view, label("a"), to.view])), daysRow = row("Días", days)
+        enable([from.control, to.control, days], rows: [hoursRow, daysRow], when: hours)
 
         let idle = toggle(Prefs.idleResetEnabled, label: "Reiniciar el contador si no uso el Mac")
-        let idleTime = number(Prefs.idleResetSeconds, label: "Tras", scale: 60, range: 1...60, unit: ("minuto", "minutos"))
-        enable(idleTime.controls, when: idle)
+        let idleTime = number(Prefs.idleResetSeconds, label: "Tiempo sin usarlo", scale: 60, range: 1...60, unit: ("minuto", "minutos"))
+        let idleRow = row("Tiempo sin usarlo", idleTime.view)
+        enable(idleTime.controls, rows: [idleRow], when: idle)
 
         let version = label(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
         version.textColor = .secondaryLabelColor
@@ -139,18 +141,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return [
             section("Ritmo", [
                 row("Una pausa cada", number(Prefs.frequencySeconds, label: "Una pausa cada", scale: 60, range: 1...180, unit: ("minuto", "minutos")).view),
-                row("Duración", number(Prefs.breakLengthSeconds, label: "Duración", scale: 1, range: 5...600, step: 5, unit: ("segundo", "segundos")).view),
-                row("Al posponer, esperar", number(Prefs.postponeSeconds, label: "Al posponer, esperar", scale: 60, range: 1...30, unit: ("minuto", "minutos")).view),
-                row("Posponer como máximo", number(Prefs.postponeLimit, label: "Posponer como máximo", scale: 1, range: 0...5, unit: ("vez", "veces"), isInt: true).view),
+                row("Duración de la pausa", number(Prefs.breakLengthSeconds, label: "Duración de la pausa", scale: 1, range: 5...600, step: 5, unit: ("segundo", "segundos")).view),
+                row("Posponer por", number(Prefs.postponeSeconds, label: "Posponer por", scale: 60, range: 1...30, unit: ("minuto", "minutos")).view),
+                row("Veces que se puede posponer", number(Prefs.postponeLimit, label: "Veces que se puede posponer", scale: 1, range: 0...5, unit: ("vez", "veces"), isInt: true).view),
             ]),
             section("Horario", [
                 row("Solo dentro de un horario", hours),
-                row("Horas", hstack([from.view, label("a"), to.view])),
-                row("Días", days),
+                hoursRow,
+                daysRow,
             ]),
-            section("Inactividad", [
+            section("Inactividad", note: "Ver un video no cuenta como ausencia.", [
                 row("Reiniciar el contador si no uso el Mac", idle),
-                row("Tras", idleTime.view),
+                idleRow,
             ]),
             section("General", [
                 row("Abrir al iniciar sesión", loginToggle()),
@@ -171,7 +173,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         volume.setAccessibilityLabel("Volumen")
         bind(volume) { [d] in d.set(($0 as! NSSlider).doubleValue, forKey: Prefs.soundVolume) }
         refreshers.append { [d] in volume.doubleValue = d.double(forKey: Prefs.soundVolume) }
-        enable([picker, listen, volume], when: sound)
+        let soundRow = row("Tono", hstack([picker, listen])), volumeRow = row("Volumen", volume)
+        enable([picker, listen, volume], rows: [soundRow, volumeRow], when: sound)
 
         let test = NSButton(title: "Probar pausa", target: nil, action: nil)
         test.bezelStyle = .rounded
@@ -181,15 +184,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         }
 
         return [
-            landscapePicker(),
-            section("Texto", [
+            titled("Paisaje", landscapePicker(), note: "También cambia el icono de Afar."),
+            section("Texto de la pausa", [
                 row("Título", textField(Prefs.breakTitle, label: "Título")),
                 row("Mensaje", textField(Prefs.breakMessage, label: "Mensaje")),
             ]),
             section("Sonido", [
                 row("Sonar al empezar y al terminar", sound),
-                row("Sonido", hstack([picker, listen])),
-                row("Volumen", volume),
+                soundRow,
+                volumeRow,
             ]),
             hstack([NSView(), test]),
         ]
@@ -197,8 +200,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     // MARK: - Estructura
 
-    /// Título y tarjeta redondeada con sus filas.
-    private func section(_ title: String?, _ rows: [NSView]) -> NSView {
+    /// Título, tarjeta redondeada con sus filas y, si hace falta, una nota debajo.
+    private func section(_ title: String, note: String? = nil, _ rows: [NSView]) -> NSView {
         let card = CardView()
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -219,14 +222,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ])
-        guard let title else { return card }
+        return titled(title, card, note: note)
+    }
+
+    private func titled(_ title: String, _ content: NSView, note: String?) -> NSView {
         let l = label(title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
-        let all = NSStackView(views: [l, card])
+        let all = NSStackView(views: [l, content])
         all.orientation = .vertical
         all.alignment = .leading
         all.spacing = 8
-        card.widthAnchor.constraint(equalTo: all.widthAnchor).isActive = true
+        content.widthAnchor.constraint(equalTo: all.widthAnchor).isActive = true
+        if let note {
+            let n = label(note)
+            n.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            n.textColor = .secondaryLabelColor
+            all.addArrangedSubview(n)
+        }
         return all
     }
 
@@ -267,8 +279,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         refreshers.forEach { $0() }
     }
 
-    private func enable(_ controls: [NSControl], when toggle: NSSwitch) {
-        refreshers.append { controls.forEach { $0.isEnabled = toggle.state == .on } }
+    /// Activa los controles según el interruptor y atenúa sus filas enteras cuando está apagado.
+    private func enable(_ controls: [NSControl], rows: [NSView], when toggle: NSSwitch) {
+        refreshers.append {
+            let on = toggle.state == .on
+            controls.forEach { $0.isEnabled = on }
+            rows.forEach { $0.alphaValue = on ? 1 : 0.45 }
+        }
     }
 
     // MARK: - Controles
@@ -376,7 +393,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     private func daysControl() -> NSSegmentedControl {
         // Lunes primero; valores de Calendar (1 = domingo).
-        let days: [(Int, String)] = [(2, "L"), (3, "M"), (4, "X"), (5, "J"), (6, "V"), (7, "S"), (1, "D")]
+        let days: [(Int, String)] = [(2, "Lu"), (3, "Ma"), (4, "Mi"), (5, "Ju"), (6, "Vi"), (7, "Sá"), (1, "Do")]
         let seg = NSSegmentedControl(labels: days.map(\.1), trackingMode: .selectAny, target: nil, action: nil)
         seg.setAccessibilityLabel("Días")
         bind(seg) { [d] c in
@@ -413,7 +430,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     private func soundPicker() -> NSPopUpButton {
         let p = NSPopUpButton()
-        p.setAccessibilityLabel("Sonido")
+        p.setAccessibilityLabel("Tono")
         func add(_ s: (id: String, name: String)) {
             p.addItem(withTitle: s.name)
             p.lastItem?.representedObject = s.id

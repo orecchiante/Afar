@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.4 — 2026-12-21
+- Ajustes más claros: textos nuevos, días como «Lu Ma Mi…» y título en el bloque de paisajes.
+- Dos notas explican que ver un video no cuenta como ausencia y que el paisaje también cambia el icono.
+- Las opciones que dependen de un interruptor apagado se atenúan enteras.
+- Mensaje de la pausa por defecto más claro.
+
 ## 2.3 — 2026-12-21
 - Menú más claro: «Hacer una pausa ahora», «Detener las pausas», «Reiniciar el contador» y «Salir de Afar», separado de los ajustes.
 - El menú muestra en minutos lo que falta para la próxima pausa.
