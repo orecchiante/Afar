@@ -20,10 +20,14 @@ final class BreakWindows {
     weak var delegate: BreakWindowsDelegate?
     private var windows: [NSWindow] = []
     private var views: [BreakContentView] = []
+    private var shownAt = Date()
 
     func show(_ content: BreakContent, remaining: TimeInterval, fadeIn: TimeInterval = 0.6) {
         close()
-        for screen in NSScreen.screens {
+        shownAt = Date()
+        // El texto va solo en la pantalla que se está usando; en las demás, el paisaje.
+        let main = NSScreen.main ?? NSScreen.screens.first
+        for screen in [main].compactMap({ $0 }) + NSScreen.screens.filter({ $0 != main }) {
             let w = BreakWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             w.setFrame(screen.frame, display: false)
             w.level = .screenSaver
@@ -33,7 +37,8 @@ final class BreakWindows {
             w.hidesOnDeactivate = false
             w.alphaValue = fadeIn > 0 ? 0 : 1
 
-            let v = BreakContentView(content)
+            let v = BreakContentView(content, width: screen.frame.width, showsText: screen == main)
+            w.onEscape = { [weak self] in self?.escapePressed() }
             v.onPostpone = { [weak self] in self?.delegate?.breakWindowsDidPostpone() }
             v.update(remaining: remaining)
             w.contentView = v
@@ -49,6 +54,20 @@ final class BreakWindows {
 
     func update(remaining: TimeInterval) {
         views.forEach { $0.update(remaining: remaining) }
+    }
+
+    /// Esc pospone. Al principio se ignora: podría venir de lo que se estaba haciendo al saltar la pausa.
+    private func escapePressed() {
+        guard Date().timeIntervalSince(shownAt) > 1.5 else { return }
+        views.first?.postponeIfAvailable()
+    }
+
+    /// Solo para pruebas: pulsa Esc en la ventana de la pausa.
+    func debugEscape() {
+        guard let w = windows.first, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: w.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+            isARepeat: false, keyCode: BreakWindow.escapeKey) else { return }
+        w.sendEvent(e)
     }
 
     /// Solo para pruebas: describe los botones visibles y pulsa uno si está visible.
@@ -76,31 +95,44 @@ final class BreakWindows {
 /// Recibe el teclado durante la pausa, para que lo que se escriba no llegue a la app de detrás.
 private final class BreakWindow: NSWindow {
     override var canBecomeKey: Bool { true }
-    override func keyDown(with event: NSEvent) {} // sin pitido
+    static let escapeKey: UInt16 = 53
+    var onEscape: (() -> Void)?
+    override func keyDown(with event: NSEvent) { // sin pitido
+        if event.keyCode == Self.escapeKey, !event.isARepeat { onEscape?() }
+    }
 }
 
 /// Botón translúcido sobre el paisaje.
 private final class GhostButton: NSButton {
-    init(title: String) {
+    private let scale: CGFloat
+
+    init(title: String, scale: CGFloat) {
+        self.scale = scale
         super.init(frame: .zero)
         self.title = title
         isBordered = false
         wantsLayer = true
-        layer?.cornerRadius = 20
+        layer?.cornerRadius = 20 * scale
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
-        attributedTitle = NSAttributedString(string: title, attributes: [
+        let label = NSMutableAttributedString(string: title, attributes: [
             .foregroundColor: NSColor.white,
-            .font: NSFont.systemFont(ofSize: 16, weight: .medium),
+            .font: NSFont.systemFont(ofSize: 16 * scale, weight: .medium),
         ])
+        label.append(NSAttributedString(string: "   esc", attributes: [
+            .foregroundColor: NSColor.white.withAlphaComponent(0.7),
+            .font: NSFont.systemFont(ofSize: 13 * scale, weight: .medium),
+        ]))
+        attributedTitle = label
+        setAccessibilityLabel(title)
         translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 40).isActive = true
+        heightAnchor.constraint(equalToConstant: 40 * scale).isActive = true
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: super.intrinsicContentSize.width + 40, height: 40)
+        NSSize(width: super.intrinsicContentSize.width + 40 * scale, height: 40 * scale)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -109,7 +141,7 @@ private final class GhostButton: NSButton {
         alphaValue = 1
     }
 
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func resetCursorRects() { if isEnabled { addCursorRect(bounds, cursor: .pointingHand) } }
 }
 
 /// El paisaje con el texto abajo a la izquierda, sobre la loma oscura; el cielo queda despejado.
@@ -118,22 +150,26 @@ final class BreakContentView: NSView {
     let landscape: LandscapeView
     private let countdown = NSTextField(labelWithString: "")
     private let postponeButton: NSButton
-    private let canPostpone: Bool
+    private let postponeCutoff: TimeInterval
+    private var postponeAvailable = false
 
-    init(_ content: BreakContent) {
+    /// `width`: ancho de la pantalla en puntos; en las grandes el texto crece.
+    init(_ content: BreakContent, width: CGFloat, showsText: Bool = true) {
+        let scale = max(1, min(1.6, width / 1800))
+        // Al final ya no tiene sentido posponer. En pausas muy cortas el margen es menor.
+        postponeCutoff = min(5, content.total * 0.25)
         landscape = LandscapeView(palette: content.palette)
-        postponeButton = GhostButton(title: content.postponeLabel)
-        canPostpone = content.canPostpone
+        postponeButton = GhostButton(title: content.postponeLabel, scale: scale)
         super.init(frame: .zero)
         wantsLayer = true
 
         // Letra ancha en el título: se extiende como el horizonte.
         let title = NSTextField(wrappingLabelWithString: content.title)
-        title.font = .systemFont(ofSize: 46, weight: .semibold, width: .expanded)
+        title.font = .systemFont(ofSize: 46 * scale, weight: .semibold, width: .expanded)
         let message = NSTextField(wrappingLabelWithString: content.message)
-        message.font = .systemFont(ofSize: 23, weight: .regular)
+        message.font = .systemFont(ofSize: 28 * scale, weight: .regular)
         message.textColor = NSColor.white.withAlphaComponent(0.86)
-        countdown.font = .monospacedDigitSystemFont(ofSize: 46, weight: .light)
+        countdown.font = .monospacedDigitSystemFont(ofSize: 46 * scale, weight: .light)
         countdown.alignment = .right
         for l in [title, countdown] { l.textColor = .white }
         for l in [title, message] {
@@ -143,14 +179,17 @@ final class BreakContentView: NSView {
         title.isHidden = content.title.isEmpty
         message.isHidden = content.message.isEmpty
 
+        postponeButton.isHidden = !content.canPostpone
         postponeButton.target = self
         postponeButton.action = #selector(postponeTapped)
 
         let text = NSStackView(views: [title, message, postponeButton])
         text.orientation = .vertical
         text.alignment = .leading
-        text.spacing = 8
-        text.setCustomSpacing(24, after: message)
+        text.spacing = 8 * scale
+        text.setCustomSpacing(24 * scale, after: message)
+        text.isHidden = !showsText
+        countdown.isHidden = !showsText
 
         for v in [landscape, text, countdown] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -161,11 +200,11 @@ final class BreakContentView: NSView {
             landscape.bottomAnchor.constraint(equalTo: bottomAnchor),
             landscape.leadingAnchor.constraint(equalTo: leadingAnchor),
             landscape.trailingAnchor.constraint(equalTo: trailingAnchor),
-            text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 72),
-            text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -64),
+            text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 72 * scale),
+            text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -64 * scale),
             text.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.62),
-            countdown.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -72),
-            countdown.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -58),
+            countdown.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -72 * scale),
+            countdown.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -58 * scale),
         ])
     }
 
@@ -173,20 +212,29 @@ final class BreakContentView: NSView {
 
     func update(remaining: TimeInterval) {
         let finished = remaining <= 0
-        countdown.stringValue = finished ? "¡Listo!" : formatDuration(remaining)
+        countdown.stringValue = finished ? "¡Listo!"
+            : remaining > 59 ? formatDuration(remaining) : String(Int(remaining.rounded(.up)))
         countdown.setAccessibilityLabel(finished ? "Pausa completada" : "Quedan \(Int(remaining.rounded(.up))) segundos")
-        // Posponer solo mientras dura la pausa y si queda alguna posposición.
+        // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
+        // en vez de ocultarse: así conserva su lugar y el texto no salta.
         // No hay botón de saltar: la pausa se cierra sola al llegar a cero.
-        postponeButton.isHidden = finished || !canPostpone
+        postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && remaining > postponeCutoff
+        guard postponeButton.isEnabled != postponeAvailable else { return }
+        postponeButton.isEnabled = postponeAvailable
+        postponeButton.alphaValue = postponeAvailable ? 1 : 0
+        postponeButton.setAccessibilityHidden(!postponeAvailable)
+        window?.invalidateCursorRects(for: postponeButton)
     }
 
-    func visibleButtons() -> [String] { postponeButton.isHidden ? [] : [postponeButton.title] }
+    func postponeIfAvailable() { if postponeAvailable { onPostpone?() } }
+
+    func visibleButtons() -> [String] { postponeAvailable ? [postponeButton.title] : [] }
 
     func press(titlePrefix: String) -> Bool {
-        guard !postponeButton.isHidden, postponeButton.title.hasPrefix(titlePrefix) else { return false }
+        guard postponeAvailable, postponeButton.title.hasPrefix(titlePrefix) else { return false }
         postponeButton.performClick(nil)
         return true
     }
 
-    @objc private func postponeTapped() { onPostpone?() }
+    @objc private func postponeTapped() { postponeIfAvailable() }
 }

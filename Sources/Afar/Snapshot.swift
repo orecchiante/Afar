@@ -29,7 +29,7 @@ func renderSnapshot(_ args: [String]) {
     let view = BreakContentView(BreakContent(title: Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
                                              message: Prefs.d.string(forKey: Prefs.breakMessage) ?? "",
                                              palette: palette, postponeLabel: "Posponer 3 minutos",
-                                             canPostpone: true, total: 20))
+                                             canPostpone: true, total: 20), width: size.width)
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -9000, y: -9000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
     window.contentView = view
     view.update(remaining: 20 * (1 - progress))

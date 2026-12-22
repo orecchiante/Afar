@@ -90,11 +90,14 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
             sound = Sounds.play(.end)
             // El proceso espera a que acabe el sonido; el margen cubre el retraso de los audífonos.
             let soundEnd = Date().addingTimeInterval(sound.map { $0.duration + 0.3 } ?? 0)
-            windows.fadeOut { [windows] in
-                windows.close()
-                NSApp.hide(nil) // devuelve ya el teclado a la app que se estaba usando
-                DispatchQueue.main.asyncAfter(deadline: .now() + max(0, soundEnd.timeIntervalSinceNow)) {
-                    exit(Helper.exitEnded)
+            // Un segundo para alcanzar a leer «¡Listo!».
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [windows] in
+                windows.fadeOut {
+                    windows.close()
+                    NSApp.hide(nil) // devuelve ya el teclado a la app que se estaba usando
+                    DispatchQueue.main.asyncAfter(deadline: .now() + max(0, soundEnd.timeIntervalSinceNow)) {
+                        exit(Helper.exitEnded)
+                    }
                 }
             }
         }
@@ -113,6 +116,8 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
             guard let self, let cmd = note.object as? String else { return }
             if cmd == "buttons" {
                 log("DEBUG botones visibles: \(self.windows.debugVisibleButtons())")
+            } else if cmd == "esc" {
+                self.windows.debugEscape()
             } else if cmd.hasPrefix("press:") {
                 let title = String(cmd.dropFirst(6))
                 let ok = self.windows.debugPress(title)

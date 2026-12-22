@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.5 — 2026-12-21
+- Pausa: el texto ya no salta al terminar y «¡Listo!» se alcanza a leer.
+- Pausa: la tecla Esc pospone, y el botón desaparece en los últimos segundos.
+- Pausa: el texto crece en pantallas grandes; con varios monitores solo sale en el que se está usando.
+- Pausa: mensaje más grande y contador en segundos cuando queda menos de un minuto.
+
 ## 2.4.1 — 2026-12-21
 - Corregido: al menú de la barra le faltaba espacio debajo de la última opción.
 - Corregido: con un monitor encima de otro, el menú podía abrirse en la pantalla equivocada.

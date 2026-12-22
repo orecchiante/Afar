@@ -3,7 +3,7 @@
 App de barra de menús para macOS 14 o posterior que recuerda descansar la vista: por defecto, 20 s cada 20 min
 entre las 10:00 y las 23:00.
 
-Suena al empezar y al terminar; si se pospone, no suena el final.
+Suena al empezar y al terminar; si se pospone (botón o Esc), no suena el final.
 
 Si no se usa el Mac durante 10 min, el contador empieza de cero. Con un video en marcha sigue contando, salvo
 que la pantalla esté apagada o bloqueada.
