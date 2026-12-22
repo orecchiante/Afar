@@ -20,6 +20,8 @@ enum Prefs {
     static let soundName = "soundName"
     static let landscape = "landscape"
     static let customColor = "customColor"
+    /// Últimos colores elegidos para la costa, para volver a ellos y para «Según la hora».
+    static let coastColors = "coastColors"
     static let warnBefore = "warnBefore"
     static let waitWhileBusy = "waitWhileBusy"
     static let waitFullScreen = "waitFullScreen"
@@ -68,7 +70,7 @@ enum Prefs {
             breakTitle: L("Descansa los ojos"),
             breakMessage: L("Mira a más de 6 metros y parpadea varias veces"),
             soundName: Sounds.own[0].id,
-            landscape: Palette.presets[0].id,
+            landscape: Palette.coasts[0].id,
             customColor: "#a8452f",
             debugIdleSeconds: 0.0,
         ])

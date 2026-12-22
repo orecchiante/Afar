@@ -48,7 +48,7 @@ final class BreakWindows {
             v.update(remaining: remaining)
             w.contentView = v
             w.orderFrontRegardless()
-            v.landscape.startSunset(remaining: remaining, total: content.total)
+            v.landscape.start(remaining: remaining, total: content.total)
             windows.append(w)
             views.append(v)
         }

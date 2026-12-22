@@ -1,19 +1,35 @@
 import AppKit
+import AfarCore
 
-/// Colores de un paisaje, del cielo más alto a la loma más cercana.
+/// Lugar que se dibuja. Cada uno tiene su momento del día y su forma de mostrar el paso de la pausa.
+enum Scene: String { case coast, mountains, lake, desert }
+
+/// Un paisaje: el lugar y sus colores, del cielo más alto a la loma más cercana.
 struct Palette {
+    var scene = Scene.coast
     var zenith, sky, low, glow, sun, farRidge, nearRidge: NSColor
 
-    /// Paisajes disponibles. `id` es lo que se guarda en los ajustes.
-    static let presets: [(id: String, name: String, palette: Palette)] = [
+    typealias Named = (id: String, name: String, palette: Palette)
+
+    /// Colores de la costa. `id` es lo que se guarda en los ajustes.
+    static let coasts: [Named] = [
         ("horaAzul", L("Hora azul"), Palette("#0f2458", "#2b5da8", "#8db4e0", "#f7dfc9", "#fff3e0", "#7ba0cf", "#0a1840")),
-        ("alba", L("Alba"), Palette("#33406f", "#8a7aa6", "#e8a9a0", "#ffe3c2", "#fff4e2", "#b98fa6", "#241d3f")),
+        ("alba", L("Ocaso"), Palette("#33406f", "#8a7aa6", "#e8a9a0", "#ffe3c2", "#fff4e2", "#b98fa6", "#241d3f")),
         ("fiordo", L("Fiordo"), Palette("#0a3a46", "#277a80", "#9bcfc2", "#f0f0d6", "#fffbe8", "#6faaa6", "#052229")),
         ("noche", L("Noche"), Palette("#060a1a", "#142046", "#34497d", "#8ea3d0", "#f1f4ff", "#33456f", "#03050f")),
     ]
-    static let customID = "personalizado"
+    static let mountains: Named = ("cordillera", L("Cordillera"),
+        Palette("#2f6fb5", "#7db2dd", "#cfe2ea", "#ffe6bd", "#fff6dd", "#8398bd", "#131b36", scene: .mountains))
+    static let lake: Named = ("lago", L("Lago"),
+        Palette("#2a78bd", "#5aa9dc", "#a9d8ec", "#e6f4f0", "#ffffff", "#7fa6c2", "#0a2f33", scene: .lake))
+    static let desert: Named = ("desierto", L("Desierto"),
+        Palette("#050818", "#10163c", "#2a2a5e", "#66497a", "#f6ecd2", "#2d2555", "#0b0819", scene: .desert))
 
-    init(_ zenith: String, _ sky: String, _ low: String, _ glow: String, _ sun: String, _ far: String, _ near: String) {
+    static let customID = "personalizado"
+    static let automaticID = "segunLaHora"
+
+    init(_ zenith: String, _ sky: String, _ low: String, _ glow: String, _ sun: String, _ far: String, _ near: String, scene: Scene = .coast) {
+        self.scene = scene
         self.zenith = NSColor(hex: zenith); self.sky = NSColor(hex: sky); self.low = NSColor(hex: low)
         self.glow = NSColor(hex: glow); self.sun = NSColor(hex: sun)
         farRidge = NSColor(hex: far); nearRidge = NSColor(hex: near)
@@ -36,10 +52,31 @@ struct Palette {
     }
 
     /// El paisaje elegido en los ajustes.
-    static var current: Palette {
+    static var current: Palette { named(Prefs.d.string(forKey: Prefs.landscape) ?? "") }
+
+    /// ¿Es una de las versiones de la costa?
+    static func isCoast(_ id: String) -> Bool { id == customID || coasts.contains { $0.id == id } }
+
+    /// La costa con los últimos colores que se eligieron para ella.
+    static var chosenCoast: String {
         let id = Prefs.d.string(forKey: Prefs.landscape) ?? ""
+        return isCoast(id) ? id : Prefs.d.string(forKey: Prefs.coastColors) ?? coasts[0].id
+    }
+
+    /// Un paisaje por su `id`; si no se conoce, la costa original.
+    static func named(_ id: String) -> Palette {
         if id == customID { return Palette(base: NSColor(hex: Prefs.d.string(forKey: Prefs.customColor) ?? "")) }
-        return (presets.first { $0.id == id } ?? presets[0]).palette
+        if id == automaticID { return at(DayPart.at(Date())) }
+        return ([mountains, lake, desert] + coasts).first { $0.id == id }?.palette ?? coasts[0].palette
+    }
+
+    static func at(_ part: DayPart) -> Palette {
+        switch part {
+        case .morning: mountains.palette
+        case .midday: lake.palette
+        case .evening: named(chosenCoast)
+        case .night: desert.palette
+        }
     }
 }
 
@@ -59,7 +96,8 @@ extension NSColor {
     }
 }
 
-/// Mar abierto con un faro. El sol baja y se esconde justo cuando termina la pausa; al oscurecer, el faro se enciende.
+/// Un paisaje que cambia a medida que pasa la pausa y llega a su punto final justo cuando termina.
+/// Aquí está lo común y la costa: el sol baja y, al oscurecer, el faro se enciende. Los demás lugares, en `Scenes.swift`.
 /// Se usa a pantalla completa en la pausa y en pequeño en los ajustes.
 ///
 /// Todo son formas y degradados, sin imágenes a pantalla completa: una imagen ocupa ~24 MB por monitor
@@ -67,21 +105,30 @@ extension NSColor {
 final class LandscapeView: NSView {
     var palette: Palette { didSet { rebuild() } }
 
-    private let sky = CAGradientLayer()
-    private let sunGlow = CAGradientLayer()
-    private let sun = CALayer()
-    private let ground = CALayer()     // mar, islas, faro y primer plano
-    private let glints = CALayer()     // reflejo del sol en el mar
-    private let lamp = CALayer()       // luz del faro
+    let sky = CAGradientLayer()
+    let far = CALayer()        // lo que está en el cielo, detrás del sol: estrellas y nubes
+    let sunGlow = CAGradientLayer()
+    let sun = CALayer()        // sol o luna
+    let ground = CALayer()     // agua, montañas y primer plano
+    let glints = CALayer()     // reflejos en el agua
+    let lamp = CALayer()       // luz del faro
     private var builtSize = CGSize.zero
-    /// Piezas que se oscurecen al caer el sol, con su color de día.
-    private var fills: [(layer: CAShapeLayer, color: NSColor)] = []
-    private var gradients: [(layer: CAGradientLayer, colors: [NSColor])] = []
+
+    /// Algo que cambia durante la pausa: qué valor tiene cuando ha pasado la parte `p` (de 0 a 1).
+    /// Entre un punto de `knots` y el siguiente cambia a ritmo constante.
+    private struct Motion {
+        let layer: CALayer, key: String, knots: [CGFloat], fps: Float
+        let value: (CGFloat) -> Any
+    }
+    private var motions: [Motion] = []
+    // Dónde va la escena, para seguir igual si cambia el tamaño o la resolución.
+    private var progress: CGFloat = 0
+    private var running: (end: Date, total: TimeInterval)?
 
     // Composición, en fracciones del ancho y del alto.
-    private static let horizon: CGFloat = 0.44
+    static let horizon: CGFloat = 0.44
     private static let sunX: CGFloat = 0.56
-    private static let towerX: CGFloat = 0.845
+    static let towerX: CGFloat = 0.845
     private static let towerHeight: CGFloat = 0.185
     private static let shore: CGFloat = 0.355
     private static let maxDusk: CGFloat = 0.42
@@ -92,7 +139,7 @@ final class LandscapeView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.masksToBounds = true
-        for l in [sky, sunGlow, sun, ground, glints, lamp] { layer?.addSublayer(l) }
+        for l in [sky, far, sunGlow, sun, ground, glints, lamp] { layer?.addSublayer(l) }
         sunGlow.type = .radial
         sunGlow.startPoint = CGPoint(x: 0.5, y: 0.5)
         sunGlow.endPoint = CGPoint(x: 1, y: 1)
@@ -118,44 +165,50 @@ final class LandscapeView: NSView {
 
     // MARK: - Movimiento
 
-    /// Coloca el sol según lo que queda y lo deja bajando solo hasta el final.
+    /// Pone la escena según lo que queda y la deja avanzando sola hasta el final.
     /// El movimiento lo lleva el sistema: este proceso no redibuja nada.
-    func startSunset(remaining: TimeInterval, total: TimeInterval) {
+    func start(remaining: TimeInterval, total: TimeInterval) {
         layoutSubtreeIfNeeded()
         let p = CGFloat(1 - max(0, min(1, remaining / max(1, total))))
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion) {
-            setProgress(0.45) // «Reducir movimiento»: escena quieta; el contador indica lo que falta
+            setProgress(stillMoment) // «Reducir movimiento»: escena quieta; el contador indica lo que falta
             return
         }
         setProgress(1)
-        for l in [sun, sunGlow] as [CALayer] { animate(l, "position.y", [p, 1].map { sunCenter($0).y }, remaining) }
-        for f in fills { animate(f.layer, "fillColor", [p, 1].map { dusk(f.color, $0) }, remaining, fps: 10) }
-        for g in gradients { animate(g.layer, "colors", [p, 1].map { p in g.colors.map { dusk($0, p) } }, remaining, fps: 10) }
-        animate(glints, "opacity", [p, 1].map(Self.glintOpacity), remaining, fps: 10)
-        // El faro espera a que oscurezca.
-        let start = max(0, (Self.lampStart - p) / max(0.001, 1 - p))
-        animate(lamp, "opacity", [Self.lampOpacity(p), Self.lampOpacity(p), 1], remaining, times: [0, start, 1])
+        guard p < 1 else { return }
+        running = (Date().addingTimeInterval(remaining), total)
+        for m in motions {
+            let points = [p] + m.knots.filter { $0 > p && $0 < 1 } + [1]
+            let a = CAKeyframeAnimation(keyPath: m.key)
+            a.values = points.map(m.value)
+            a.keyTimes = points.map { NSNumber(value: Double(($0 - p) / (1 - p))) }
+            a.duration = max(0.01, remaining)
+            a.preferredFrameRateRange = CAFrameRateRange(minimum: min(10, m.fps), maximum: m.fps, preferred: m.fps) // lento: no hace falta más
+            m.layer.add(a, forKey: m.key)
+        }
     }
 
     /// Deja la escena quieta en un punto de la pausa (0 = empieza, 1 = termina).
     func setProgress(_ p: CGFloat) {
         layoutSubtreeIfNeeded()
-        still {
-            sun.position = sunCenter(p)
-            sunGlow.position = sun.position
-            for f in fills { f.layer.fillColor = dusk(f.color, p) }
-            for g in gradients { g.layer.colors = g.colors.map { dusk($0, p) } }
-            glints.opacity = Self.glintOpacity(p)
-            lamp.opacity = Self.lampOpacity(p)
-        }
+        progress = p
+        running = nil
+        still { for m in motions { m.layer.setValue(m.value(p), forKeyPath: m.key) } }
     }
 
-    /// Color de una pieza cuando ha pasado la parte `p` de la pausa.
-    private func dusk(_ c: NSColor, _ p: CGFloat) -> CGColor {
-        c.mixed(with: palette.nearRidge.withAlphaComponent(c.alphaComponent), Self.maxDusk * p).cgColor
+    /// El punto de la pausa que mejor resume cada lugar, para la muestra de los ajustes.
+    var bestMoment: CGFloat { [.coast: 0.82, .mountains: 0.72, .lake: 0.3, .desert: 0.9][palette.scene]! }
+    private var stillMoment: CGFloat { palette.scene == .coast ? 0.45 : bestMoment }
+
+    /// Registra un cambio. `knots`: puntos de la pausa donde cambia de ritmo.
+    func move(_ layer: CALayer, _ key: String, knots: [CGFloat] = [], fps: Float = 30, _ value: @escaping (CGFloat) -> Any) {
+        motions.append(Motion(layer: layer, key: key, knots: knots, fps: fps, value: value))
     }
-    private static func glintOpacity(_ p: CGFloat) -> Float { Float(1 - p) * 0.75 + 0.05 }
-    private static func lampOpacity(_ p: CGFloat) -> Float { Float(max(0, (p - lampStart) / (1 - lampStart))) }
+
+    /// Color al terminar la pausa de una pieza que no dice otro: en la costa oscurece; en los demás lugares no cambia.
+    private func ending(_ c: NSColor) -> NSColor {
+        palette.scene == .coast ? c.mixed(with: palette.nearRidge.withAlphaComponent(c.alphaComponent), Self.maxDusk) : c
+    }
 
     /// Cambios sin la animación automática de Core Animation.
     private func still(_ changes: () -> Void) {
@@ -165,82 +218,93 @@ final class LandscapeView: NSView {
         CATransaction.commit()
     }
 
-    private func animate(_ l: CALayer, _ key: String, _ values: [Any], _ duration: TimeInterval,
-                         times: [CGFloat]? = nil, fps: Float = 30) {
-        let a = CAKeyframeAnimation(keyPath: key)
-        a.values = values
-        a.keyTimes = times?.map { NSNumber(value: Double($0)) }
-        a.duration = max(0.01, duration)
-        a.preferredFrameRateRange = CAFrameRateRange(minimum: min(10, fps), maximum: fps, preferred: fps) // lento: no hace falta más
-        l.add(a, forKey: key)
-    }
-
-    private var sunRadius: CGFloat { bounds.height * 0.05 }
-
-    private func sunCenter(_ p: CGFloat) -> CGPoint {
-        let top = bounds.height * (Self.horizon + 0.27)
-        let bottom = bounds.height * Self.horizon - sunRadius * 1.1
-        return CGPoint(x: bounds.width * Self.sunX, y: top + (bottom - top) * p)
-    }
-
     // MARK: - Construcción
 
     private func rebuild() {
         guard bounds.width > 0, bounds.height > 0 else { return }
         builtSize = bounds.size
         still {
-            let p = palette, h = bounds.height
-            fills = []
-            gradients = [(sky, [p.zenith, p.sky, p.low, p.glow])]
+            motions = []
+            for l in [far, sun, ground, glints, lamp] { l.sublayers = nil }
+            for l in [sky, far, sunGlow, sun, ground, glints, lamp] { l.removeAllAnimations(); l.opacity = 1 }
+            for l in [far, ground] { l.frame = bounds }
             sky.frame = bounds
             sky.startPoint = CGPoint(x: 0.5, y: 1)
             sky.endPoint = CGPoint(x: 0.5, y: 0)
             sky.locations = [0, 0.26, 0.46, 0.57]
-
-            let r = sunRadius
-            sun.bounds = CGRect(x: 0, y: 0, width: r * 2, height: r * 2)
-            sun.cornerRadius = r
-            sun.backgroundColor = p.sun.cgColor
-            sunGlow.bounds = CGRect(x: 0, y: 0, width: h * 0.9, height: h * 0.9)
-            sunGlow.colors = [0.6, 0.2, 0.05, 0].map { p.glow.withAlphaComponent($0).cgColor }
-            sunGlow.locations = [0, 0.25, 0.55, 1]
-
-            for l in [ground, glints, lamp] { l.sublayers = nil }
-            ground.frame = bounds
-            buildGround()
-            glints.frame = CGRect(x: bounds.width * Self.sunX - h * 0.11, y: h * (Self.horizon - 0.115), width: h * 0.22, height: h * 0.115)
-            buildGlints()
-            let g = h * 0.62
-            lamp.bounds = CGRect(x: 0, y: 0, width: g, height: g)
-            lamp.position = lampCenter
-            buildLamp()
+            switch palette.scene {
+            case .coast: buildCoast()
+            case .mountains: buildMountains()
+            case .lake: buildLake()
+            case .desert: buildDesert()
+            }
         }
-        setProgress(0)
+        if let running { start(remaining: running.end.timeIntervalSinceNow, total: running.total) } else { setProgress(progress) }
     }
 
-    /// Forma de un solo color.
+    /// Sol o luna, de radio `radius`, con su resplandor. `center` dice dónde está en cada momento.
+    func placeSun(radius r: CGFloat, glow: CGFloat, strength: CGFloat = 1, knots: [CGFloat] = [], center: @escaping (CGFloat) -> CGPoint) {
+        sun.bounds = CGRect(x: 0, y: 0, width: r * 2, height: r * 2)
+        sun.cornerRadius = r
+        sun.backgroundColor = palette.sun.cgColor
+        sunGlow.bounds = CGRect(x: 0, y: 0, width: glow, height: glow)
+        sunGlow.colors = [0.6, 0.2, 0.05, 0].map { palette.glow.withAlphaComponent($0 * strength).cgColor }
+        sunGlow.locations = [0, 0.25, 0.55, 1]
+        for l in [sun, sunGlow] as [CALayer] { move(l, "position", knots: knots) { NSValue(point: center($0)) } }
+    }
+
+    private func buildCoast() {
+        let p = palette, w = bounds.width, h = bounds.height, r = h * 0.05
+        paint(sky, [p.zenith, p.sky, p.low, p.glow])
+        placeSun(radius: r, glow: h * 0.9) {
+            let top = h * (Self.horizon + 0.27), bottom = h * Self.horizon - r * 1.1
+            return CGPoint(x: w * Self.sunX, y: top + (bottom - top) * $0)
+        }
+        buildGround()
+        glints.frame = CGRect(x: w * Self.sunX - h * 0.11, y: h * (Self.horizon - 0.115), width: h * 0.22, height: h * 0.115)
+        buildGlints()
+        move(glints, "opacity", fps: 10) { 0.8 - 0.75 * $0 }
+        let g = h * 0.62
+        lamp.bounds = CGRect(x: 0, y: 0, width: g, height: g)
+        lamp.position = lampCenter
+        buildLamp()
+        move(lamp, "opacity", knots: [Self.lampStart]) { max(0, ($0 - Self.lampStart) / (1 - Self.lampStart)) } // espera a que oscurezca
+    }
+
+    /// Forma de un solo color, que al terminar la pausa llega a `end`.
     @discardableResult
-    private func addShape(_ path: CGPath, _ color: NSColor, to parent: CALayer) -> CAShapeLayer {
+    func addShape(_ path: CGPath, _ color: NSColor, to parent: CALayer, end: NSColor? = nil) -> CAShapeLayer {
         let s = CAShapeLayer()
         s.path = path
         s.contentsScale = window?.backingScaleFactor ?? 2
+        s.fillColor = color.cgColor
         parent.addSublayer(s)
-        fills.append((s, color))
+        let end = end ?? ending(color)
+        if end != color { move(s, "fillColor", fps: 10) { color.mixed(with: end, $0).cgColor } }
         return s
     }
 
+    /// Colores de un degradado, que al terminar la pausa llegan a `end`.
+    func paint(_ g: CAGradientLayer, _ colors: [NSColor], end: [NSColor]? = nil) {
+        let end = end ?? colors.map(ending)
+        g.colors = colors.map(\.cgColor)
+        if end != colors { move(g, "colors", fps: 10) { p in zip(colors, end).map { $0.mixed(with: $1, p).cgColor } } }
+    }
+
     /// Degradado vertical en un rectángulo, de arriba abajo.
-    private func addGradient(_ rect: CGRect, _ colors: [NSColor], to parent: CALayer) {
+    @discardableResult
+    func addGradient(_ rect: CGRect, _ colors: [NSColor], to parent: CALayer, end: [NSColor]? = nil) -> CAGradientLayer {
         let g = CAGradientLayer()
         g.frame = rect
         g.startPoint = CGPoint(x: 0.5, y: 1)
         g.endPoint = CGPoint(x: 0.5, y: 0)
         parent.addSublayer(g)
-        gradients.append((g, colors))
+        paint(g, colors, end: end)
+        return g
     }
 
     /// Silueta de tierra entre dos puntos, con la base plana sobre el agua.
-    private func land(_ size: CGSize, from x0: CGFloat, to x1: CGFloat, base: CGFloat, height: (CGFloat) -> CGFloat) -> CGPath {
+    func land(_ size: CGSize, from x0: CGFloat, to x1: CGFloat, base: CGFloat, height: (CGFloat) -> CGFloat) -> CGPath {
         let path = CGMutablePath()
         path.move(to: CGPoint(x: x0 * size.width, y: base * size.height))
         let steps = 160
@@ -253,7 +317,7 @@ final class LandscapeView: NSView {
         return path
     }
 
-    private static func smooth(_ a: CGFloat, _ b: CGFloat, _ x: CGFloat) -> CGFloat {
+    static func smooth(_ a: CGFloat, _ b: CGFloat, _ x: CGFloat) -> CGFloat {
         let t = max(0, min(1, (x - a) / (b - a)))
         return t * t * (3 - 2 * t)
     }
@@ -321,7 +385,7 @@ final class LandscapeView: NSView {
             mask.contentsScale = window?.backingScaleFactor ?? 2
             g.mask = mask
             tower.addSublayer(g)
-            gradients.append((g, [lit, shade]))
+            paint(g, [lit, shade])
         }
         slab(0, 0.76, p.glow.mixed(with: .white, 0.25), p.farRidge.mixed(with: p.sky, 0.3))
         for band in [(0.16, 0.32), (0.48, 0.62)] as [(CGFloat, CGFloat)] {

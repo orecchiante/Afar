@@ -14,8 +14,10 @@ A free, open source menu bar app for macOS.
 
 ![An Afar break: a sea at dusk with a lighthouse](docs/img/en/pausa.png)
 
-Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A sea with a lighthouse fills the screen: the
-sun sinks as time passes, sets just as the break ends, and the lighthouse turns on.
+Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A landscape that changes as time
+passes fills the screen. On the coast, for example, the sun sets just as the break ends, and the lighthouse turns on.
+
+![The four landscapes: mountains at sunrise, lake by day, coast at sunset, and desert at night](docs/img/escenarios.png)
 
 ## What it does
 - **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone or start
@@ -24,7 +26,8 @@ sun sinks as time passes, sets just as the break ends, and the lighthouse turns 
 - **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
 - **Understands when you are away.** Stop using your Mac and the timer starts over. Watching a video does not count as being away.
 - **Respects your schedule.** Choose the days and hours when you want breaks.
-- **Adapts to you.** Four landscapes, or one made from your own color, and five original sounds.
+- **Adapts to you.** Four landscapes, which can follow the time of day, and five original sounds. The coast can also use your
+  own color.
 - **Speaks your language.** English, Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Chinese
   (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.

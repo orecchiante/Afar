@@ -14,8 +14,10 @@ App gratuita y de código abierto para la barra de menús de macOS.
 
 ![Pausa de Afar: un mar al atardecer con un faro](docs/img/pausa.png)
 
-Cada 20 minutos, Afar te invita a mirar lejos durante 20 segundos. En la pantalla aparece un mar con un faro: el sol
-baja a medida que pasa el tiempo, se esconde justo cuando termina la pausa y el faro se enciende.
+Cada 20 minutos, Afar te invita a mirar lejos durante 20 segundos. En la pantalla aparece un paisaje que cambia
+a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo cuando termina la pausa y el faro se enciende.
+
+![Los cuatro paisajes: cordillera al amanecer, lago de día, costa al atardecer y desierto de noche](docs/img/escenarios.png)
 
 ## Qué hace
 - **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponer
@@ -25,7 +27,8 @@ baja a medida que pasa el tiempo, se esconde justo cuando termina la pausa y el 
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
 - **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
-- **Se adapta a ti.** Cuatro paisajes, o uno a partir de tu color, y cinco sonidos propios.
+- **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. La costa también
+  puede llevar tu color.
 - **Habla tu idioma.** Español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino (simplificado y
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.

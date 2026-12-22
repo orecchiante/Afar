@@ -14,7 +14,9 @@
 | `Sources/Afar/Warning.swift` | Aviso antes de la pausa |
 | `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
 | `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
-| `Sources/Afar/Landscape.swift` | El paisaje y sus colores |
+| `Sources/AfarCore/DayPart.swift` | Qué momento del día es, para «Según la hora» |
+| `Sources/Afar/Landscape.swift` | Los paisajes, sus colores y su movimiento; la costa |
+| `Sources/Afar/Scenes.swift` | Cordillera, lago y desierto |
 | `Sources/Afar/AppIcon.swift` | Icono de la app con los colores del paisaje |
 | `Sources/Afar/BreakWindows.swift` | Pantalla de pausa |
 | `Sources/Afar/SettingsWindow.swift` | Ventana de ajustes |
@@ -33,8 +35,9 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 
 ## Para probar
 - Ver la pausa como imagen, sin mostrarla: `build/Afar.app/Contents/MacOS/Afar --snapshot pausa.png horaAzul 0.8`
-  (paisaje `horaAzul`, `alba`, `fiordo`, `noche` o un color como `#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
+  (paisaje `cordillera`, `lago`, `desierto`, `segunLaHora`; la costa es `horaAzul`, `alba`, `fiordo`, `noche` o un color como `#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
 - Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
+- Los cuatro paisajes juntos, como en el `README`: `build/Afar.app/Contents/MacOS/Afar --snapshot docs/img/escenarios.png escenarios`
 - Modo de prueba (apagado por defecto): `defaults write io.github.orecchiante.afar debugHooks -bool true`
 
 ## Idiomas

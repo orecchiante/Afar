@@ -1,12 +1,12 @@
 import AppKit
 
 /// El icono de la app con los colores del paisaje elegido.
-/// «Hora azul» usa el icono original (Resources/Afar.icon); los demás se dibujan aquí con la misma forma
+/// «Hora azul» y «Según la hora» usan el icono original (Resources/Afar.icon); los demás se dibujan aquí con la misma forma
 /// que scripts/generate-icon.swift. Solo lo usan procesos ayudantes: dibujar cuesta memoria.
 enum AppIcon {
     private static var usesOriginal: Bool {
         let id = Prefs.d.string(forKey: Prefs.landscape) ?? ""
-        return id != Palette.customID && !Palette.presets.dropFirst().contains { $0.id == id }
+        return id == Palette.coasts[0].id || id == Palette.automaticID || id.isEmpty
     }
 
     /// macOS guarda el icono propio de una app en este archivo, dentro de ella.

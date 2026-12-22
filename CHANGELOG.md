@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.9 — 2026-12-22
+- Tres paisajes nuevos, cada uno con su momento del día: cordillera al amanecer, lago de día y desierto de noche.
+- «Según la hora»: Afar elige el paisaje de acuerdo con el momento del día.
+- La costa conserva sus colores, en una fila propia. «Alba» ahora se llama «Ocaso», porque el sol se pone.
+- La vista previa de los ajustes muestra cada paisaje en su mejor momento.
+
 ## 3.8 — 2026-12-22
 - Los ajustes usan Liquid Glass, el diseño actual de macOS. Afar sigue funcionando desde macOS 14, con el diseño de esa versión.
 
