@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             delay = min(rest, max(0.2, start?.timeIntervalSinceNow ?? rest))
         case .idle, .countingDown:
             var next = scheduler.nextBreakAt
+            if next.timeIntervalSinceNow < -0.5 { delay = 1; break } // esperando a que se termine de escribir
             if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
                 next -= Self.warnSeconds
             }
@@ -84,7 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = Prefs.breakSettings
         if scheduler.tick(now: now, idleSeconds: idleSeconds,
                           isWatchingScreen: ScreenUse.isWatching,
-                          isBusy: Interruption.current != nil, settings: settings) {
+                          isBusy: Interruption.current != nil,
+                          isTyping: Interruption.isTyping, settings: settings) {
             beginBreak()
         }
         updateMenu()
@@ -102,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log("Aviso previo")
         warnProcess = launchHelper([Helper.warnArg, Helper.atArg, String(scheduler.nextBreakAt.timeIntervalSince1970),
                                     Helper.canPostponeArg, scheduler.canPostponeUpcoming(settings: Prefs.breakSettings) ? "1" : "0",
+                                    Helper.longArg, scheduler.nextIsLong(settings: Prefs.breakSettings) ? "1" : "0",
                                     Helper.pendingArg, scheduler.isPending ? "1" : "0"]) { [weak self] code in
             guard let self else { return }
             self.warnProcess = nil
@@ -109,23 +112,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if code == Helper.exitPostponed, self.scheduler.postponeUpcoming(now: Date(), settings: settings) {
                 log("POSPUESTA desde el aviso \(Int(settings.postponeSeconds)) s (usadas: \(self.scheduler.postponesUsed)/\(settings.postponeLimit))")
                 self.updateMenu()
+            } else if code == Helper.exitStartNow, !self.scheduler.isOnBreak {
+                log("Pausa iniciada desde el aviso")
+                self.beginBreak()
+                self.updateMenu()
             }
         }
     }
 
-    private func beginBreak() {
+    private func beginBreak(isTest: Bool = false) {
         let now = Date()
         let settings = Prefs.breakSettings
-        scheduler.startBreak(now: now)
+        let isLong = !isTest && scheduler.nextIsLong(settings: settings)
+        scheduler.startBreak(now: now, isLong: isLong, isTest: isTest)
         let canPostpone = scheduler.canPostpone(settings: settings)
-        log("PAUSA iniciada (posponer disponible: \(canPostpone), posposiciones usadas: \(scheduler.postponesUsed))")
+        log("PAUSA \(isLong ? "LARGA " : "")iniciada (posponer disponible: \(canPostpone), posposiciones usadas: \(scheduler.postponesUsed))")
         breakProcess = launchHelper([Helper.breakArg,
                                      Helper.startedArg, String(now.timeIntervalSince1970),
+                                     Helper.longArg, isLong ? "1" : "0",
                                      Helper.canPostponeArg, canPostpone ? "1" : "0"]) { [weak self] code in
             self?.breakHelperFinished(code: code)
         }
         if let breakProcess {
-            closeIfStuck(breakProcess, after: settings.breakLengthSeconds + Self.breakMargin)
+            closeIfStuck(breakProcess, after: settings.length(isLong: isLong) + Self.breakMargin)
         } else {
             // Si la ayudante no arranca, no dejar la app atascada «en pausa».
             scheduler.endBreak(now: Date(), settings: settings)
@@ -274,7 +283,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .outsideWorkingHours:
             text = Prefs.breakSettings.nextWorkingStart(after: now).map(resumeText) ?? L("Sin horario activo")
         case .idle: text = nextBreakText(Prefs.breakSettings.frequencySeconds)
-        case .waiting: text = Interruption.current == .screenShared ? L("En espera: pantalla compartida") : L("En espera: llamada en curso")
+        case .waiting: 
+            switch Interruption.current {
+            case .screenShared: text = L("En espera: pantalla compartida")
+            case .fullScreen: text = L("En espera: pantalla completa")
+            default: text = L("En espera: llamada en curso")
+            }
         case .countingDown(let remaining): text = nextBreakText(remaining)
         }
         statusText = text
@@ -296,10 +310,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func startBreakNow() {
+    private func startBreakNow(isTest: Bool = false) {
         guard !scheduler.isOnBreak else { return }
-        log("Pausa iniciada desde el menú")
-        beginBreak()
+        log(isTest ? "Pausa de prueba" : "Pausa iniciada desde el menú")
+        beginBreak(isTest: isTest)
         updateMenu()
     }
 
@@ -353,7 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DistributedNotificationCenter.default().addObserver(
             forName: Helper.commandNotification, object: nil, queue: .main
         ) { [weak self] note in
-            if (note.object as? String) == Helper.testBreakCommand { self?.startBreakNow() }
+            if (note.object as? String) == Helper.testBreakCommand { self?.startBreakNow(isTest: true) }
         }
     }
 
@@ -436,6 +450,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Sin segundos: el menú no avanza mientras está abierto.
     private func nextBreakText(_ seconds: TimeInterval) -> String {
-        seconds < 60 ? L("Próxima pausa en menos de 1 min") : L("Próxima pausa en %lld min", Int((seconds / 60).rounded(.up)))
+        let isLong = scheduler.nextIsLong(settings: Prefs.breakSettings)
+        if seconds < 60 { return L(isLong ? "Próxima pausa larga en menos de 1 min" : "Próxima pausa en menos de 1 min") }
+        return L(isLong ? "Próxima pausa larga en %lld min" : "Próxima pausa en %lld min", Int((seconds / 60).rounded(.up)))
     }
 }

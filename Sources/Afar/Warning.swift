@@ -3,7 +3,7 @@ import AfarCore
 
 /// Aviso pequeño, arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
 /// Se va llenando con el color del paisaje: lleno = empieza la pausa.
-/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer.
+/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer; 11 = empezar ya.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var panels: [NSPanel] = []
     private var labels: [NSTextField] = []
@@ -15,6 +15,9 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private let date = Date(timeIntervalSince1970: TimeInterval(Helper.value(after: Helper.atArg) ?? "") ?? 0)
     private let canPostpone = Helper.value(after: Helper.canPostponeArg) == "1"
+    private let isLong = Helper.value(after: Helper.longArg) == "1"
+    /// Ya es la hora, pero se espera a que se termine de escribir.
+    private var isTypingWait = false
     /// La pausa estaba esperando a que terminara una llamada o la pantalla compartida.
     private let isPending = Helper.value(after: Helper.pendingArg) == "1"
 
@@ -46,7 +49,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         // Ancho fijo, para que nada se mueva al cambiar el número. Con una cifra sobran unos puntos a cada
         // lado del texto; los márgenes de alrededor ya los descuentan.
         label.alignment = .center
-        let widest = [text(10), text(0)].map { string -> CGFloat in
+        let widest = (isTypingWait ? [text(0)] : [text(10), text(0)]).map { string -> CGFloat in
             label.stringValue = string
             return label.intrinsicContentSize.width
         }.max() ?? 0
@@ -55,17 +58,13 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
         let row = NSStackView(views: [NSImageView(image: AppDelegate.menuBarIcon()), label])
         row.spacing = 5
+        let start = pill(L("Empezar"), #selector(startNow), help: L("Hacer una pausa ahora"))
+        row.addArrangedSubview(start)
+        row.setCustomSpacing(10, after: label)
         if canPostpone {
             let postponeText = L("Posponer %@", describeDuration(Prefs.breakSettings.postponeSeconds))
-            let button = PillButton(title: L("Posponer"), target: self, action: #selector(postpone))
-            button.isBordered = false
-            button.font = .systemFont(ofSize: 13, weight: .medium)
-            button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
-            button.toolTip = postponeText
-            button.setAccessibilityLabel(postponeText)
-            row.addArrangedSubview(button)
-            row.setCustomSpacing(10, after: label)
-            buttons.append(button)
+            row.addArrangedSubview(pill(L("Posponer"), #selector(postpone), help: postponeText))
+            row.setCustomSpacing(6, after: start)
         }
         row.translatesAutoresizingMaskIntoConstraints = false
         let back = WarningBackground()
@@ -76,7 +75,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
             row.centerYAnchor.constraint(equalTo: back.centerYAnchor),
         ])
 
-        let size = NSSize(width: row.fittingSize.width + Self.side + (canPostpone ? Self.buttonInset : Self.side - 4), height: Self.height)
+        let size = NSSize(width: row.fittingSize.width + Self.side + Self.buttonInset, height: Self.height)
         let area = screen.visibleFrame
         let p = NSPanel(contentRect: NSRect(x: (area.midX - size.width / 2).rounded(), y: area.maxY - size.height - 12,
                                             width: size.width, height: size.height),
@@ -85,7 +84,6 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         p.backgroundColor = .clear
         p.isOpaque = false
         p.hasShadow = true
-        p.ignoresMouseEvents = !canPostpone // sin botón, los clics siguen de largo
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.contentView = back
@@ -93,26 +91,57 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
+    private func pill(_ title: String, _ action: Selector, help: String) -> NSButton {
+        let button = PillButton(title: title, target: self, action: action)
+        button.isBordered = false
+        button.font = .systemFont(ofSize: 13, weight: .medium)
+        button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
+        button.toolTip = help
+        button.setAccessibilityLabel(help)
+        buttons.append(button)
+        return button
+    }
+
     private var secondsLeft: Int { Int(date.timeIntervalSinceNow.rounded(.up)) }
 
     private func text(_ left: Int) -> String {
-        left > 0 ? L(isPending ? "Pausa pendiente en %lld s" : "Pausa en %lld s", left) : L("Empieza ya")
+        if left <= 0 { return L(isTypingWait ? "Al dejar de escribir" : "Empieza ya") }
+        return L(isPending ? "Pausa pendiente en %lld s" : isLong ? "Pausa larga en %lld s" : "Pausa en %lld s", left)
     }
 
     private func update() {
         let left = secondsLeft
+        if isTypingWait || (left <= 0 && Interruption.isTyping) {
+            // La pausa la empieza el proceso principal, que entonces cierra este aviso.
+            if !isTypingWait { showTypingWait() }
+            if date.timeIntervalSinceNow < -BreakScheduler.typingLimit - 3 { exit(Helper.exitEnded) }
+            return
+        }
         if left < 0 { exit(Helper.exitEnded) } // la pausa ya lo tapó
         if left == 0 { buttons.forEach { $0.isEnabled = false } } // ya empieza: ahí se pospone desde la pausa
         let new = text(left)
         for label in labels where label.stringValue != new { label.stringValue = new }
     }
 
+    /// Rehace el aviso con el texto de la espera, que tiene otro ancho.
+    private func showTypingWait() {
+        isTypingWait = true
+        panels.forEach { $0.orderOut(nil) }
+        panels = []; labels = []; buttons = []; backs = []
+        for screen in NSScreen.screens { panels.append(makePanel(on: screen)) }
+        labels.forEach { $0.stringValue = text(0) }
+        panels.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
+        backs.forEach { $0.fill(until: date, total: Self.duration) }
+    }
+
+    @objc private func startNow() { exit(Helper.exitStartNow) }
     @objc private func postpone() { exit(Helper.exitPostponed) }
 
     /// Solo para pruebas: un clic de verdad en el botón, sin mover el ratón.
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(forName: Helper.debugNotification, object: nil, queue: .main) { [weak self] note in
-            guard (note.object as? String) == "warnPostpone", let button = self?.buttons.first, let window = button.window else { return }
+            let wanted = ["warnPostpone": #selector(WarningHelperDelegate.postpone), "warnStart": #selector(WarningHelperDelegate.startNow)][note.object as? String ?? ""]
+            guard let wanted, let button = self?.buttons.first(where: { $0.action == wanted }), let window = button.window else { return }
             let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
             func event(_ type: NSEvent.EventType) -> NSEvent {
                 NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

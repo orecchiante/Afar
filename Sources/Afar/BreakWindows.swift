@@ -3,6 +3,7 @@ import AfarCore
 
 protocol BreakWindowsDelegate: AnyObject {
     func breakWindowsDidPostpone()
+    func breakWindowsDidFinishEarly()
 }
 
 /// Lo que muestra una pausa.
@@ -12,6 +13,8 @@ struct BreakContent {
     var palette: Palette
     var postponeLabel: String
     var canPostpone: Bool
+    /// En una pausa larga que ya no se puede posponer, el botón la termina.
+    var canFinish = false
     var total: TimeInterval
 }
 
@@ -39,7 +42,9 @@ final class BreakWindows {
 
             let v = BreakContentView(content, width: screen.frame.width, showsText: screen == main)
             w.onEscape = { [weak self] in self?.escapePressed() }
-            v.onPostpone = { [weak self] in self?.delegate?.breakWindowsDidPostpone() }
+            v.onPostpone = { [weak self] in
+                if content.canFinish { self?.delegate?.breakWindowsDidFinishEarly() } else { self?.delegate?.breakWindowsDidPostpone() }
+            }
             v.update(remaining: remaining)
             w.contentView = v
             w.orderFrontRegardless()
@@ -159,7 +164,7 @@ final class BreakContentView: NSView {
         // Al final ya no tiene sentido posponer. En pausas muy cortas el margen es menor.
         postponeCutoff = min(5, content.total * 0.25)
         landscape = LandscapeView(palette: content.palette)
-        postponeButton = GhostButton(title: content.postponeLabel, scale: scale)
+        postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
         super.init(frame: .zero)
         wantsLayer = true
         landscape.isMirrored = userInterfaceLayoutDirection == .rightToLeft // el texto va siempre sobre la loma
@@ -180,7 +185,7 @@ final class BreakContentView: NSView {
         title.isHidden = content.title.isEmpty
         message.isHidden = content.message.isEmpty
 
-        postponeButton.isHidden = !content.canPostpone
+        postponeButton.isHidden = !content.canPostpone && !content.canFinish
         postponeButton.target = self
         postponeButton.action = #selector(postponeTapped)
 

@@ -13,6 +13,10 @@ public struct BreakSettings: Equatable {
     public var workToMinutes: Int
     public var idleResetEnabled: Bool
     public var idleResetSeconds: TimeInterval
+    public var longBreakEnabled: Bool
+    /// Una de cada cuántas pausas es larga.
+    public var longBreakEvery: Int
+    public var longBreakLengthSeconds: TimeInterval
 
     public init(frequencySeconds: TimeInterval = 1200,
                 breakLengthSeconds: TimeInterval = 20,
@@ -23,7 +27,10 @@ public struct BreakSettings: Equatable {
                 workFromMinutes: Int = 600,
                 workToMinutes: Int = 1380,
                 idleResetEnabled: Bool = true,
-                idleResetSeconds: TimeInterval = 600) {
+                idleResetSeconds: TimeInterval = 600,
+                longBreakEnabled: Bool = false,
+                longBreakEvery: Int = 3,
+                longBreakLengthSeconds: TimeInterval = 300) {
         self.frequencySeconds = frequencySeconds
         self.breakLengthSeconds = breakLengthSeconds
         self.postponeSeconds = postponeSeconds
@@ -34,7 +41,12 @@ public struct BreakSettings: Equatable {
         self.workToMinutes = workToMinutes
         self.idleResetEnabled = idleResetEnabled
         self.idleResetSeconds = idleResetSeconds
+        self.longBreakEnabled = longBreakEnabled
+        self.longBreakEvery = longBreakEvery
+        self.longBreakLengthSeconds = longBreakLengthSeconds
     }
+
+    public func length(isLong: Bool) -> TimeInterval { isLong ? longBreakLengthSeconds : breakLengthSeconds }
 
     /// ¿Está `date` dentro del horario activo?
     public func isWithinWorkingHours(_ date: Date, calendar: Calendar = .current) -> Bool {
@@ -93,6 +105,13 @@ public final class BreakScheduler {
     public private(set) var isWaiting = false
     /// La próxima pausa es la que quedó pendiente de esa espera.
     public private(set) var isPending = false
+    /// La pausa en curso es larga.
+    public private(set) var isLongBreak = false
+    /// Pausas cortas hechas desde la última larga (o desde el último descanso de verdad).
+    private var shortBreaks = 0
+    private var isTestBreak = false
+    /// Lo máximo que se espera a que se termine de escribir.
+    public static let typingLimit: TimeInterval = 60
     /// Margen que se da al terminar la espera, para no saltar de golpe.
     public static let graceSeconds: TimeInterval = 10
 
@@ -104,11 +123,13 @@ public final class BreakScheduler {
     /// Se llama cada pocos segundos. Devuelve `true` cuando hay que empezar una pausa.
     /// `isWatchingScreen` (p. ej. un video) evita tomar la falta de teclado y ratón por descanso;
     /// solo se consulta si ya se alcanzó el tiempo de inactividad. `isBusy` (una llamada, la pantalla
-    /// compartida) retrasa la pausa; solo se consulta cuando ya toca.
+    /// compartida) retrasa la pausa; solo se consulta cuando ya toca. `isTyping` también, pero como
+    /// mucho `typingLimit`.
     @discardableResult
     public func tick(now: Date, idleSeconds: TimeInterval,
                      isWatchingScreen: @autoclosure () -> Bool = false,
-                     isBusy: @autoclosure () -> Bool = false, settings: BreakSettings,
+                     isBusy: @autoclosure () -> Bool = false,
+                     isTyping: @autoclosure () -> Bool = false, settings: BreakSettings,
                      calendar: Calendar = .current) -> Bool {
         if isOnBreak { return false }
 
@@ -125,6 +146,7 @@ public final class BreakScheduler {
 
         if !settings.isWithinWorkingHours(now, calendar: calendar) {
             wasOutsideHours = true
+            shortBreaks = 0
             reset(now: now, settings: settings)
             return false
         }
@@ -135,7 +157,8 @@ public final class BreakScheduler {
         }
 
         if settings.idleResetEnabled && idleSeconds >= settings.idleResetSeconds && !isWatchingScreen() {
-            // Inactivo: reinicio silencioso.
+            // Inactivo: reinicio silencioso. Vale por una pausa larga.
+            shortBreaks = 0
             reset(now: now, settings: settings)
             lastIdleWasReset = true
             return false
@@ -153,6 +176,7 @@ public final class BreakScheduler {
             nextBreakAt = now.addingTimeInterval(Self.graceSeconds)
             return false
         }
+        if now < nextBreakAt.addingTimeInterval(Self.typingLimit), isTyping() { return false }
         return true
     }
 
@@ -165,10 +189,18 @@ public final class BreakScheduler {
         return .countingDown(remaining: max(0, nextBreakAt.timeIntervalSince(now)))
     }
 
-    public func startBreak(now: Date) {
+    /// ¿La próxima pausa es larga?
+    public func nextIsLong(settings: BreakSettings) -> Bool {
+        settings.longBreakEnabled && shortBreaks >= settings.longBreakEvery - 1
+    }
+
+    /// `isTest`: una pausa de prueba, que no cuenta para llegar a la larga.
+    public func startBreak(now: Date, isLong: Bool = false, isTest: Bool = false) {
         guard !isOnBreak else { return }
         // Una pausa a mano no reactiva las pausas detenidas («Detener las pausas» sigue en pie).
         isOnBreak = true
+        isLongBreak = isLong
+        isTestBreak = isTest
         isWaiting = false
         isPending = false
         breakStartedAt = now
@@ -208,6 +240,7 @@ public final class BreakScheduler {
     public func endBreak(now: Date, settings: BreakSettings) {
         guard isOnBreak else { return }
         isOnBreak = false
+        if isLongBreak || !settings.longBreakEnabled { shortBreaks = 0 } else if !isTestBreak { shortBreaks += 1 }
         breakStartedAt = nil
         reset(now: now, settings: settings)
     }
@@ -215,7 +248,7 @@ public final class BreakScheduler {
     /// Segundos que le quedan a la pausa en curso (0 cuando ha terminado).
     public func breakRemaining(now: Date, settings: BreakSettings) -> TimeInterval {
         guard let start = breakStartedAt else { return 0 }
-        return max(0, settings.breakLengthSeconds - now.timeIntervalSince(start))
+        return max(0, settings.length(isLong: isLongBreak) - now.timeIntervalSince(start))
     }
 
     public func reset(now: Date, settings: BreakSettings) {
@@ -231,6 +264,7 @@ public final class BreakScheduler {
     public func wake(now: Date, sleptSince: Date, settings: BreakSettings) -> Bool {
         guard !isOnBreak, settings.idleResetEnabled,
               now.timeIntervalSince(sleptSince) >= settings.idleResetSeconds else { return false }
+        shortBreaks = 0
         reset(now: now, settings: settings)
         return true
     }

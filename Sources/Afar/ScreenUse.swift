@@ -10,7 +10,7 @@ enum ScreenUse {
 
     /// Los reproductores piden a macOS que no apague la pantalla mientras el video avanza.
     /// (Las apps que solo evitan el reposo del Mac usan otro aviso y no cuentan.)
-    private static var keepsDisplayAwake: Bool {
+    static var keepsDisplayAwake: Bool {
         var copied: Unmanaged<CFDictionary>?
         guard IOPMCopyAssertionsStatus(&copied) == kIOReturnSuccess,
               let status = copied?.takeRetainedValue() as? [String: Int] else { return false }

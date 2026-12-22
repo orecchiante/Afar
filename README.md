@@ -18,8 +18,11 @@ Cada 20 minutos, Afar te invita a mirar lejos durante 20 segundos. En la pantall
 baja a medida que pasa el tiempo, se esconde justo cuando termina la pausa y el faro se enciende.
 
 ## Qué hace
-- **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponer.
-- **Sabe cuándo esperar.** Si el micrófono está en uso o estás compartiendo la pantalla, la pausa espera.
+- **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponer
+  o empezar ya.
+- **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
+  o estás escribiendo.
+- **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
 - **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
 - **Se adapta a ti.** Cuatro paisajes, o uno a partir de tu color, y cinco sonidos propios.
@@ -27,7 +30,7 @@ baja a medida que pasa el tiempo, se esconde justo cuando termina la pausa y el 
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
 
-<img src="docs/img/aviso.png" width="246" alt="Aviso previo: Pausa en 6 s, con el botón Posponer">
+<img src="docs/img/aviso.png" width="333" alt="Aviso previo: Pausa en 6 s, con los botones Empezar y Posponer">
 
 | Pausas | Apariencia |
 | --- | --- |
@@ -47,7 +50,8 @@ Afar queda en Aplicaciones y se abre sola: busca el faro en la barra de menús. 
 
 ## Privacidad
 Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo
-consulta a macOS si el micrófono o la captura están encendidos: no escucha ni mira nada, y no pide permisos.
+consulta a macOS si el micrófono o la captura están encendidos. Para no interrumpirte, también consulta si una app ocupa toda la
+pantalla y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
 
 ## Participar
 Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal

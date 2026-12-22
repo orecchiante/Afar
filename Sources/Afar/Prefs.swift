@@ -22,14 +22,21 @@ enum Prefs {
     static let customColor = "customColor"
     static let warnBefore = "warnBefore"
     static let waitWhileBusy = "waitWhileBusy"
+    static let waitFullScreen = "waitFullScreen"
+    static let waitTyping = "waitTyping"
+    static let longBreakEnabled = "longBreakEnabled"
+    static let longBreakEvery = "longBreakEvery"
+    static let longBreakSeconds = "longBreakSeconds"
     /// Hasta cuándo están detenidas las pausas (segundos desde 1970), para recordarlo si la app se reinicia.
     static let pausedUntil = "pausedUntil"
     static let hasLaunched = "hasLaunched"
     static let loginItemConfigured = "loginItemConfigured"
     /// Solo para pruebas: simula este tiempo de inactividad (segundos). 0 = desactivado.
     static let debugIdleSeconds = "debugIdleSeconds"
-    /// Solo para pruebas: «call» o «screen» simulan una llamada o la pantalla compartida.
+    /// Solo para pruebas: «call», «screen» o «full» simulan una llamada, la pantalla compartida o un video a pantalla completa.
     static let debugBusy = "debugBusy"
+    /// Solo para pruebas: actúa como si se estuviera escribiendo.
+    static let debugTyping = "debugTyping"
     /// Solo para pruebas: actúa como con «Reducir movimiento».
     static let debugReduceMotion = "debugReduceMotion"
     /// Solo para pruebas: alto disponible de la pantalla, para simular una más chica.
@@ -52,6 +59,11 @@ enum Prefs {
             soundEnabled: true,
             warnBefore: true,
             waitWhileBusy: true,
+            waitFullScreen: true,
+            waitTyping: true,
+            longBreakEnabled: false,
+            longBreakEvery: 3,
+            longBreakSeconds: 300.0,
             soundVolume: 0.5,
             breakTitle: L("Descansa los ojos"),
             breakMessage: L("Mira a más de 6 metros y parpadea varias veces"),
@@ -75,7 +87,10 @@ enum Prefs {
             workFromMinutes: d.integer(forKey: workFromMinutes),
             workToMinutes: d.integer(forKey: workToMinutes),
             idleResetEnabled: d.bool(forKey: idleResetEnabled),
-            idleResetSeconds: max(10, d.double(forKey: idleResetSeconds))
+            idleResetSeconds: max(10, d.double(forKey: idleResetSeconds)),
+            longBreakEnabled: d.bool(forKey: longBreakEnabled),
+            longBreakEvery: max(2, d.integer(forKey: longBreakEvery)),
+            longBreakLengthSeconds: max(1, d.double(forKey: longBreakSeconds))
         )
     }
 }

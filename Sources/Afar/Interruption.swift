@@ -1,21 +1,55 @@
+import AppKit
 import CoreAudio
-import CoreGraphics
-import Foundation
 
-/// Momentos en que una pausa molestaría: una llamada (micrófono en uso) o la pantalla compartida.
+/// Momentos en que una pausa molestaría: una llamada (micrófono en uso), la pantalla compartida o un video,
+/// un juego o una presentación a pantalla completa.
 /// Solo se consulta si están encendidos; Afar no escucha ni mira nada, y no necesita permisos.
 enum Interruption {
-    case call, screenShared
+    case call, screenShared, fullScreen
 
     static var current: Interruption? {
-        guard Prefs.d.bool(forKey: Prefs.waitWhileBusy) else { return nil }
-        switch Prefs.d.string(forKey: Prefs.debugBusy) { // solo para pruebas
-        case "call": return .call
-        case "screen": return .screenShared
-        default: break
+        let fake = Prefs.d.string(forKey: Prefs.debugBusy) // solo para pruebas
+        if Prefs.d.bool(forKey: Prefs.waitWhileBusy) {
+            if fake == "screen" || isScreenShared { return .screenShared }
+            if fake == "call" || isMicrophoneInUse { return .call }
         }
-        if isScreenShared { return .screenShared }
-        return isMicrophoneInUse ? .call : nil
+        if Prefs.d.bool(forKey: Prefs.waitFullScreen), fake == "full" || isImmersed { return .fullScreen }
+        return nil
+    }
+
+    /// ¿Se está escribiendo ahora mismo? Solo se consulta hace cuánto se pulsó una tecla, no cuál.
+    static var isTyping: Bool {
+        guard Prefs.d.bool(forKey: Prefs.waitTyping) else { return false }
+        return Prefs.d.bool(forKey: Prefs.debugTyping)
+            || CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown) < 3
+    }
+
+    /// La app que se está usando ocupa toda una pantalla y es un juego, o no deja que la pantalla se apague
+    /// (videos y presentaciones). Escribir o navegar a pantalla completa no cuenta: ahí las pausas hacen falta.
+    private static var isImmersed: Bool {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return false }
+        return (ScreenUse.keepsDisplayAwake || isGame(app)) && fillsScreen(app.processIdentifier)
+    }
+
+    private static func isGame(_ app: NSRunningApplication) -> Bool {
+        let category = app.bundleURL.flatMap(Bundle.init(url:))?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+        return category?.hasSuffix("games") ?? false
+    }
+
+    /// Solo se mira el tamaño de las ventanas, que macOS da sin permisos.
+    private static func fillsScreen(_ pid: pid_t) -> Bool {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let frames = windows.filter { $0[kCGWindowOwnerPID as String] as? pid_t == pid }
+            .compactMap { ($0[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) } }
+        return NSScreen.screens.contains { screen in
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return false }
+            var area = CGDisplayBounds(id)
+            // En los Mac con muesca, la pantalla completa empieza debajo de ella.
+            area.size.height -= screen.safeAreaInsets.top
+            area.origin.y += screen.safeAreaInsets.top
+            // Un margen mínimo: la ventana puede empezar un punto más abajo de lo que dice la muesca.
+            return frames.contains { $0.insetBy(dx: -2, dy: -2).contains(area) }
+        }
     }
 
     /// Alguien captura la pantalla (videollamada, grabación) o está duplicada en un proyector.

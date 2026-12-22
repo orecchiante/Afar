@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 
-/// Ventana de ajustes hecha con AppKit, con tres pestañas: Pausas, Apariencia y General.
+/// Ventana de ajustes hecha con AppKit, con cuatro pestañas: Pausas, Interrupciones, Apariencia y General.
 /// Cada cambio se guarda al momento en UserDefaults.
 final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     var onTestBreak: (() -> Void)?
@@ -66,9 +66,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             field.currentEditor()?.selectAll(nil)
             field.currentEditor()?.insertText(String(command.dropFirst(5)))
         } else if command == "appearance" {
-            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
-        } else if command == "general" {
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 2
+        } else if command == "general" {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 3
+        } else if command == "interrupciones" {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
         } else if command == "pausas" {
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
         } else if command.hasPrefix("height:"), let w = window, let h = Double(command.dropFirst(7)) {
@@ -98,6 +100,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let tabs = SettingsTabs()
         tabs.tabStyle = .toolbar
         tabs.addTabViewItem(tab(L("Pausas"), symbol: "timer", breaksPage()))
+        tabs.addTabViewItem(tab(L("Interrupciones"), symbol: "hourglass", interruptionsPage()))
         tabs.addTabViewItem(tab(L("Apariencia"), symbol: "sun.horizon", appearancePage()))
         tabs.addTabViewItem(tab(L("General"), symbol: "gearshape", generalPage()))
 
@@ -189,10 +192,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let hoursRow = row(L("Horas"), hstack([from.view, label(L("a")), to.view])), daysRow = row(L("Días"), days)
         enable([from.control, to.control, days], rows: [hoursRow, daysRow], when: hours)
 
-        let idle = toggle(Prefs.idleResetEnabled, label: L("Reiniciar el contador si no uso el Mac"))
-        let idleTime = number(Prefs.idleResetSeconds, label: L("Tiempo sin usarlo"), scale: 60, range: 1...60, unit: { L("%lld minutos", $0) })
-        let idleRow = row(L("Tiempo sin usarlo"), idleTime.view)
-        enable(idleTime.controls, rows: [idleRow], when: idle)
+        let long = toggle(Prefs.longBreakEnabled, label: L("Hacer pausas largas"))
+        let every = number(Prefs.longBreakEvery, label: L("Una pausa larga cada"), scale: 1, range: 2...12, unit: { L("%lld pausas", $0) }, isInt: true)
+        let length = number(Prefs.longBreakSeconds, label: L("Duración de la pausa larga"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })
+        let everyRow = row(L("Una pausa larga cada"), every.view), lengthRow = row(L("Duración de la pausa larga"), length.view)
+        enable(every.controls + length.controls, rows: [everyRow, lengthRow], when: long)
 
         return [
             section(L("Ritmo"), [
@@ -201,14 +205,33 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) }).view),
                 row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true).view),
             ]),
+            section(L("Pausa larga"), note: L("Para levantarte y moverte un poco."), [
+                row(L("Hacer pausas largas"), long),
+                everyRow,
+                lengthRow,
+            ]),
             section(L("Horario"), [
                 row(L("Solo dentro de un horario"), hours),
                 hoursRow,
                 daysRow,
             ]),
-            section(L("Interrupciones"), note: L("Afar solo ve si el micrófono o la captura están encendidos. No escucha ni mira nada."), [
-                row(L("Avisar 10 segundos antes"), toggle(Prefs.warnBefore, label: L("Avisar 10 segundos antes"))),
-                row(L("Esperar si hay una llamada o comparto pantalla"), toggle(Prefs.waitWhileBusy, label: L("Esperar si hay una llamada o comparto pantalla"))),
+        ]
+    }
+
+    /// Cuándo avisar, cuándo esperar y qué cuenta como ausencia.
+    private func interruptionsPage() -> [NSView] {
+        let idle = toggle(Prefs.idleResetEnabled, label: L("Reiniciar el contador si no uso el Mac"))
+        let idleTime = number(Prefs.idleResetSeconds, label: L("Tiempo sin usarlo"), scale: 60, range: 1...60, unit: { L("%lld minutos", $0) })
+        let idleRow = row(L("Tiempo sin usarlo"), idleTime.view)
+        enable(idleTime.controls, rows: [idleRow], when: idle)
+
+        func option(_ title: String, _ key: String) -> NSView { row(title, toggle(key, label: title)) }
+        return [
+            section(L("Aviso"), [option(L("Avisar 10 segundos antes"), Prefs.warnBefore)]),
+            section(L("Cuándo esperar"), note: L("Afar solo consulta si el micrófono o la captura están en uso y cuándo pulsaste la última tecla. No escucha, no mira ni sabe qué escribes."), [
+                option(L("En llamadas o al compartir pantalla"), Prefs.waitWhileBusy),
+                option(L("Videos, juegos o presentaciones a pantalla completa"), Prefs.waitFullScreen),
+                option(L("Mientras escribo, hasta 1 minuto"), Prefs.waitTyping),
             ]),
             section(L("Inactividad"), note: L("Ver un video no cuenta como ausencia."), [
                 row(L("Reiniciar el contador si no uso el Mac"), idle),
@@ -471,7 +494,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     /// El mismo ancho para todas las unidades, para que los campos queden en columna.
     private static let unitWidth: CGFloat = {
-        let texts = ["%lld minutos", "%lld segundos", "%lld veces"].flatMap { key in [1, 3, 20].map { unitName(L(key, $0)) } }
+        let texts = ["%lld minutos", "%lld segundos", "%lld veces", "%lld pausas"].flatMap { key in [1, 3, 20].map { unitName(L(key, $0)) } }
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         return max(62, (texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0).rounded(.up) + 5)
     }()

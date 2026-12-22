@@ -18,8 +18,10 @@ Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A s
 sun sinks as time passes, sets just as the break ends, and the lighthouse turns on.
 
 ## What it does
-- **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone from there.
-- **Knows when to wait.** If your microphone is in use or you are sharing your screen, the break waits.
+- **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone or start
+  right away from there.
+- **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
+- **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
 - **Understands when you are away.** Stop using your Mac and the timer starts over. Watching a video does not count as being away.
 - **Respects your schedule.** Choose the days and hours when you want breaks.
 - **Adapts to you.** Four landscapes, or one made from your own color, and five original sounds.
@@ -27,7 +29,7 @@ sun sinks as time passes, sets just as the break ends, and the lighthouse turns 
   (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.
 
-<img src="docs/img/en/aviso.png" width="240" alt="Notice before a break, with a postpone button">
+<img src="docs/img/en/aviso.png" width="303" alt="Notice before a break, with Start and Postpone buttons">
 
 | Breaks | Appearance |
 | --- | --- |
@@ -48,7 +50,8 @@ Apple silicon.
 
 ## Privacy
 Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only
-asks macOS if the microphone or screen capture is on. It does not listen or watch, and it needs no permissions.
+asks macOS if the microphone or screen capture is on. To avoid interrupting you, it also asks whether an app fills
+the screen and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
 
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a

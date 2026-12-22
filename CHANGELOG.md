@@ -2,6 +2,13 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.7 — 2026-12-22
+- La pausa espera si hay un video, un juego o una presentación a pantalla completa.
+- La pausa espera a que termines de escribir, como mucho un minuto.
+- Pausas largas opcionales, para levantarse: vienen apagadas y se activan en Ajustes → Pausas.
+- Botón «Empezar» en el aviso, para hacer la pausa sin esperar.
+- Los ajustes tienen una pestaña nueva, Interrupciones, con el aviso, las esperas y la inactividad.
+
 ## 3.6 — 2026-12-21
 - Afar en trece idiomas: español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino simplificado
   y tradicional, japonés y coreano. Sigue el idioma del Mac y, si no está traducido, usa el inglés.

@@ -1,7 +1,7 @@
 import AppKit
 
 /// Solo para desarrollo: guarda la pantalla de pausa como imagen, sin mostrarla.
-/// Uso: Afar --snapshot <archivo.png> <paisaje> <progreso 0–1> [ancho alto]
+/// Uso: Afar --snapshot <archivo.png> <paisaje> <progreso 0–1> [ancho alto] [--long 1]
 /// Con `icono` y un paisaje, guarda el icono de la app con esos colores.
 /// Con `sonido` y el nombre de uno del Mac, guarda cómo suena (y con `final`, al terminar) como WAV.
 /// Con `barra` en lugar del paisaje, dibuja el icono de la barra de menús ampliado.
@@ -33,13 +33,14 @@ func renderSnapshot(_ args: [String]) {
     let size = args.count >= 5 ? NSSize(width: Double(args[3]) ?? 1512, height: Double(args[4]) ?? 982) : NSSize(width: 1512, height: 982)
     let palette = args[1].hasPrefix("#") ? Palette(base: NSColor(hex: args[1]))
         : (Palette.presets.first { $0.id == args[1] } ?? Palette.presets[0]).palette
-    let view = BreakContentView(BreakContent(title: Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
-                                             message: Prefs.d.string(forKey: Prefs.breakMessage) ?? "",
+    let isLong = Helper.value(after: Helper.longArg) == "1"
+    let view = BreakContentView(BreakContent(title: isLong ? L("Levántate un momento") : Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
+                                             message: isLong ? L("Estira las piernas, toma agua y mira a lo lejos") : Prefs.d.string(forKey: Prefs.breakMessage) ?? "",
                                              palette: palette, postponeLabel: L("Posponer %@", describeDuration(180)),
-                                             canPostpone: true, total: 20), width: size.width)
+                                             canPostpone: !isLong, canFinish: isLong, total: isLong ? 300 : 20), width: size.width)
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -9000, y: -9000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
     window.contentView = view
-    view.update(remaining: 20 * (1 - progress))
+    view.update(remaining: (isLong ? 300 : 20) * (1 - progress))
     view.layoutSubtreeIfNeeded()
     view.landscape.setProgress(progress)
     window.orderFrontRegardless() // fuera de la pantalla: sin esto no se crean las capas

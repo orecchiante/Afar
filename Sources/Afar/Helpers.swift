@@ -9,6 +9,7 @@ enum Helper {
     static let iconArg = "--icon"
     static let warnArg = "--warn"
     static let atArg = "--at"
+    static let longArg = "--long"
     static let pendingArg = "--pending"
     static let canResetArg = "--can-reset"
     static let xArg = "--x"
@@ -20,6 +21,7 @@ enum Helper {
     static let canPostponeArg = "--can-postpone"
     static let exitEnded: Int32 = 0
     static let exitPostponed: Int32 = 10
+    static let exitStartNow: Int32 = 11
     static let commandNotification = Notification.Name("io.github.orecchiante.afar.command")
     static let testBreakCommand = "testBreak"
     static let showSettingsCommand = "showSettings"
@@ -50,6 +52,8 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
     private var sound: NSSound?
     private var startedAt = Date()
     private var canPostpone = false
+    private let isLong = Helper.value(after: Helper.longArg) == "1"
+    private var length: TimeInterval { Prefs.breakSettings.length(isLong: isLong) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.registerDefaults()
@@ -60,12 +64,13 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         let settings = Prefs.breakSettings
         let d = Prefs.d
         windows.delegate = self
-        windows.show(BreakContent(title: d.string(forKey: Prefs.breakTitle) ?? "",
-                                  message: d.string(forKey: Prefs.breakMessage) ?? "",
+        windows.show(BreakContent(title: isLong ? L("Levántate un momento") : d.string(forKey: Prefs.breakTitle) ?? "",
+                                  message: isLong ? L("Estira las piernas, toma agua y mira a lo lejos") : d.string(forKey: Prefs.breakMessage) ?? "",
                                   palette: .current,
                                   postponeLabel: L("Posponer %@", describeDuration(settings.postponeSeconds)),
                                   canPostpone: canPostpone,
-                                  total: settings.breakLengthSeconds),
+                                  canFinish: isLong && !canPostpone,
+                                  total: length),
                      remaining: remaining)
         sound = Sounds.play(.start)
 
@@ -80,7 +85,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
     }
 
     private var remaining: TimeInterval {
-        max(0, Prefs.breakSettings.breakLengthSeconds - Date().timeIntervalSince(startedAt))
+        max(0, length - Date().timeIntervalSince(startedAt))
     }
 
     private var finishing = false
@@ -114,6 +119,13 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         guard canPostpone, remaining > 0, !finishing else { return }
         windows.close()
         exit(Helper.exitPostponed)
+    }
+
+    /// Una pausa larga se puede terminar antes: cuenta como hecha.
+    func breakWindowsDidFinishEarly() {
+        guard isLong, !finishing else { return }
+        windows.close()
+        exit(Helper.exitEnded)
     }
 
     private func installDebugHooks() {

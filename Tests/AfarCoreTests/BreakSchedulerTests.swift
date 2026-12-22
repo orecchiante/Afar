@@ -241,4 +241,66 @@ final class BreakSchedulerTests: XCTestCase {
         sch.endBreak(now: t0 + 80, settings: s)
         XCTAssertEqual(sch.status(now: t0 + 80, settings: s, calendar: cal), .paused(until: t0 + 7200))
     }
+
+    func testWaitsForTypingButNotForever() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(sch.tick(now: t0 + 1200, idleSeconds: 0, isTyping: true, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 1200, settings: s, calendar: cal), .countingDown(remaining: 0))
+        XCTAssertFalse(sch.tick(now: t0 + 1259, idleSeconds: 0, isTyping: true, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1260, idleSeconds: 0, isTyping: true, settings: s, calendar: cal))
+        // Si se deja de escribir antes, la pausa llega enseguida.
+        let other = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(other.tick(now: t0 + 1200, idleSeconds: 0, isTyping: true, settings: s, calendar: cal))
+        XCTAssertTrue(other.tick(now: t0 + 1205, idleSeconds: 0, isTyping: false, settings: s, calendar: cal))
+    }
+
+    /// Hace una pausa completa y dice si fue larga.
+    private func takeBreak(_ sch: BreakScheduler, _ settings: BreakSettings, at now: Date, isTest: Bool = false) -> Bool {
+        let isLong = !isTest && sch.nextIsLong(settings: settings)
+        sch.startBreak(now: now, isLong: isLong, isTest: isTest)
+        sch.endBreak(now: now + settings.length(isLong: isLong), settings: settings)
+        return isLong
+    }
+
+    func testOneInThreeBreaksIsLong() {
+        var long = s
+        long.longBreakEnabled = true
+        let sch = BreakScheduler(settings: long, now: at(12))
+        XCTAssertEqual((0..<6).map { takeBreak(sch, long, at: at(12, 20 + $0)) }, [false, false, true, false, false, true])
+        // Apagadas (como vienen), nunca hay una larga.
+        let off = BreakScheduler(settings: s, now: at(12))
+        XCTAssertFalse((0..<6).map { takeBreak(off, s, at: at(12, 20 + $0)) }.contains(true))
+    }
+
+    func testLongBreakLengthAndPostpone() {
+        var long = s
+        long.longBreakEnabled = true
+        long.longBreakEvery = 2
+        let sch = BreakScheduler(settings: long, now: at(12))
+        XCTAssertFalse(takeBreak(sch, long, at: at(12, 20)))
+        sch.startBreak(now: at(12, 40), isLong: sch.nextIsLong(settings: long))
+        XCTAssertTrue(sch.isLongBreak)
+        XCTAssertEqual(sch.breakRemaining(now: at(12, 41), settings: long), 240)
+        // Pospuesta, vuelve siendo larga.
+        XCTAssertTrue(sch.postpone(now: at(12, 41), settings: long))
+        XCTAssertTrue(sch.nextIsLong(settings: long))
+    }
+
+    func testRestAndTestsDoNotBringLongBreakCloser() {
+        var long = s
+        long.longBreakEnabled = true
+        long.longBreakEvery = 2
+        let sch = BreakScheduler(settings: long, now: at(12))
+        XCTAssertFalse(takeBreak(sch, long, at: at(12, 5), isTest: true))
+        XCTAssertFalse(sch.nextIsLong(settings: long))
+        XCTAssertFalse(takeBreak(sch, long, at: at(12, 20)))
+        XCTAssertTrue(sch.nextIsLong(settings: long))
+        // Diez minutos lejos del Mac valen por la pausa larga.
+        sch.tick(now: at(12, 32), idleSeconds: 600, settings: long, calendar: cal)
+        XCTAssertFalse(sch.nextIsLong(settings: long))
+        XCTAssertFalse(takeBreak(sch, long, at: at(12, 55)))
+        XCTAssertTrue(sch.wake(now: at(14), sleptSince: at(13), settings: long))
+        XCTAssertFalse(sch.nextIsLong(settings: long))
+    }
 }

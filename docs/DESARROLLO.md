@@ -10,7 +10,7 @@
 | --- | --- |
 | `Sources/AfarCore/BreakScheduler.swift` | Cuándo toca pausa (sin interfaz, con pruebas) |
 | `Sources/Afar/AppDelegate.swift` | Proceso principal: icono de la barra y reloj |
-| `Sources/Afar/Interruption.swift` | Detecta llamadas y pantalla compartida |
+| `Sources/Afar/Interruption.swift` | Detecta llamadas, pantalla compartida, videos a pantalla completa y si se está escribiendo |
 | `Sources/Afar/Warning.swift` | Aviso antes de la pausa |
 | `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
 | `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
@@ -48,4 +48,7 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 ## Limitaciones conocidas
 - La pantalla compartida se detecta con una función de macOS que no es pública (`Interruption.swift`). Si un día
   desaparece, Afar sigue funcionando, pero deja de notarlo. También impide publicar la app en la Mac App Store.
+- «A pantalla completa» solo cuenta si la app de delante es un juego o si algo impide que la pantalla se apague (como hacen
+  los videos y las presentaciones). Así, quien trabaja a pantalla completa sigue teniendo pausas. Con una app que mantiene la
+  pantalla encendida siempre, como Amphetamine, sí esperaría.
 - Una llamada se reconoce por el micrófono: si solo se escucha, Afar puede no notarla.
