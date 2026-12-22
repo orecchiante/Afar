@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.7.1 — 2026-12-22
+- Interrupciones: textos más claros y nota de privacidad completa.
+- Las notas y las unidades de los ajustes se leen mejor en modo claro.
+- Los interruptores responden al pulsar en cualquier parte de su fila.
+
 ## 3.7 — 2026-12-22
 - La pausa espera si hay un video, un juego o una presentación a pantalla completa.
 - La pausa espera a que termines de escribir, como mucho un minuto.

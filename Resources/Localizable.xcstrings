@@ -1437,89 +1437,6 @@
         }
       }
     },
-    "Afar solo consulta si el micrófono o la captura están en uso y cuándo pulsaste la última tecla. No escucha, no mira ni sabe qué escribes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يتحقق Afar فقط مما إذا كان الميكروفون أو التقاط الشاشة قيد الاستخدام ومن وقت آخر ضغطة مفتاح. لا يستمع ولا يشاهد ولا يعرف ما تكتبه."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar prüft nur, ob Mikrofon oder Bildschirmaufnahme aktiv sind und wann du zuletzt eine Taste gedrückt hast. Es hört und sieht nichts und weiß nicht, was du tippst."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar only checks whether the microphone or screen capture is in use, and when you last pressed a key. It never listens, watches or knows what you type."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar solo consulta si el micrófono o la captura están en uso y cuándo pulsaste la última tecla. No escucha, no mira ni sabe qué escribes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar vérifie seulement si le micro ou la capture d’écran sont utilisés et quand vous avez appuyé sur la dernière touche. Il n’écoute pas, ne regarde pas et ignore ce que vous écrivez."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar केवल देखता है कि माइक्रोफ़ोन या स्क्रीन कैप्चर इस्तेमाल में है या नहीं और आख़िरी कुंजी कब दबाई गई। यह न सुनता है, न देखता है, न जानता है कि आप क्या लिखते हैं।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar controlla solo se il microfono o la cattura dello schermo sono in uso e quando hai premuto l’ultimo tasto. Non ascolta, non guarda e non sa cosa scrivi."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afarが確認するのは、マイクや画面収録が使われているかと、最後にキーを押した時刻だけです。音声、画面、入力内容には触れません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar는 마이크나 화면 캡처가 사용 중인지와 마지막으로 키를 누른 시각만 확인합니다. 듣거나 보지 않으며 무엇을 입력하는지 알지 못합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Afar só verifica se o microfone ou a captura de tela estão em uso e quando você pressionou a última tecla. Não ouve, não vê nem sabe o que você digita."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar только проверяет, используются ли микрофон или запись экрана и когда была нажата последняя клавиша. Он не слушает, не смотрит и не знает, что вы печатаете."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar 只检查麦克风或屏幕录制是否在使用，以及您上次按键的时间。它不会监听、查看，也不知道您输入了什么。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afar 只檢查麥克風或螢幕錄製是否在使用，以及您上次按鍵的時間。它不會監聽、查看，也不知道您輸入了什麼。"
-          }
-        }
-      }
-    },
     "Afar, pausas detenidas": {
       "extractionState": "manual",
       "localizations": {
@@ -1852,6 +1769,89 @@
         }
       }
     },
+    "Antes de la pausa": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قبل الاستراحة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor der Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before a break"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de la pausa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant la pause"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्रेक से पहले"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima della pausa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休憩の前"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 전"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes da pausa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед перерывом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息之前"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息之前"
+          }
+        }
+      }
+    },
     "Apariencia": {
       "extractionState": "manual",
       "localizations": {
@@ -2014,89 +2014,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "提前 10 秒提醒"
-          }
-        }
-      }
-    },
-    "Aviso": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التنبيه"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ankündigung"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heads-up"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aviso"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avertissement"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पूर्व सूचना"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avviso"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お知らせ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "알림"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aviso"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Предупреждение"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "提醒"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "提醒"
           }
         }
       }
@@ -2765,89 +2682,6 @@
         }
       }
     },
-    "Cuándo esperar": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "متى يتم الانتظار"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wann warten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When to wait"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuándo esperar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand attendre"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कब रुकना है"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando aspettare"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待つタイミング"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "대기할 때"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando esperar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когда ждать"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "何时等待"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "何時等待"
-          }
-        }
-      }
-    },
     "Del Mac": {
       "extractionState": "manual",
       "localizations": {
@@ -3180,6 +3014,89 @@
         }
       }
     },
+    "Después de": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au bout de"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इतने समय बाद"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자리 비운 시간"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开时长"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開時間"
+          }
+        }
+      }
+    },
     "Detener las pausas": {
       "extractionState": "manual",
       "localizations": {
@@ -3425,6 +3342,172 @@
           "stringUnit": {
             "state": "translated",
             "value": "長休息時間"
+          }
+        }
+      }
+    },
+    "Durante llamadas o al compartir pantalla": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء المكالمات أو مشاركة الشاشة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während Anrufen oder Bildschirmfreigabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During calls or screen sharing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante llamadas o al compartir pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant un appel ou un partage d’écran"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कॉल या स्क्रीन शेयर के दौरान"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante chiamate o condivisione schermo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話中や画面共有中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 또는 화면 공유 중"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante chamadas ou ao compartilhar a tela"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Во время звонков или показа экрана"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话或共享屏幕时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話或分享螢幕時"
+          }
+        }
+      }
+    },
+    "Durante videos, juegos o presentaciones a pantalla completa": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء الفيديو أو الألعاب أو العروض بملء الشاشة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während Videos, Spielen oder Präsentationen im Vollbild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During full-screen videos, games or presentations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante videos, juegos o presentaciones a pantalla completa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant une vidéo, un jeu ou un diaporama en plein écran"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ुल स्क्रीन वीडियो, गेम या प्रस्तुति के दौरान"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante video, giochi o presentazioni a schermo intero"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンの動画、ゲーム、プレゼン中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 화면 동영상, 게임 또는 프레젠테이션 중"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante vídeos, jogos ou apresentações em tela cheia"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Во время видео, игр или презентаций на весь экран"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏播放视频、游戏或演示时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全螢幕播放影片、遊戲或簡報時"
           }
         }
       }
@@ -4006,89 +4089,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待中：全螢幕"
-          }
-        }
-      }
-    },
-    "En llamadas o al compartir pantalla": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المكالمات أو مشاركة الشاشة"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Anrufen oder Bildschirmfreigabe"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calls or screen sharing"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En llamadas o al compartir pantalla"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appels ou partage d’écran"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कॉल या स्क्रीन शेयर के दौरान"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiamate o condivisione schermo"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話中や画面共有中"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "통화 또는 화면 공유 중"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em chamadas ou ao compartilhar a tela"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Во время звонков или показа экрана"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通话或共享屏幕时"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話或分享螢幕時"
           }
         }
       }
@@ -8326,6 +8326,89 @@
         }
       }
     },
+    "Retrasar la pausa": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأخير الاستراحة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause aufschieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay the break"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrasar la pausa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retarder la pause"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्रेक में देरी करें"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritarda la pausa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休憩を遅らせる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 늦추기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrasar a pausa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задерживать перерыв"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延迟休息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲休息"
+          }
+        }
+      }
+    },
     "Ritmo": {
       "extractionState": "manual",
       "localizations": {
@@ -9322,6 +9405,89 @@
         }
       }
     },
+    "Trabajar a pantalla completa no retrasa la pausa. Afar no escucha, no mira ni sabe qué escribes: solo consulta si el micrófono o la captura están en uso, si una app ocupa toda la pantalla o la mantiene encendida, y cuándo pulsaste la última tecla.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العمل بملء الشاشة لا يؤخر الاستراحة. لا يستمع Afar ولا يشاهد ولا يعرف ما تكتبه: يتحقق فقط مما إذا كان الميكروفون أو التقاط الشاشة قيد الاستخدام، وما إذا كان أحد التطبيقات يملأ الشاشة أو يبقيها مضاءة، ومن وقت آخر ضغطة مفتاح."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeiten im Vollbild schiebt die Pause nicht auf. Afar hört und sieht nichts und weiß nicht, was du tippst: Es prüft nur, ob Mikrofon oder Bildschirmaufnahme aktiv sind, ob eine App den ganzen Bildschirm füllt oder ihn eingeschaltet hält und wann du zuletzt eine Taste gedrückt hast."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working in full screen doesn’t delay the break. Afar never listens, watches or knows what you type: it only checks whether the microphone or screen capture is in use, whether an app fills the screen or keeps it on, and when you last pressed a key."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajar a pantalla completa no retrasa la pausa. Afar no escucha, no mira ni sabe qué escribes: solo consulta si el micrófono o la captura están en uso, si una app ocupa toda la pantalla o la mantiene encendida, y cuándo pulsaste la última tecla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travailler en plein écran ne retarde pas la pause. Afar n’écoute pas, ne regarde pas et ignore ce que vous écrivez : il vérifie seulement si le micro ou la capture d’écran sont utilisés, si une app occupe tout l’écran ou le garde allumé, et quand vous avez appuyé sur la dernière touche."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ुल स्क्रीन में काम करने से ब्रेक में देरी नहीं होती। Afar न सुनता है, न देखता है, न जानता है कि आप क्या लिखते हैं: यह केवल देखता है कि माइक्रोफ़ोन या स्क्रीन कैप्चर इस्तेमाल में है या नहीं, कोई ऐप पूरी स्क्रीन घेरे है या उसे चालू रखे है या नहीं, और आख़िरी कुंजी कब दबाई गई।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavorare a schermo intero non ritarda la pausa. Afar non ascolta, non guarda e non sa cosa scrivi: controlla solo se il microfono o la cattura dello schermo sono in uso, se un’app occupa tutto lo schermo o lo tiene acceso e quando hai premuto l’ultimo tasto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーンで作業していても休憩は遅れません。Afarは音声、画面、入力内容には触れません。確認するのは、マイクや画面収録が使われているか、アプリが画面全体に表示されているか、画面をオンに保っているか、最後にキーを押した時刻だけです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 화면으로 작업해도 휴식은 늦춰지지 않습니다. Afar는 듣거나 보지 않으며 무엇을 입력하는지 알지 못합니다. 마이크나 화면 캡처가 사용 중인지, 앱이 전체 화면을 차지하거나 화면을 켜 두는지, 마지막으로 키를 누른 시각만 확인합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabalhar em tela cheia não atrasa a pausa. O Afar não ouve, não vê nem sabe o que você digita: só verifica se o microfone ou a captura de tela estão em uso, se um app ocupa a tela toda ou a mantém ligada e quando você pressionou a última tecla."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Работа в полноэкранном режиме не задерживает перерыв. Afar не слушает, не смотрит и не знает, что вы печатаете: он только проверяет, используются ли микрофон или запись экрана, занимает ли приложение весь экран или не даёт ему погаснуть и когда была нажата последняя клавиша."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全屏工作不会延迟休息。Afar 不会监听、查看，也不知道您输入了什么：它只检查麦克风或屏幕录制是否在使用、是否有 App 占满屏幕或让屏幕保持常亮，以及您上次按键的时间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全螢幕工作不會延遲休息。Afar 不會監聽、查看，也不知道您輸入了什麼：它只檢查麥克風或螢幕錄製是否在使用、是否有 App 佔滿螢幕或讓螢幕保持開啟，以及您上次按鍵的時間。"
+          }
+        }
+      }
+    },
     "Tu color": {
       "extractionState": "manual",
       "localizations": {
@@ -9982,89 +10148,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本"
-          }
-        }
-      }
-    },
-    "Videos, juegos o presentaciones a pantalla completa": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الفيديو أو الألعاب أو العروض بملء الشاشة"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Videos, Spiele oder Präsentationen im Vollbild"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full-screen videos, games or presentations"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Videos, juegos o presentaciones a pantalla completa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vidéos, jeux ou présentations en plein écran"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ुल स्क्रीन वीडियो, गेम या प्रस्तुति"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video, giochi o presentazioni a schermo intero"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フルスクリーンの動画、ゲーム、プレゼン"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "전체 화면 동영상, 게임 또는 프레젠테이션"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vídeos, jogos ou apresentações em tela cheia"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Видео, игры или презентации на весь экран"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全屏视频、游戏或演示"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全螢幕影片、遊戲或簡報"
           }
         }
       }

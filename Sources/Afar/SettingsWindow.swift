@@ -80,6 +80,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             if let s = window?.contentView.flatMap(find), let page = s.documentView { page.scroll(NSPoint(x: 0, y: page.frame.height)) }
         } else if command == "size", let w = window {
             log("DEBUG tamaño \(w.frame) visible \(w.screen?.visibleFrame ?? .zero) mín \(w.contentMinSize) máx \(w.contentMaxSize) ajustable \(w.styleMask.contains(.resizable))")
+        } else if command.hasPrefix("row:") {
+            // Un clic de verdad en el nombre de una fila.
+            func find(_ v: NSView) -> NSTextField? {
+                if let f = v as? NSTextField, f.stringValue == command.dropFirst(4) { return f }
+                return v.subviews.lazy.compactMap(find).first
+            }
+            guard let w = window, let f = w.contentView.flatMap(find) else { return }
+            let point = f.convert(NSPoint(x: f.bounds.midX, y: f.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                w.sendEvent(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+            }
         } else if command == "fits" {
             // Textos que no caben en su sitio (para revisar las traducciones).
             func all(_ v: NSView) -> [NSTextField] { (v as? NSTextField).map { [$0] } ?? v.subviews.flatMap(all) }
@@ -222,15 +234,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private func interruptionsPage() -> [NSView] {
         let idle = toggle(Prefs.idleResetEnabled, label: L("Reiniciar el contador si no uso el Mac"))
         let idleTime = number(Prefs.idleResetSeconds, label: L("Tiempo sin usarlo"), scale: 60, range: 1...60, unit: { L("%lld minutos", $0) })
-        let idleRow = row(L("Tiempo sin usarlo"), idleTime.view)
+        let idleRow = row(L("Después de"), idleTime.view)
         enable(idleTime.controls, rows: [idleRow], when: idle)
 
         func option(_ title: String, _ key: String) -> NSView { row(title, toggle(key, label: title)) }
         return [
-            section(L("Aviso"), [option(L("Avisar 10 segundos antes"), Prefs.warnBefore)]),
-            section(L("Cuándo esperar"), note: L("Afar solo consulta si el micrófono o la captura están en uso y cuándo pulsaste la última tecla. No escucha, no mira ni sabe qué escribes."), [
-                option(L("En llamadas o al compartir pantalla"), Prefs.waitWhileBusy),
-                option(L("Videos, juegos o presentaciones a pantalla completa"), Prefs.waitFullScreen),
+            section(L("Antes de la pausa"), [option(L("Avisar 10 segundos antes"), Prefs.warnBefore)]),
+            section(L("Retrasar la pausa"), note: L("Trabajar a pantalla completa no retrasa la pausa. Afar no escucha, no mira ni sabe qué escribes: solo consulta si el micrófono o la captura están en uso, si una app ocupa toda la pantalla o la mantiene encendida, y cuándo pulsaste la última tecla."), [
+                option(L("Durante llamadas o al compartir pantalla"), Prefs.waitWhileBusy),
+                option(L("Durante videos, juegos o presentaciones a pantalla completa"), Prefs.waitFullScreen),
                 option(L("Mientras escribo, hasta 1 minuto"), Prefs.waitTyping),
             ]),
             section(L("Inactividad"), note: L("Ver un video no cuenta como ausencia."), [
@@ -243,7 +255,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     /// Lo que es de la app y no de las pausas.
     private func generalPage() -> [NSView] {
         let version = label(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
-        version.textColor = .secondaryLabelColor
+        version.textColor = .quietText
         version.isSelectable = true
 
         return [
@@ -329,14 +341,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             n.isSelectable = false
             n.preferredMaxLayoutWidth = Self.contentWidth
             n.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-            n.textColor = .secondaryLabelColor
+            n.textColor = .quietText
             all.addArrangedSubview(n)
         }
         return all
     }
 
     private func row(_ title: String, _ control: NSView) -> NSView {
-        let r = NSView()
+        let r = RowView(toggle: control as? NSSwitch)
         let l = label(title)
         for v in [l, control] { v.translatesAutoresizingMaskIntoConstraints = false; r.addSubview(v) }
         NSLayoutConstraint.activate([
@@ -405,7 +417,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         stepper.valueWraps = false
         stepper.setAccessibilityLabel(name)
         let unitLabel = label("")
-        unitLabel.textColor = .secondaryLabelColor
+        unitLabel.textColor = .quietText
         unitLabel.widthAnchor.constraint(equalToConstant: Self.unitWidth).isActive = true
 
         let read: () -> Int = { [d] in
@@ -642,6 +654,29 @@ private final class PageView: NSView {
 }
 
 // MARK: - Piezas dibujadas
+
+/// Fila de ajustes. Si tiene un interruptor, se puede pulsar en cualquier parte de ella.
+private final class RowView: NSView {
+    private weak var toggle: NSSwitch?
+    init(toggle: NSSwitch?) { self.toggle = toggle; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit is NSTextField && toggle != nil ? self : hit // el nombre no se queda con el clic
+    }
+    override func mouseDown(with event: NSEvent) { if toggle == nil { super.mouseDown(with: event) } }
+    override func mouseUp(with event: NSEvent) {
+        guard let toggle else { return super.mouseUp(with: event) }
+        guard toggle.isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        toggle.performClick(nil)
+    }
+}
+
+private extension NSColor {
+    /// Texto secundario. El gris de macOS se lee poco en modo claro (3:1); este pasa de 4,5:1.
+    static let quietText = NSColor(name: nil) { $0.isDark ? .secondaryLabelColor : NSColor(white: 0, alpha: 0.65) }
+}
 
 /// Fondo de una sección. Se adapta solo a claro y oscuro.
 private final class CardView: NSView {

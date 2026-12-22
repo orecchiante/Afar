@@ -51,7 +51,7 @@ Afar queda en Aplicaciones y se abre sola: busca el faro en la barra de menús. 
 ## Privacidad
 Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo
 consulta a macOS si el micrófono o la captura están encendidos. Para no interrumpirte, también consulta si una app ocupa toda la
-pantalla y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
+pantalla o la mantiene encendida, y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
 
 ## Participar
 Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal

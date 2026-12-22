@@ -51,7 +51,7 @@ Apple silicon.
 ## Privacy
 Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only
 asks macOS if the microphone or screen capture is on. To avoid interrupting you, it also asks whether an app fills
-the screen and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
+the screen or keeps it on, and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
 
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a
