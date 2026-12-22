@@ -35,7 +35,7 @@ func renderSnapshot(_ args: [String]) {
         : (Palette.presets.first { $0.id == args[1] } ?? Palette.presets[0]).palette
     let view = BreakContentView(BreakContent(title: Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
                                              message: Prefs.d.string(forKey: Prefs.breakMessage) ?? "",
-                                             palette: palette, postponeLabel: "Posponer 3 minutos",
+                                             palette: palette, postponeLabel: L("Posponer %@", describeDuration(180)),
                                              canPostpone: true, total: 20), width: size.width)
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -9000, y: -9000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
     window.contentView = view

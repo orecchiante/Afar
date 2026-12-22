@@ -23,6 +23,8 @@ baja a medida que pasa el tiempo, se esconde justo cuando termina la pausa y el 
 - **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
 - **Se adapta a ti.** Cuatro paisajes, o uno a partir de tu color, y cinco sonidos propios.
+- **Habla tu idioma.** Español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino (simplificado y
+  tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
 
 <img src="docs/img/aviso.png" width="246" alt="Aviso previo: Pausa en 6 s, con el botón Posponer">
@@ -42,7 +44,6 @@ cd Afar
 ```
 
 Afar queda en Aplicaciones y se abre sola: busca el faro en la barra de menús. Se ha probado en un Mac con chip de Apple.
-La app está en español.
 
 ## Privacidad
 Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo
@@ -50,7 +51,8 @@ consulta a macOS si el micrófono o la captura están encendidos: no escucha ni 
 
 ## Participar
 Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal
-hecho en ratos libres, con ayuda de IA, así que la respuesta puede tardar. Cómo está hecha y cómo probarla:
+hecho en ratos libres, con ayuda de IA, así que la respuesta puede tardar. Las traducciones se
+hicieron con IA: si hablas uno de esos idiomas y algo suena raro, avisa. Cómo está hecha y cómo probarla:
 [docs/DESARROLLO.md](docs/DESARROLLO.md).
 
 Afar es un recordatorio, no un producto médico. Si tienes molestias en la vista, consulta a un profesional.

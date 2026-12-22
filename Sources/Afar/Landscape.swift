@@ -6,10 +6,10 @@ struct Palette {
 
     /// Paisajes disponibles. `id` es lo que se guarda en los ajustes.
     static let presets: [(id: String, name: String, palette: Palette)] = [
-        ("horaAzul", "Hora azul", Palette("#0f2458", "#2b5da8", "#8db4e0", "#f7dfc9", "#fff3e0", "#7ba0cf", "#0a1840")),
-        ("alba", "Alba", Palette("#33406f", "#8a7aa6", "#e8a9a0", "#ffe3c2", "#fff4e2", "#b98fa6", "#241d3f")),
-        ("fiordo", "Fiordo", Palette("#0a3a46", "#277a80", "#9bcfc2", "#f0f0d6", "#fffbe8", "#6faaa6", "#052229")),
-        ("noche", "Noche", Palette("#060a1a", "#142046", "#34497d", "#8ea3d0", "#f1f4ff", "#33456f", "#03050f")),
+        ("horaAzul", L("Hora azul"), Palette("#0f2458", "#2b5da8", "#8db4e0", "#f7dfc9", "#fff3e0", "#7ba0cf", "#0a1840")),
+        ("alba", L("Alba"), Palette("#33406f", "#8a7aa6", "#e8a9a0", "#ffe3c2", "#fff4e2", "#b98fa6", "#241d3f")),
+        ("fiordo", L("Fiordo"), Palette("#0a3a46", "#277a80", "#9bcfc2", "#f0f0d6", "#fffbe8", "#6faaa6", "#052229")),
+        ("noche", L("Noche"), Palette("#060a1a", "#142046", "#34497d", "#8ea3d0", "#f1f4ff", "#33456f", "#03050f")),
     ]
     static let customID = "personalizado"
 
@@ -101,9 +101,14 @@ final class LandscapeView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// En los idiomas que se leen de derecha a izquierda, el paisaje se ve como en un espejo.
+    var isMirrored = false { didSet { needsLayout = true } }
+
     override func layout() {
         super.layout()
         if bounds.size != builtSize { rebuild() }
+        layer?.sublayerTransform = isMirrored
+            ? CATransform3DConcat(CATransform3DMakeScale(-1, 1, 1), CATransform3DMakeTranslation(bounds.width, 0, 0)) : CATransform3DIdentity
     }
 
     override func viewDidChangeBackingProperties() {

@@ -53,8 +53,8 @@ enum Prefs {
             warnBefore: true,
             waitWhileBusy: true,
             soundVolume: 0.5,
-            breakTitle: "Descansa los ojos",
-            breakMessage: "Mira a más de 6 metros y parpadea varias veces",
+            breakTitle: L("Descansa los ojos"),
+            breakMessage: L("Mira a más de 6 metros y parpadea varias veces"),
             soundName: Sounds.own[0].id,
             landscape: Palette.presets[0].id,
             customColor: "#a8452f",
@@ -103,12 +103,7 @@ extension NSColor {
 
 func formatDuration(_ seconds: TimeInterval) -> String {
     let s = Int(seconds.rounded(.up))
-    return String(format: "%d:%02d", s / 60, s % 60)
-}
-
-/// «19 min», para el menú: no avanza mientras está abierto, así que no muestra segundos.
-func minutesText(_ seconds: TimeInterval) -> String {
-    seconds < 60 ? "menos de 1 min" : "\(Int((seconds / 60).rounded(.up))) min"
+    return String(format: "%d:%02d", locale: .current, s / 60, s % 60)
 }
 
 /// Escribe una línea en la salida estándar (útil para pruebas y diagnóstico).

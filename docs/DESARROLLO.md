@@ -37,6 +37,14 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
 - Modo de prueba (apagado por defecto): `defaults write io.github.orecchiante.afar debugHooks -bool true`
 
+## Idiomas
+- En el código, los textos se escriben en español dentro de `L("…")`. Ese texto es la clave de
+  `Resources/Localizable.xcstrings`, donde están todas las traducciones (se puede editar con Xcode).
+- Un texto nuevo debe estar en todos los idiomas: lo comprueba `swift test`. Si el Mac usa otro idioma, Afar aparece en inglés.
+- Para ver la app en otro idioma: `build/Afar.app/Contents/MacOS/Afar --settings -AppleLanguages "(de)"`. Para el
+  árabe, que va de derecha a izquierda, añade `-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`.
+- Las traducciones las hizo una IA y no las han revisado hablantes nativos.
+
 ## Limitaciones conocidas
 - La pantalla compartida se detecta con una función de macOS que no es pública (`Interruption.swift`). Si un día
   desaparece, Afar sigue funcionando, pero deja de notarlo. También impide publicar la app en la Mac App Store.

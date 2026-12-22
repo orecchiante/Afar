@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.6 — 2026-12-21
+- Afar en trece idiomas: español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino simplificado
+  y tradicional, japonés y coreano. Sigue el idioma del Mac y, si no está traducido, usa el inglés.
+- Las horas y el primer día de la semana se muestran como en el resto del Mac.
+- En árabe, la app y el paisaje de la pausa se ven de derecha a izquierda.
+
 ## 3.5 — 2026-12-21
 - Preparación para código abierto: licencia MIT, portada en español e inglés y notas de desarrollo aparte.
 - Identificador nuevo de la app: `io.github.orecchiante.afar`.

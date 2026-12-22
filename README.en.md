@@ -12,7 +12,7 @@ A free, open source menu bar app for macOS.
 
 </div>
 
-![An Afar break: a sea at dusk with a lighthouse](docs/img/pausa.png)
+![An Afar break: a sea at dusk with a lighthouse](docs/img/en/pausa.png)
 
 Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A sea with a lighthouse fills the screen: the
 sun sinks as time passes, sets just as the break ends, and the lighthouse turns on.
@@ -23,13 +23,15 @@ sun sinks as time passes, sets just as the break ends, and the lighthouse turns 
 - **Understands when you are away.** Stop using your Mac and the timer starts over. Watching a video does not count as being away.
 - **Respects your schedule.** Choose the days and hours when you want breaks.
 - **Adapts to you.** Four landscapes, or one made from your own color, and five original sounds.
+- **Speaks your language.** English, Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Chinese
+  (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.
 
-<img src="docs/img/aviso.png" width="246" alt="Notice before a break, with a postpone button">
+<img src="docs/img/en/aviso.png" width="240" alt="Notice before a break, with a postpone button">
 
 | Breaks | Appearance |
 | --- | --- |
-| <img src="docs/img/ajustes-pausas.png" width="380" alt="Break settings"> | <img src="docs/img/ajustes-apariencia.png" width="380" alt="Appearance settings"> |
+| <img src="docs/img/en/ajustes-pausas.png" width="380" alt="Break settings"> | <img src="docs/img/en/ajustes-apariencia.png" width="380" alt="Appearance settings"> |
 
 ## Install
 For now you need to build it yourself. You need macOS 14 or later and a version of Xcode that supports Icon Composer
@@ -42,7 +44,7 @@ cd Afar
 ```
 
 Afar goes into Applications and opens by itself: look for the lighthouse in the menu bar. It has been tested on a Mac with
-Apple silicon. **The app is currently only available in Spanish.**
+Apple silicon.
 
 ## Privacy
 Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only
@@ -50,7 +52,8 @@ asks macOS if the microphone or screen capture is on. It does not listen or watc
 
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a
-personal project made in spare time, with help from AI, so replies may take a while. Development notes (in Spanish):
+personal project made in spare time, with help from AI, so replies may take a while. The translations were
+made with AI: if you speak one of these languages and something sounds off, please say so. Development notes (in Spanish):
 [docs/DESARROLLO.md](docs/DESARROLLO.md).
 
 Afar is a reminder, not a medical product. If your eyes bother you, see a professional.

@@ -269,13 +269,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let status = scheduler.status(now: now, settings: Prefs.breakSettings)
         let text: String
         switch status {
-        case .onBreak: text = "En pausa ahora"
-        case .paused(let until): text = "Pausas detenidas \(untilText(until))"
+        case .onBreak: text = L("En pausa ahora")
+        case .paused(let until): text = pausedText(until)
         case .outsideWorkingHours:
-            text = Prefs.breakSettings.nextWorkingStart(after: now).map { "Las pausas vuelven \(startText($0))" } ?? "Sin horario activo"
-        case .idle: text = "Próxima pausa en \(minutesText(Prefs.breakSettings.frequencySeconds))"
-        case .waiting: text = Interruption.current == .screenShared ? "En espera: pantalla compartida" : "En espera: llamada en curso"
-        case .countingDown(let remaining): text = "Próxima pausa en \(minutesText(remaining))"
+            text = Prefs.breakSettings.nextWorkingStart(after: now).map(resumeText) ?? L("Sin horario activo")
+        case .idle: text = nextBreakText(Prefs.breakSettings.frequencySeconds)
+        case .waiting: text = Interruption.current == .screenShared ? L("En espera: pantalla compartida") : L("En espera: llamada en curso")
+        case .countingDown(let remaining): text = nextBreakText(remaining)
         }
         statusText = text
         // Faro atenuado mientras las pausas están detenidas, para no olvidarlo.
@@ -283,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if case .paused = status { stopped = true }
         if let button = statusItem.button, button.appearsDisabled != stopped {
             button.appearsDisabled = stopped
-            button.setAccessibilityLabel(stopped ? "Afar, pausas detenidas" : "Afar")
+            button.setAccessibilityLabel(stopped ? L("Afar, pausas detenidas") : "Afar")
         }
         updateWarning(status)
         scheduleNextTick(status)
@@ -309,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
         scheduler.pause(until: until)
         Prefs.d.set(until.timeIntervalSince1970, forKey: Prefs.pausedUntil)
-        log("Pausas detenidas \(untilText(until))")
+        log(pausedText(until))
         updateMenu()
     }
 
@@ -420,28 +420,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Utilidades
 
-    /// «a las 10:00», «mañana a las 10:00» o «el lunes a las 10:00».
-    private func startText(_ date: Date) -> String {
+    private func resumeText(_ date: Date) -> String {
         let cal = Calendar.current
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_ES")
-        f.dateFormat = "HH:mm"
-        let hour = "a las \(f.string(from: date))"
-        if cal.isDateInToday(date) { return hour }
-        if cal.isDateInTomorrow(date) { return "mañana \(hour)" }
-        f.dateFormat = "EEEE"
-        return "el \(f.string(from: date)) \(hour)"
+        if cal.isDateInToday(date) { return L("Las pausas vuelven a las %@", timeText(date)) }
+        if cal.isDateInTomorrow(date) { return L("Las pausas vuelven mañana a las %@", timeText(date)) }
+        return L("Las pausas vuelven el %1$@ a las %2$@", weekdayText(date), timeText(date))
     }
 
-    /// «hasta las 14:30», «hasta mañana» o «hasta el lunes a las 09:00».
-    private func untilText(_ date: Date) -> String {
+    private func pausedText(_ until: Date) -> String {
         let cal = Calendar.current
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_ES")
-        f.dateFormat = "HH:mm"
-        if cal.isDate(date, inSameDayAs: Date()) { return "hasta las \(f.string(from: date))" }
-        if date == cal.startOfDay(for: date), cal.isDateInTomorrow(date) { return "hasta mañana" }
-        f.dateFormat = "EEEE 'a las' HH:mm"
-        return "hasta el \(f.string(from: date))"
+        if cal.isDateInToday(until) { return L("Pausas detenidas hasta las %@", timeText(until)) }
+        if until == cal.startOfDay(for: until), cal.isDateInTomorrow(until) { return L("Pausas detenidas hasta mañana") }
+        return L("Pausas detenidas hasta el %1$@ a las %2$@", weekdayText(until), timeText(until))
+    }
+
+    /// Sin segundos: el menú no avanza mientras está abierto.
+    private func nextBreakText(_ seconds: TimeInterval) -> String {
+        seconds < 60 ? L("Próxima pausa en menos de 1 min") : L("Próxima pausa en %lld min", Int((seconds / 60).rounded(.up)))
     }
 }

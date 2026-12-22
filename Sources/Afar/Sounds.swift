@@ -6,8 +6,8 @@ enum Sounds {
     enum Moment { case start, end }
 
     static let own: [(id: String, name: String)] = [
-        ("campanilla", "Campanilla"), ("cuenco", "Cuenco"), ("acorde", "Acorde"),
-        ("madera", "Madera"), ("brisa", "Brisa"),
+        ("campanilla", L("Campanilla")), ("cuenco", L("Cuenco")), ("acorde", L("Acorde")),
+        ("madera", L("Madera")), ("brisa", L("Brisa")),
     ]
     private static let systemPrefix = "mac:"
     private static let systemFolder = URL(fileURLWithPath: "/System/Library/Sounds")

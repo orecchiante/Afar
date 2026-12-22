@@ -162,6 +162,7 @@ final class BreakContentView: NSView {
         postponeButton = GhostButton(title: content.postponeLabel, scale: scale)
         super.init(frame: .zero)
         wantsLayer = true
+        landscape.isMirrored = userInterfaceLayoutDirection == .rightToLeft // el texto va siempre sobre la loma
 
         // Letra ancha en el título: se extiende como el horizonte.
         let title = NSTextField(wrappingLabelWithString: content.title)
@@ -170,7 +171,7 @@ final class BreakContentView: NSView {
         message.font = .systemFont(ofSize: 28 * scale, weight: .regular)
         message.textColor = NSColor.white.withAlphaComponent(0.86)
         countdown.font = .monospacedDigitSystemFont(ofSize: 46 * scale, weight: .light)
-        countdown.alignment = .right
+        countdown.alignment = userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         for l in [title, countdown] { l.textColor = .white }
         for l in [title, message] {
             l.isSelectable = false
@@ -212,9 +213,9 @@ final class BreakContentView: NSView {
 
     func update(remaining: TimeInterval) {
         let finished = remaining <= 0
-        countdown.stringValue = finished ? "¡Listo!"
-            : remaining > 59 ? formatDuration(remaining) : String(Int(remaining.rounded(.up)))
-        countdown.setAccessibilityLabel(finished ? "Pausa completada" : "Quedan \(Int(remaining.rounded(.up))) segundos")
+        countdown.stringValue = finished ? L("¡Listo!")
+            : remaining > 59 ? formatDuration(remaining) : Int(remaining.rounded(.up)).formatted()
+        countdown.setAccessibilityLabel(finished ? L("Pausa completada") : L("Quedan %@", L("%lld segundos", Int(remaining.rounded(.up)))))
         // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
         // en vez de ocultarse: así conserva su lugar y el texto no salta.
         // No hay botón de saltar: la pausa se cierra sola al llegar a cero.

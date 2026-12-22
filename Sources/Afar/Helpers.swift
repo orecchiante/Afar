@@ -63,7 +63,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         windows.show(BreakContent(title: d.string(forKey: Prefs.breakTitle) ?? "",
                                   message: d.string(forKey: Prefs.breakMessage) ?? "",
                                   palette: .current,
-                                  postponeLabel: "Posponer \(describeDuration(settings.postponeSeconds))",
+                                  postponeLabel: L("Posponer %@", describeDuration(settings.postponeSeconds)),
                                   canPostpone: canPostpone,
                                   total: settings.breakLengthSeconds),
                      remaining: remaining)
@@ -204,12 +204,12 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
             holder.submenu = m
             main.addItem(holder)
         }
-        submenu("Afar", [("Cerrar ajustes", #selector(NSApplication.terminate(_:)), "q")])
-        submenu("Edición", [("Deshacer", Selector(("undo:")), "z"), ("Cortar", #selector(NSText.cut(_:)), "x"),
-                            ("Copiar", #selector(NSText.copy(_:)), "c"), ("Pegar", #selector(NSText.paste(_:)), "v"),
-                            ("Seleccionar todo", #selector(NSText.selectAll(_:)), "a")])
-        submenu("Ventana", [("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m"),
-                            ("Cerrar", #selector(NSWindow.performClose(_:)), "w")])
+        submenu("Afar", [(L("Cerrar ajustes"), #selector(NSApplication.terminate(_:)), "q")])
+        submenu(L("Edición"), [(L("Deshacer"), Selector(("undo:")), "z"), (L("Cortar"), #selector(NSText.cut(_:)), "x"),
+                            (L("Copiar"), #selector(NSText.copy(_:)), "c"), (L("Pegar"), #selector(NSText.paste(_:)), "v"),
+                            (L("Seleccionar todo"), #selector(NSText.selectAll(_:)), "a")])
+        submenu(L("Ventana"), [(L("Minimizar"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+                            (L("Cerrar"), #selector(NSWindow.performClose(_:)), "w")])
         return main
     }
 }
@@ -238,25 +238,25 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         status.isEnabled = false
         menu.addItem(status)
         menu.addItem(.separator())
-        menu.addItem(item("Hacer una pausa ahora", .startBreak, enabled: !onBreak))
+        menu.addItem(item(L("Hacer una pausa ahora"), .startBreak, enabled: !onBreak))
         if paused {
-            menu.addItem(item("Reanudar las pausas", .resume))
+            menu.addItem(item(L("Reanudar las pausas"), .resume))
         } else {
             let sub = NSMenu()
-            for (title, c) in [("30 minutos", MenuChoice.pause30), ("1 hora", .pause60), ("2 horas", .pause120),
-                               ("4 horas", .pause240), ("Hasta mañana", .pauseUntilTomorrow)] {
+            for (title, c) in [(L("%lld minutos", 30), MenuChoice.pause30), (L("%lld horas", 1), .pause60), (L("%lld horas", 2), .pause120),
+                               (L("%lld horas", 4), .pause240), (L("Hasta mañana"), .pauseUntilTomorrow)] {
                 sub.addItem(item(title, c))
             }
-            let pause = NSMenuItem(title: "Detener las pausas", action: nil, keyEquivalent: "")
+            let pause = NSMenuItem(title: L("Detener las pausas"), action: nil, keyEquivalent: "")
             pause.submenu = sub
             pause.isEnabled = !onBreak
             menu.addItem(pause)
         }
-        menu.addItem(item("Reiniciar el contador", .reset, enabled: Helper.value(after: Helper.canResetArg) != "0"))
+        menu.addItem(item(L("Reiniciar el contador"), .reset, enabled: Helper.value(after: Helper.canResetArg) != "0"))
         menu.addItem(.separator())
-        menu.addItem(item("Ajustes…", .settings))
+        menu.addItem(item(L("Ajustes…"), .settings))
         menu.addItem(.separator())
-        menu.addItem(item("Salir de Afar", .quit))
+        menu.addItem(item(L("Salir de Afar"), .quit))
 
         if Prefs.d.bool(forKey: Prefs.debugHooks) {
             // Modo de prueba: cerrar el menú solo.
@@ -297,13 +297,4 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     @objc private func pick(_ sender: NSMenuItem) {
         choice = MenuChoice(rawValue: Int32(sender.tag)) ?? .none
     }
-}
-
-func describeDuration(_ seconds: TimeInterval) -> String {
-    let s = Int(seconds)
-    if s % 60 == 0 {
-        let m = s / 60
-        return m == 1 ? "1 minuto" : "\(m) minutos"
-    }
-    return "\(s) segundos"
 }

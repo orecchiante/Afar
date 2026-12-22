@@ -10,5 +10,6 @@ Qué hace: `README.md`. Cómo está hecha, compilar y probar: `docs/DESARROLLO.m
   la app en `Sources/Afar`.
 - **Antes de dar algo por terminado:** `swift test` y `./build.sh`.
 - **Antes de cambiar la pausa o los ajustes, míralos:** `--snapshot` guarda la pausa como imagen (ver `docs/DESARROLLO.md`).
+- **Los textos que ve el usuario** van con `L("…")` y traducidos a todos los idiomas (ver «Idiomas» en `docs/DESARROLLO.md`).
 - Si cambia la versión, actualiza `VERSION` y `CHANGELOG.md`.
 - `README.md` y `README.en.md` dicen lo mismo: cambia los dos.

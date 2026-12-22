@@ -21,6 +21,8 @@ BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
 cp Resources/Sonidos/*.wav "$APP/Contents/Resources/"
+# Traducciones: una carpeta por idioma
+xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 # Icono (Icon Composer → Assets.car para macOS 26+ y Afar.icns para versiones anteriores)
 xcrun actool Resources/Afar.icon --compile "$APP/Contents/Resources" --app-icon Afar \
   --platform macosx --minimum-deployment-target 14.0 \

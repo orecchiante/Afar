@@ -30,7 +30,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         }
         let seconds = max(1, secondsLeft)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: "La pausa\(isPending ? " pendiente" : "") empieza en \(seconds) \(seconds == 1 ? "segundo" : "segundos")",
+            .announcement: L(isPending ? "La pausa pendiente empieza en %@" : "La pausa empieza en %@", L("%lld segundos", seconds)),
             .priority: NSAccessibilityPriorityLevel.medium.rawValue])
 
         let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.update() }
@@ -56,13 +56,13 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         let row = NSStackView(views: [NSImageView(image: AppDelegate.menuBarIcon()), label])
         row.spacing = 5
         if canPostpone {
-            let duration = describeDuration(Prefs.breakSettings.postponeSeconds)
-            let button = PillButton(title: "Posponer", target: self, action: #selector(postpone))
+            let postponeText = L("Posponer %@", describeDuration(Prefs.breakSettings.postponeSeconds))
+            let button = PillButton(title: L("Posponer"), target: self, action: #selector(postpone))
             button.isBordered = false
             button.font = .systemFont(ofSize: 13, weight: .medium)
             button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
-            button.toolTip = "Posponer \(duration)"
-            button.setAccessibilityLabel("Posponer \(duration)")
+            button.toolTip = postponeText
+            button.setAccessibilityLabel(postponeText)
             row.addArrangedSubview(button)
             row.setCustomSpacing(10, after: label)
             buttons.append(button)
@@ -96,7 +96,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var secondsLeft: Int { Int(date.timeIntervalSinceNow.rounded(.up)) }
 
     private func text(_ left: Int) -> String {
-        left > 0 ? "\(isPending ? "Pausa pendiente" : "Pausa") en \(left) s" : "Empieza ya"
+        left > 0 ? L(isPending ? "Pausa pendiente en %lld s" : "Pausa en %lld s", left) : L("Empieza ya")
     }
 
     private func update() {
@@ -154,7 +154,7 @@ private extension NSAppearance {
     var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
 }
 
-/// Fondo sólido con borde fino, que se distingue igual sobre ventanas claras y oscuras, y que se llena de izquierda a derecha.
+/// Fondo sólido con borde fino, que se distingue igual sobre ventanas claras y oscuras, y que se llena en el sentido de la lectura.
 private final class WarningBackground: NSView {
     private let bar = CALayer()
 
@@ -183,6 +183,10 @@ private final class WarningBackground: NSView {
         let left = max(0.01, date.timeIntervalSinceNow), start = max(0, 1 - left / total)
         let steps = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion)
         bar.bounds = CGRect(origin: .zero, size: bounds.size)
+        if userInterfaceLayoutDirection == .rightToLeft {
+            bar.anchorPoint = CGPoint(x: 1, y: 0)
+            bar.position = CGPoint(x: bounds.width, y: 0)
+        }
         if steps {
             let k = CAKeyframeAnimation(keyPath: "bounds.size.width")
             let count = max(1, Int(left.rounded(.up)))
