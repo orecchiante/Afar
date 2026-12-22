@@ -23,7 +23,7 @@ public struct BreakSettings: Equatable {
                 workFromMinutes: Int = 600,
                 workToMinutes: Int = 1380,
                 idleResetEnabled: Bool = true,
-                idleResetSeconds: TimeInterval = 300) {
+                idleResetSeconds: TimeInterval = 600) {
         self.frequencySeconds = frequencySeconds
         self.breakLengthSeconds = breakLengthSeconds
         self.postponeSeconds = postponeSeconds
@@ -82,8 +82,11 @@ public final class BreakScheduler {
     }
 
     /// Se llama cada pocos segundos. Devuelve `true` cuando hay que empezar una pausa.
+    /// `isWatchingScreen` (p. ej. un video) evita tomar la falta de teclado y ratón por descanso;
+    /// solo se consulta si ya se alcanzó el tiempo de inactividad.
     @discardableResult
-    public func tick(now: Date, idleSeconds: TimeInterval, settings: BreakSettings,
+    public func tick(now: Date, idleSeconds: TimeInterval,
+                     isWatchingScreen: @autoclosure () -> Bool = false, settings: BreakSettings,
                      calendar: Calendar = .current) -> Bool {
         if isOnBreak { return false }
 
@@ -104,7 +107,7 @@ public final class BreakScheduler {
             return false
         }
 
-        if settings.idleResetEnabled && idleSeconds >= settings.idleResetSeconds {
+        if settings.idleResetEnabled && idleSeconds >= settings.idleResetSeconds && !isWatchingScreen() {
             // Inactivo: reinicio silencioso.
             reset(now: now, settings: settings)
             lastIdleWasReset = true

@@ -37,7 +37,7 @@ enum Prefs {
             workFromMinutes: 600,
             workToMinutes: 1380,
             idleResetEnabled: true,
-            idleResetSeconds: 300.0,
+            idleResetSeconds: 600.0,
             soundEnabled: true,
             soundVolume: 0.5,
             breakTitle: "Descansa los ojos",

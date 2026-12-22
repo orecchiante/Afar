@@ -53,7 +53,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                                   canPostpone: canPostpone,
                                   total: settings.breakLengthSeconds),
                      remaining: remaining)
-        sound = Sounds.play()
+        sound = Sounds.play(.start)
 
         // Una revisión por segundo, justo cuando cambia el número.
         let next = startedAt.addingTimeInterval(Date().timeIntervalSince(startedAt).rounded(.up))
@@ -85,7 +85,17 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
             finishing = true
             timer?.invalidate()
             log("Pausa completada: se cierra sola")
-            windows.fadeOut { exit(Helper.exitEnded) }
+            sound?.stop()
+            sound = Sounds.play(.end)
+            // El proceso espera a que acabe el sonido; el margen cubre el retraso de los audífonos.
+            let soundEnd = Date().addingTimeInterval(sound.map { $0.duration + 0.3 } ?? 0)
+            windows.fadeOut { [windows] in
+                windows.close()
+                NSApp.hide(nil) // devuelve ya el teclado a la app que se estaba usando
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0, soundEnd.timeIntervalSinceNow)) {
+                    exit(Helper.exitEnded)
+                }
+            }
         }
     }
 
@@ -123,7 +133,7 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
             DistributedNotificationCenter.default().postNotificationName(
                 Helper.commandNotification, object: Helper.testBreakCommand, userInfo: nil, deliverImmediately: true)
         }
-        controller.onTestSound = { [weak self] in self?.sound = Sounds.play(force: true) }
+        controller.onTestSound = { [weak self] in self?.testSound() }
         controller.onClose = { NSApp.terminate(nil) }
         NSApp.mainMenu = makeMenu()
         controller.show()
@@ -148,6 +158,20 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
         parentWatcher = src
     }
     private var parentWatcher: DispatchSourceProcess?
+
+    /// Muestra: el sonido del inicio y, enseguida, el del final.
+    private func testSound() {
+        endSound?.cancel()
+        sound?.stop()
+        sound = Sounds.play(.start, force: true)
+        let next = DispatchWorkItem { [weak self] in
+            self?.sound?.stop()
+            self?.sound = Sounds.play(.end, force: true)
+        }
+        endSound = next
+        DispatchQueue.main.asyncAfter(deadline: .now() + (sound?.duration ?? 0) + 0.2, execute: next)
+    }
+    private var endSound: DispatchWorkItem?
 
     /// Clic en el icono del Dock.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

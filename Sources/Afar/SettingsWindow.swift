@@ -135,7 +135,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     }
 
     private func appearancePage() -> [NSView] {
-        let sound = toggle(Prefs.soundEnabled, label: "Sonar al empezar")
+        let sound = toggle(Prefs.soundEnabled, label: "Sonar al empezar y al terminar")
         let picker = soundPicker()
         let listen = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "Escuchar")!, target: nil, action: nil)
         listen.bezelStyle = .circular
@@ -162,7 +162,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 row("Mensaje", textField(Prefs.breakMessage, label: "Mensaje")),
             ]),
             section("Sonido", [
-                row("Sonar al empezar", sound),
+                row("Sonar al empezar y al terminar", sound),
                 row("Sonido", hstack([picker, listen])),
                 row("Volumen", volume),
             ]),

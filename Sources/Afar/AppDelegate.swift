@@ -56,7 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tick() {
         let now = Date()
         let settings = Prefs.breakSettings
-        if scheduler.tick(now: now, idleSeconds: idleSeconds, settings: settings) {
+        if scheduler.tick(now: now, idleSeconds: idleSeconds,
+                          isWatchingScreen: ScreenUse.isWatching, settings: settings) {
             beginBreak()
         }
         updateMenu()

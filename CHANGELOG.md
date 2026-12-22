@@ -2,6 +2,14 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 2.1 — 2026-12-21
+- La pausa también suena al terminar. Los cinco sonidos propios tienen su final, con la melodía al revés; los del Mac se repiten.
+- Al elegir o escuchar un sonido en los ajustes se oyen el inicio y el final.
+
+## 2.0.1 — 2026-12-21
+- Corregido: ver un video sin tocar el Mac se tomaba por descanso y reiniciaba el contador, así que la pausa no llegaba.
+- El contador se reinicia tras 10 minutos sin usar el Mac (antes 5), para no confundir la lectura con una ausencia.
+
 ## 2.0 — 2026-12-21
 - Pantalla de pausa nueva: mar, sol que se pone con el tiempo y faro que se enciende al final. Cuatro paisajes y uno a partir de un color propio.
 - El paisaje se dibuja con formas y no con imágenes: la pausa ocupa ~20 MB.

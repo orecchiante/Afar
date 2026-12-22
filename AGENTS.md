@@ -9,7 +9,8 @@ Swift, que recuerda hacer pausas. Qué hace, cómo compilar y ajustes: `README.m
 - **Dónde está cada cosa:** la lógica de tiempos en `Sources/AfarCore`, con pruebas en `Tests`;
   la app en `Sources/Afar`.
 - **Antes de dar algo por terminado:** `swift test` y `./build.sh`.
-- `./build.sh install` reemplaza la app que el usuario usa a diario: hazlo solo si lo pide.
+- **Al terminar una actualización, instálala** con `./build.sh install` y comprueba que quede abierta. Reemplaza la app que
+  el usuario usa a diario: hazlo solo si la versión es estable y pasó las pruebas.
 - **Antes de cambiar la pausa o los ajustes, míralos:** `--snapshot` guarda la pausa como imagen (ver `README.md`).
 - Si cambia la versión, actualiza `VERSION` y `CHANGELOG.md`.
-- Haz commit solo cuando el usuario lo pida.
+- **Después de instalar, guarda y sube los cambios** (commit y push) hasta dejarlos en `main` en GitHub, sin preguntar.

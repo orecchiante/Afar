@@ -83,8 +83,8 @@ final class BreakSchedulerTests: XCTestCase {
         let t0 = at(12)
         let sch = BreakScheduler(settings: s, now: t0)
         sch.tick(now: t0 + 900, idleSeconds: 0, settings: s, calendar: cal)
-        // 5 min sin tocar nada: reinicio.
-        XCTAssertFalse(sch.tick(now: t0 + 1300, idleSeconds: 300, settings: s, calendar: cal))
+        // 10 min sin tocar nada: reinicio.
+        XCTAssertFalse(sch.tick(now: t0 + 1300, idleSeconds: 600, settings: s, calendar: cal))
         XCTAssertEqual(sch.status(now: t0 + 1300, settings: s, calendar: cal), .idle)
         // Vuelve el usuario: cuenta 20 min completos desde el último segundo inactivo.
         XCTAssertFalse(sch.tick(now: t0 + 1301, idleSeconds: 0, settings: s, calendar: cal))
@@ -95,7 +95,24 @@ final class BreakSchedulerTests: XCTestCase {
     func testIdleBelowThresholdDoesNotReset() {
         let t0 = at(12)
         let sch = BreakScheduler(settings: s, now: t0)
-        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 299, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 599, settings: s, calendar: cal))
+    }
+
+    func testWatchingScreenKeepsCounting() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        // Video sin tocar el Mac: el contador sigue.
+        XCTAssertFalse(sch.tick(now: t0 + 900, idleSeconds: 900, isWatchingScreen: true, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 900, settings: s, calendar: cal), .countingDown(remaining: 300))
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 1200, isWatchingScreen: true, settings: s, calendar: cal))
+    }
+
+    func testIdleResetsWhenVideoStops() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 900, idleSeconds: 900, isWatchingScreen: true, settings: s, calendar: cal)
+        XCTAssertFalse(sch.tick(now: t0 + 930, idleSeconds: 930, isWatchingScreen: false, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 930, settings: s, calendar: cal), .idle)
     }
 
     func testPauseAndResume() {
