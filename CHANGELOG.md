@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.12 — 2026-12-22
+- Apps en las que no interrumpir: eliges cuáles y la pausa espera mientras las usas. El menú dice cuál la retrasa.
+- El texto de la pausa va cambiando, con seis ideas para las pausas cortas y tres para las largas. Se puede apagar, y quien
+  ya había escrito su propio texto lo conserva.
+- Opción para que la pausa larga siga en pantalla hasta que pulses «Volver». Viene apagada.
+
 ## 3.11 — 2026-12-22
 - Costa: al oscurecer salen las estrellas y el horizonte se enciende. El cabo tiene rocas, espuma y la casa del farero.
 - Cordillera: la nieve se tiñe con el primer sol, se apagan las últimas estrellas y pasa un cóndor.

@@ -26,6 +26,13 @@ enum Prefs {
     static let waitWhileBusy = "waitWhileBusy"
     static let waitFullScreen = "waitFullScreen"
     static let waitTyping = "waitTyping"
+    /// Identificadores de las apps en las que la pausa espera.
+    static let quietApps = "quietApps"
+    static let varyText = "varyText"
+    /// Qué texto toca en la próxima pausa, corta o larga.
+    static let nextIdea = "nextIdea"
+    static let nextLongIdea = "nextLongIdea"
+    static let longBreakStays = "longBreakStays"
     static let longBreakEnabled = "longBreakEnabled"
     static let longBreakEvery = "longBreakEvery"
     static let longBreakSeconds = "longBreakSeconds"
@@ -47,6 +54,9 @@ enum Prefs {
     static let debugHooks = "debugHooks"
 
     static func registerDefaults() {
+        // Quien ya había escrito su propio texto lo conserva.
+        let saved = Bundle.main.bundleIdentifier.flatMap(d.persistentDomain(forName:)) ?? [:]
+        let hasOwnText = saved[breakTitle] != nil || saved[breakMessage] != nil
         UserDefaults.standard.register(defaults: [
             frequencySeconds: 1200.0,
             breakLengthSeconds: 20.0,
@@ -63,6 +73,8 @@ enum Prefs {
             waitWhileBusy: true,
             waitFullScreen: true,
             waitTyping: true,
+            varyText: !hasOwnText,
+            longBreakStays: false,
             longBreakEnabled: false,
             longBreakEvery: 3,
             longBreakSeconds: 300.0,

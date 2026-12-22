@@ -1,16 +1,18 @@
 import AppKit
 import ServiceManagement
+import UniformTypeIdentifiers
 import AfarCore
 
 /// Ventana de ajustes hecha con AppKit, con cuatro pestañas: Pausas, Interrupciones, Apariencia y General.
 /// Cada cambio se guarda al momento en UserDefaults.
-final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
+final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDelegate, NSMenuDelegate {
     var onTestBreak: (() -> Void)?
     var onTestSound: (() -> Void)?
     var onClose: (() -> Void)?
     private var iconSave: DispatchWorkItem?
 
     private var window: NSWindow?
+    private weak var quietAppsMenu: NSMenu?
     private var bindings: [ObjectIdentifier: (NSControl) -> Void] = [:]
     private var refreshers: [() -> Void] = []
     private let d = UserDefaults.standard
@@ -104,6 +106,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             func all(_ v: NSView) -> [NSTextField] { (v as? NSTextField).map { [$0] } ?? v.subviews.flatMap(all) }
             let cut = (window?.contentView.map(all) ?? []).filter { !$0.isEditable && $0.intrinsicContentSize.width > $0.frame.width + 1 }
             log("DEBUG textos cortados: \(cut.map(\.stringValue)) ancho \(window?.frame.width ?? 0)")
+        } else if command.hasPrefix("quiet:") {
+            addQuietApps([String(command.dropFirst(6))])
+        } else if command == "unquiet" {
+            quietApps = []
         } else if command == "minimize" {
             window?.miniaturize(nil)
         } else if command == "close" {
@@ -215,7 +221,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let every = number(Prefs.longBreakEvery, label: L("Una pausa larga cada"), scale: 1, range: 2...12, unit: { L("%lld pausas", $0) }, isInt: true)
         let length = number(Prefs.longBreakSeconds, label: L("Duración de la pausa larga"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })
         let everyRow = row(L("Una pausa larga cada"), every.view), lengthRow = row(L("Duración de la pausa larga"), length.view)
-        enable(every.controls + length.controls, rows: [everyRow, lengthRow], when: long)
+        let stays = toggle(Prefs.longBreakStays, label: L("Mantenerla hasta que vuelva"))
+        let staysRow = row(L("Mantenerla hasta que vuelva"), stays)
+        enable(every.controls + length.controls + [stays], rows: [everyRow, lengthRow, staysRow], when: long)
 
         return [
             section(L("Ritmo"), [
@@ -224,10 +232,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) }).view),
                 row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true).view),
             ]),
-            section(L("Pausa larga"), note: L("Para levantarte y moverte un poco."), [
+            section(L("Pausa larga"), note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
                 row(L("Hacer pausas largas"), long),
                 everyRow,
                 lengthRow,
+                staysRow,
             ]),
             section(L("Horario"), [
                 row(L("Solo dentro de un horario"), hours),
@@ -252,11 +261,127 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 option(L("Durante videos, juegos o presentaciones a pantalla completa"), Prefs.waitFullScreen),
                 option(L("Mientras escribo, hasta 1 minuto"), Prefs.waitTyping),
             ]),
+            quietAppsSection(),
             section(L("Inactividad"), note: L("Ver un video no cuenta como ausencia."), [
                 row(L("Reiniciar el contador si no uso el Mac"), idle),
                 idleRow,
             ]),
         ]
+    }
+
+    // MARK: - Apps en las que no interrumpir
+
+    /// Una fila por app elegida y, al final, el menú para agregar otra.
+    private func quietAppsSection() -> NSView {
+        let list = NSStackView()
+        list.orientation = .vertical
+        list.spacing = 0
+        let add = NSPopUpButton(frame: .zero, pullsDown: true)
+        add.setAccessibilityLabel(L("Agregar una app"))
+        add.menu?.delegate = self
+        quietAppsMenu = add.menu
+        fillQuietAppsMenu()
+
+        var shown: [String]?
+        refreshers.append { [weak self] in
+            guard let self, shown != self.quietApps else { return }
+            let isFirst = shown == nil
+            shown = self.quietApps
+            list.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            for id in self.quietApps {
+                let (r, line) = (self.quietAppRow(id), NSBox())
+                line.boxType = .separator
+                for v in [r, line] { list.addArrangedSubview(v) }
+                r.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+                line.widthAnchor.constraint(equalTo: list.widthAnchor, constant: -28).isActive = true
+            }
+            list.isHidden = self.quietApps.isEmpty
+            if !isFirst { self.fitToScreen() }
+        }
+        let card = CardView(), stack = NSStackView(views: [list, row(L("Agregar una app"), add)])
+        stack.orientation = .vertical
+        stack.spacing = 0
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+        ] + stack.arrangedSubviews.map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
+        return titled(L("Apps en las que no interrumpir"), card,
+                      note: L("La pausa espera mientras una de ellas es la app que estás usando. Sirve, por ejemplo, para clases en línea."))
+    }
+
+    private var quietApps: [String] {
+        get { d.stringArray(forKey: Prefs.quietApps) ?? [] }
+        set { d.set(newValue, forKey: Prefs.quietApps); refreshers.forEach { $0() } }
+    }
+
+    private static func appInfo(_ id: String) -> (name: String, icon: NSImage) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+            return (id, NSWorkspace.shared.icon(for: .applicationBundle)) // ya no está instalada
+        }
+        return (FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""),
+                NSWorkspace.shared.icon(forFile: url.path))
+    }
+
+    private func quietAppRow(_ id: String) -> NSView {
+        let app = Self.appInfo(id)
+        let remove = NSButton(image: NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: nil)!, target: nil, action: nil)
+        remove.isBordered = false
+        remove.contentTintColor = .secondaryLabelColor
+        remove.toolTip = L("Quitar %@", app.name)
+        remove.setAccessibilityLabel(L("Quitar %@", app.name))
+        remove.identifier = NSUserInterfaceItemIdentifier(id)
+        remove.target = self
+        remove.action = #selector(removeQuietApp(_:))
+        return row(app.name, remove, icon: app.icon)
+    }
+
+    @objc private func removeQuietApp(_ sender: NSButton) {
+        quietApps.removeAll { $0 == sender.identifier?.rawValue }
+    }
+
+    /// Las apps abiertas, que suelen ser las que se buscan, y «Otra app…» para elegir entre todas.
+    private func fillQuietAppsMenu() {
+        guard let menu = quietAppsMenu else { return }
+        menu.removeAllItems()
+        menu.addItem(withTitle: L("Elegir"), action: nil, keyEquivalent: "") // lo que muestra el botón
+        let chosen = quietApps + [Bundle.main.bundleIdentifier ?? ""]
+        let ids = Set(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleIdentifier))
+        let apps = ids.subtracting(chosen).map { ($0, Self.appInfo($0)) }
+            .sorted { $0.1.name.localizedStandardCompare($1.1.name) == .orderedAscending }
+        for (id, app) in apps {
+            let item = menu.addItem(withTitle: app.name, action: #selector(addQuietApp(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            item.image = app.icon
+            item.image?.size = NSSize(width: 16, height: 16)
+        }
+        if !apps.isEmpty { menu.addItem(.separator()) }
+        menu.addItem(withTitle: L("Otra app…"), action: #selector(chooseQuietApp), keyEquivalent: "").target = self
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { if menu === quietAppsMenu { fillQuietAppsMenu() } }
+
+    @objc private func addQuietApp(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { addQuietApps([id]) }
+    }
+
+    @objc private func chooseQuietApp() {
+        guard let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = L("Agregar")
+        panel.beginSheetModal(for: window) { [weak self] answer in
+            if answer == .OK { self?.addQuietApps(panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier }) }
+        }
+    }
+
+    private func addQuietApps(_ ids: [String]) {
+        let new = ids.filter { !quietApps.contains($0) && $0 != Bundle.main.bundleIdentifier }
+        if !new.isEmpty { quietApps += new }
     }
 
     /// Lo que es de la app y no de las pausas.
@@ -293,11 +418,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             self?.onTestBreak?()
         }
 
+        let vary = toggle(Prefs.varyText, label: L("Ir cambiando el texto"))
+        let title = textField(Prefs.breakTitle, label: L("Título")), message = textField(Prefs.breakMessage, label: L("Mensaje"))
+        let titleRow = row(L("Título"), title.view), messageRow = row(L("Mensaje"), message.view)
+        enable([title.control, message.control], rows: [titleRow, messageRow], when: vary, isOn: false)
+
         return [
             landscapeSection(),
-            section(L("Texto de la pausa"), [
-                row(L("Título"), textField(Prefs.breakTitle, label: L("Título"))),
-                row(L("Mensaje"), textField(Prefs.breakMessage, label: L("Mensaje"))),
+            section(L("Texto de la pausa"), note: L("Una idea distinta en cada pausa. Apágalo para escribir la tuya."), [
+                row(L("Ir cambiando el texto"), vary),
+                titleRow,
+                messageRow,
             ]),
             section(L("Sonido"), [
                 row(L("Sonar al empezar y al terminar"), sound),
@@ -360,18 +491,27 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return all
     }
 
-    private func row(_ title: String, _ control: NSView) -> NSView {
+    private func row(_ title: String, _ control: NSView, icon: NSImage? = nil) -> NSView {
         let r = RowView(toggle: control as? NSSwitch)
         let l = label(title)
         for v in [l, control] { v.translatesAutoresizingMaskIntoConstraints = false; r.addSubview(v) }
         NSLayoutConstraint.activate([
             r.heightAnchor.constraint(equalToConstant: 40),
-            l.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: 14),
+            l.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: icon == nil ? 14 : 42),
             l.centerYAnchor.constraint(equalTo: r.centerYAnchor),
             control.trailingAnchor.constraint(equalTo: r.trailingAnchor, constant: -14),
             control.centerYAnchor.constraint(equalTo: r.centerYAnchor),
             control.leadingAnchor.constraint(greaterThanOrEqualTo: l.trailingAnchor, constant: 12),
         ])
+        if let icon {
+            let image = NSImageView(image: icon)
+            image.translatesAutoresizingMaskIntoConstraints = false
+            r.addSubview(image)
+            NSLayoutConstraint.activate([
+                image.widthAnchor.constraint(equalToConstant: 20), image.heightAnchor.constraint(equalToConstant: 20),
+                image.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: 14), image.centerYAnchor.constraint(equalTo: r.centerYAnchor),
+            ])
+        }
         return r
     }
 
@@ -397,10 +537,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         refreshers.forEach { $0() }
     }
 
-    /// Activa los controles según el interruptor y atenúa sus filas enteras cuando está apagado.
-    private func enable(_ controls: [NSControl], rows: [NSView], when toggle: NSSwitch) {
+    /// Activa los controles según el interruptor y atenúa sus filas enteras cuando no corresponden.
+    private func enable(_ controls: [NSControl], rows: [NSView], when toggle: NSSwitch, isOn: Bool = true) {
         refreshers.append {
-            let on = toggle.state == .on
+            let on = (toggle.state == .on) == isOn
             controls.forEach { $0.isEnabled = on }
             rows.forEach { $0.alphaValue = on ? 1 : 0.45 }
         }
@@ -545,7 +685,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return seg
     }
 
-    private func textField(_ key: String, label name: String) -> NSView {
+    private func textField(_ key: String, label name: String) -> (view: NSView, control: NSControl) {
         let f = NSTextField(string: d.string(forKey: key) ?? "")
         f.isBordered = false
         f.drawsBackground = false
@@ -556,7 +696,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         f.widthAnchor.constraint(equalToConstant: 310).isActive = true
         f.delegate = self
         f.identifier = NSUserInterfaceItemIdentifier(key)
-        return FieldBox(f)
+        return (FieldBox(f), f)
     }
 
     func controlTextDidChange(_ obj: Notification) {

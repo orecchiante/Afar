@@ -23,7 +23,10 @@ passes fills the screen. On the coast, for example, the sun sets just as the bre
 - **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone or start
   right away from there.
 - **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
+  It also waits while you use the apps you choose, such as the one for your online classes.
 - **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
+  It can stay on screen until you are back.
+- **Doesn’t always say the same thing.** Each break brings a different idea: blink, relax your shoulders, breathe. Or write your own.
 - **Understands when you are away.** Stop using your Mac and the timer starts over. Watching a video does not count as being away.
 - **Respects your schedule.** Choose the days and hours when you want breaks.
 - **Adapts to you.** Four landscapes, which can follow the time of day, and five original sounds. Each landscape
@@ -54,7 +57,7 @@ Apple silicon.
 ## Privacy
 Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only
 asks macOS if the microphone or screen capture is on. To avoid interrupting you, it also asks whether an app fills
-the screen or keeps it on, and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
+the screen or keeps it on, which app you are using, if you chose any not to interrupt, and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
 
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a

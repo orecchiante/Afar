@@ -24,6 +24,7 @@ enum Helper {
     static let exitStartNow: Int32 = 11
     static let commandNotification = Notification.Name("io.github.orecchiante.afar.command")
     static let testBreakCommand = "testBreak"
+    static let waitingForReturnCommand = "waitingForReturn"
     static let showSettingsCommand = "showSettings"
     static let debugNotification = Notification.Name("io.github.orecchiante.afar.debug")
 
@@ -53,6 +54,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
     private var startedAt = Date()
     private var canPostpone = false
     private let isLong = Helper.value(after: Helper.longArg) == "1"
+    private lazy var staysOpen = isLong && Prefs.d.bool(forKey: Prefs.longBreakStays)
     private var length: TimeInterval { Prefs.breakSettings.length(isLong: isLong) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -64,12 +66,14 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         let settings = Prefs.breakSettings
         let d = Prefs.d
         windows.delegate = self
-        windows.show(BreakContent(title: isLong ? L("Levántate un momento") : d.string(forKey: Prefs.breakTitle) ?? "",
-                                  message: isLong ? L("Estira las piernas, toma agua y mira a lo lejos") : d.string(forKey: Prefs.breakMessage) ?? "",
+        let idea = Ideas.next(isLong: isLong)
+        windows.show(BreakContent(title: idea.title,
+                                  message: idea.message,
                                   palette: .current,
                                   postponeLabel: L("Posponer %@", describeDuration(settings.postponeSeconds)),
                                   canPostpone: canPostpone,
                                   canFinish: isLong && !canPostpone,
+                                  staysOpen: staysOpen,
                                   total: length),
                      remaining: remaining)
         sound = Sounds.play(.start)
@@ -93,10 +97,18 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
     private func tick() {
         let left = remaining
         windows.update(remaining: left)
-        if left <= 0 && !finishing {
+        guard left <= 0, !finishing else { return }
+        timer?.invalidate()
+        if staysOpen {
+            // El paisaje se queda hasta que se pulse «Volver». El proceso principal debe saberlo para no tomarla por pegada.
+            log("Pausa completada: espera el regreso")
+            DistributedNotificationCenter.default().postNotificationName(
+                Helper.commandNotification, object: Helper.waitingForReturnCommand, userInfo: nil, deliverImmediately: true)
+            sound?.stop()
+            sound = Sounds.play(.end)
+        } else {
             // Fin de la pausa: se cierra sola.
             finishing = true
-            timer?.invalidate()
             log("Pausa completada: se cierra sola")
             sound?.stop()
             sound = Sounds.play(.end)
@@ -124,6 +136,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
     /// Una pausa larga se puede terminar antes: cuenta como hecha.
     func breakWindowsDidFinishEarly() {
         guard isLong, !finishing else { return }
+        if remaining <= 0 { log("De vuelta de la pausa larga") }
         windows.close()
         exit(Helper.exitEnded)
     }

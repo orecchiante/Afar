@@ -144,11 +144,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Lo que puede tardar de más una pausa normal: abrirse, «¡Listo!», desvanecerse y el sonido final.
     private static let breakMargin: TimeInterval = 15
 
+    /// La pausa larga que ya terminó y sigue en pantalla a propósito, hasta que se pulse «Volver».
+    private var waitingForReturn: pid_t?
+
     /// Si la pausa se queda pegada, la cierra para que no siga tapando la pantalla.
     /// El plazo no corre mientras el Mac está en reposo.
     private func closeIfStuck(_ process: Process, after seconds: TimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            guard process.isRunning else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard process.isRunning, self?.waitingForReturn != process.processIdentifier else { return }
             log("La pausa no se cerró a tiempo: se cierra a la fuerza")
             kill(process.processIdentifier, SIGKILL) // un proceso pegado puede no atender un cierre normal
         }
@@ -156,6 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func breakHelperFinished(code: Int32) {
         breakProcess = nil
+        waitingForReturn = nil
         let settings = Prefs.breakSettings
         if code == Helper.exitPostponed, scheduler.postpone(now: Date(), settings: settings) {
             log("POSPUESTA \(Int(settings.postponeSeconds)) s (usadas: \(scheduler.postponesUsed)/\(settings.postponeLimit))")
@@ -287,6 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch Interruption.current {
             case .screenShared: text = L("En espera: pantalla compartida")
             case .fullScreen: text = L("En espera: pantalla completa")
+            case .quietApp(let name): text = L("En espera: estás usando %@", name)
             default: text = L("En espera: llamada en curso")
             }
         case .countingDown(let remaining): text = nextBreakText(remaining)
@@ -362,12 +367,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         warnProcess?.terminate()
     }
 
-    /// Órdenes que envía la ventana de ajustes (proceso aparte).
+    /// Órdenes que envían la ventana de ajustes y la pausa (procesos aparte).
     private func listenForCommands() {
         DistributedNotificationCenter.default().addObserver(
             forName: Helper.commandNotification, object: nil, queue: .main
         ) { [weak self] note in
-            if (note.object as? String) == Helper.testBreakCommand { self?.startBreakNow(isTest: true) }
+            switch note.object as? String {
+            case Helper.testBreakCommand: self?.startBreakNow(isTest: true)
+            case Helper.waitingForReturnCommand: self?.waitingForReturn = self?.breakProcess?.processIdentifier
+            default: break
+            }
         }
     }
 

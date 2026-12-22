@@ -11,6 +11,7 @@
 | `Sources/AfarCore/BreakScheduler.swift` | Cuándo toca pausa (sin interfaz, con pruebas) |
 | `Sources/Afar/AppDelegate.swift` | Proceso principal: icono de la barra y reloj |
 | `Sources/Afar/Interruption.swift` | Detecta llamadas, pantalla compartida, videos a pantalla completa y si se está escribiendo |
+| `Sources/Afar/Ideas.swift` | Los textos de la pausa y cuál toca |
 | `Sources/Afar/Warning.swift` | Aviso antes de la pausa |
 | `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
 | `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
@@ -57,4 +58,7 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - «A pantalla completa» solo cuenta si la app de delante es un juego o si algo impide que la pantalla se apague (como hacen
   los videos y las presentaciones). Así, quien trabaja a pantalla completa sigue teniendo pausas. Con una app que mantiene la
   pantalla encendida siempre, como Amphetamine, sí esperaría.
-- Una llamada se reconoce por el micrófono: si solo se escucha, Afar puede no notarla.
+- Una llamada se reconoce por el micrófono: si solo se escucha, Afar puede no notarla. Para eso están las «apps en las que no
+  interrumpir», que cuentan solo mientras son la app de delante: al pasar a otra, la pausa llega a los pocos segundos.
+- La pausa larga que espera el regreso avisa al proceso principal (`waitingForReturn`) al llegar a cero. Sin ese aviso, la
+  tomaría por una pausa pegada y la cerraría.

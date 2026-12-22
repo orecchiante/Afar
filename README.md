@@ -23,8 +23,10 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
 - **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponer
   o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
-  o estás escribiendo.
+  o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
+  Puede quedarse en pantalla hasta que vuelvas.
+- **No repite siempre lo mismo.** Cada pausa trae una idea distinta: parpadear, soltar los hombros, respirar. O escribe la tuya.
 - **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
 - **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. Cada paisaje
@@ -54,7 +56,8 @@ Afar queda en Aplicaciones y se abre sola: busca el faro en la barra de menús. 
 ## Privacidad
 Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo
 consulta a macOS si el micrófono o la captura están encendidos. Para no interrumpirte, también consulta si una app ocupa toda la
-pantalla o la mantiene encendida, y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
+pantalla o la mantiene encendida, qué app estás usando, si elegiste
+alguna en la que no interrumpir, y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
 
 ## Participar
 Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal

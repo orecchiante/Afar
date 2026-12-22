@@ -15,6 +15,8 @@ struct BreakContent {
     var canPostpone: Bool
     /// En una pausa larga que ya no se puede posponer, el botón la termina.
     var canFinish = false
+    /// Al llegar a cero se queda en pantalla, con el botón «Volver».
+    var staysOpen = false
     var total: TimeInterval
 }
 
@@ -70,8 +72,8 @@ final class BreakWindows {
 
             let v = BreakContentView(content, width: screen.frame.width, showsText: screen == main)
             w.onEscape = { [weak self] in self?.escapePressed() }
-            v.onPostpone = { [weak self] in
-                if content.canFinish { self?.delegate?.breakWindowsDidFinishEarly() } else { self?.delegate?.breakWindowsDidPostpone() }
+            v.onPostpone = { [weak self, weak v] in
+                if content.canFinish || v?.isWaitingForReturn == true { self?.delegate?.breakWindowsDidFinishEarly() } else { self?.delegate?.breakWindowsDidPostpone() }
             }
             v.update(remaining: remaining)
             w.contentView = v
@@ -154,12 +156,18 @@ private final class GhostButton: NSButton {
     init(title: String, scale: CGFloat) {
         self.scale = scale
         super.init(frame: .zero)
-        self.title = title
         isBordered = false
         wantsLayer = true
         layer?.cornerRadius = 20 * scale
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        show(title)
+        translatesAutoresizingMaskIntoConstraints = false
+        heightAnchor.constraint(equalToConstant: 40 * scale).isActive = true
+    }
+
+    func show(_ title: String) {
+        self.title = title
         let label = NSMutableAttributedString(string: title, attributes: [
             .foregroundColor: NSColor.white,
             .font: NSFont.systemFont(ofSize: 16 * scale, weight: .medium),
@@ -170,8 +178,7 @@ private final class GhostButton: NSButton {
         ]))
         attributedTitle = label
         setAccessibilityLabel(title)
-        translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 40 * scale).isActive = true
+        invalidateIntrinsicContentSize()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -194,7 +201,9 @@ final class BreakContentView: NSView {
     var onPostpone: (() -> Void)?
     let landscape: LandscapeView
     private let countdown = NSTextField(labelWithString: "")
-    private let postponeButton: NSButton
+    private let postponeButton: GhostButton
+    private let staysOpen: Bool
+    private(set) var isWaitingForReturn = false
     private let postponeCutoff: TimeInterval
     private var postponeAvailable = false
 
@@ -203,6 +212,7 @@ final class BreakContentView: NSView {
         let scale = max(1, min(1.6, width / 1800))
         // Al final ya no tiene sentido posponer. En pausas muy cortas el margen es menor.
         postponeCutoff = min(5, content.total * 0.25)
+        staysOpen = content.staysOpen
         landscape = LandscapeView(palette: content.palette)
         postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
         super.init(frame: .zero)
@@ -263,8 +273,12 @@ final class BreakContentView: NSView {
         countdown.setAccessibilityLabel(finished ? L("Pausa completada") : L("Quedan %@", L("%lld segundos", Int(remaining.rounded(.up)))))
         // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
         // en vez de ocultarse: así conserva su lugar y el texto no salta.
-        // No hay botón de saltar: la pausa se cierra sola al llegar a cero.
-        postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && remaining > postponeCutoff
+        // No hay botón de saltar: la pausa se cierra sola al llegar a cero, salvo la larga que espera el regreso.
+        if finished, staysOpen, !isWaitingForReturn {
+            isWaitingForReturn = true
+            postponeButton.show(L("Volver"))
+        }
+        postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && (remaining > postponeCutoff || isWaitingForReturn)
         guard postponeButton.isEnabled != postponeAvailable else { return }
         postponeButton.isEnabled = postponeAvailable
         postponeButton.alphaValue = postponeAvailable ? 1 : 0

@@ -2,6 +2,7 @@ import AppKit
 
 /// Solo para desarrollo: guarda la pantalla de pausa como imagen, sin mostrarla.
 /// Uso: Afar --snapshot <archivo.png> <paisaje> <progreso 0–1> [ancho alto] [--long 1]
+/// Con `--long 1` y progreso 1, la pausa larga que espera el regreso.
 /// Con `escenarios`, guarda los cuatro lugares juntos, sin texto.
 /// Con `icono` y un paisaje, guarda el icono de la app con esos colores.
 /// Con `sonido` y el nombre de uno del Mac, guarda cómo suena (y con `final`, al terminar) como WAV.
@@ -46,10 +47,12 @@ func renderSnapshot(_ args: [String]) {
     let size = args.count >= 5 ? NSSize(width: Double(args[3]) ?? 1512, height: Double(args[4]) ?? 982) : NSSize(width: 1512, height: 982)
     let palette = Palette.named(args[1])
     let isLong = Helper.value(after: Helper.longArg) == "1"
-    let view = BreakContentView(BreakContent(title: isLong ? L("Levántate un momento") : Prefs.d.string(forKey: Prefs.breakTitle) ?? "",
-                                             message: isLong ? L("Estira las piernas, toma agua y mira a lo lejos") : Prefs.d.string(forKey: Prefs.breakMessage) ?? "",
+    let idea: Ideas.Idea = isLong ? (L("Levántate un momento"), L("Estira las piernas, toma agua y mira a lo lejos"))
+        : (Prefs.d.string(forKey: Prefs.breakTitle) ?? "", Prefs.d.string(forKey: Prefs.breakMessage) ?? "")
+    let view = BreakContentView(BreakContent(title: idea.title,
+                                             message: idea.message,
                                              palette: palette, postponeLabel: L("Posponer %@", describeDuration(180)),
-                                             canPostpone: !isLong, canFinish: isLong, total: isLong ? 300 : 20), width: size.width)
+                                             canPostpone: !isLong, canFinish: isLong, staysOpen: isLong, total: isLong ? 300 : 20), width: size.width)
     view.frame.size = size
     view.update(remaining: (isLong ? 300 : 20) * (1 - progress))
     view.layoutSubtreeIfNeeded()

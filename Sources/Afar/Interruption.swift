@@ -2,10 +2,12 @@ import AppKit
 import CoreAudio
 
 /// Momentos en que una pausa molestaría: una llamada (micrófono en uso), la pantalla compartida o un video,
-/// un juego o una presentación a pantalla completa.
+/// un juego o una presentación a pantalla completa, o una app en la que se pidió no interrumpir.
 /// Solo se consulta si están encendidos; Afar no escucha ni mira nada, y no necesita permisos.
 enum Interruption {
     case call, screenShared, fullScreen
+    /// Con el nombre de la app.
+    case quietApp(String)
 
     static var current: Interruption? {
         let fake = Prefs.d.string(forKey: Prefs.debugBusy) // solo para pruebas
@@ -13,6 +15,8 @@ enum Interruption {
             if fake == "screen" || isScreenShared { return .screenShared }
             if fake == "call" || isMicrophoneInUse { return .call }
         }
+        if let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier,
+           Prefs.d.stringArray(forKey: Prefs.quietApps)?.contains(id) == true { return .quietApp(app.localizedName ?? id) }
         if Prefs.d.bool(forKey: Prefs.waitFullScreen), fake == "full" || isImmersed { return .fullScreen }
         return nil
     }
