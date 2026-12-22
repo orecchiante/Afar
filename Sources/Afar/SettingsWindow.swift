@@ -150,6 +150,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 hoursRow,
                 daysRow,
             ]),
+            section("Interrupciones", note: "Afar solo ve si el micrófono o la captura están encendidos. No escucha ni mira nada.", [
+                row("Avisar 10 segundos antes", toggle(Prefs.warnBefore, label: "Avisar 10 segundos antes")),
+                row("Esperar si hay una llamada o comparto pantalla", toggle(Prefs.waitWhileBusy, label: "Esperar si hay una llamada o comparto pantalla")),
+            ]),
             section("Inactividad", note: "Ver un video no cuenta como ausencia.", [
                 row("Reiniciar el contador si no uso el Mac", idle),
                 idleRow,

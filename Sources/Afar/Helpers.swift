@@ -7,6 +7,9 @@ enum Helper {
     static let settingsArg = "--settings"
     static let menuArg = "--menu"
     static let iconArg = "--icon"
+    static let warnArg = "--warn"
+    static let atArg = "--at"
+    static let canResetArg = "--can-reset"
     static let xArg = "--x"
     static let yArg = "--y"
     static let statusArg = "--status"
@@ -249,7 +252,7 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             pause.isEnabled = !onBreak
             menu.addItem(pause)
         }
-        menu.addItem(item("Reiniciar el contador", .reset, enabled: !onBreak))
+        menu.addItem(item("Reiniciar el contador", .reset, enabled: Helper.value(after: Helper.canResetArg) != "0"))
         menu.addItem(.separator())
         menu.addItem(item("Ajustes…", .settings))
         menu.addItem(.separator())

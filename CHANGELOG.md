@@ -2,6 +2,15 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.0 — 2026-12-21
+- La pausa espera si hay una llamada (micrófono en uso) o si se comparte, graba o duplica la pantalla.
+- Aviso pequeño 10 segundos antes de cada pausa; se puede apagar.
+- Las pausas detenidas se recuerdan aunque la app se reinicie.
+- El menú dice cuándo vuelven las pausas fuera de horario y desactiva «Reiniciar el contador» cuando no hace nada.
+- Los ajustes se abren la primera vez que se usa la app.
+- Con «Reducir movimiento» del Mac, el paisaje de la pausa se queda quieto.
+- Corregido: con las pausas detenidas, la app revisaba el reloj cinco veces por segundo.
+
 ## 2.7 — 2026-12-21
 - Todos los sonidos propios bajan al empezar la pausa y suben al terminar (Acorde, Madera y Brisa iban al revés).
 - Los sonidos propios suenan igual de fuerte entre sí y ya no se cortan de golpe.

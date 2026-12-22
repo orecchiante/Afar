@@ -20,9 +20,18 @@ enum Prefs {
     static let soundName = "soundName"
     static let landscape = "landscape"
     static let customColor = "customColor"
+    static let warnBefore = "warnBefore"
+    static let waitWhileBusy = "waitWhileBusy"
+    /// Hasta cuándo están detenidas las pausas (segundos desde 1970), para recordarlo si la app se reinicia.
+    static let pausedUntil = "pausedUntil"
+    static let hasLaunched = "hasLaunched"
     static let loginItemConfigured = "loginItemConfigured"
     /// Solo para pruebas: simula este tiempo de inactividad (segundos). 0 = desactivado.
     static let debugIdleSeconds = "debugIdleSeconds"
+    /// Solo para pruebas: «call» o «screen» simulan una llamada o la pantalla compartida.
+    static let debugBusy = "debugBusy"
+    /// Solo para pruebas: actúa como con «Reducir movimiento».
+    static let debugReduceMotion = "debugReduceMotion"
     /// Solo para pruebas: permite pulsar botones de la pausa desde fuera.
     static let debugHooks = "debugHooks"
 
@@ -39,6 +48,8 @@ enum Prefs {
             idleResetEnabled: true,
             idleResetSeconds: 600.0,
             soundEnabled: true,
+            warnBefore: true,
+            waitWhileBusy: true,
             soundVolume: 0.5,
             breakTitle: "Descansa los ojos",
             breakMessage: "Mira a más de 6 metros y parpadea varias veces",

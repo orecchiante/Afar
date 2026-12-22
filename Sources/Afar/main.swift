@@ -1,10 +1,11 @@
 import AppKit
 
-// Un mismo programa con cinco papeles:
+// Un mismo programa con seis papeles:
 //  - sin argumentos: icono de la barra + reloj (siempre encendido, muy ligero)
 //  - --break: ventana de pausa (se cierra al terminar la pausa)
 //  - --settings: ventana de ajustes (se cierra al cerrar la ventana)
 //  - --menu: menú del icono de la barra (se cierra al elegir una opción)
+//  - --warn: aviso pequeño unos segundos antes de la pausa
 //  - --icon: pone a la app el icono del paisaje elegido y termina
 let app = NSApplication.shared
 let args = CommandLine.arguments
@@ -22,6 +23,8 @@ if args.contains(Helper.breakArg) {
     delegate = BreakHelperDelegate()
 } else if args.contains(Helper.menuArg) {
     delegate = MenuHelperDelegate()
+} else if args.contains(Helper.warnArg) {
+    delegate = WarningHelperDelegate()
 } else if args.contains(Helper.settingsArg) {
     delegate = SettingsHelperDelegate()
 } else {

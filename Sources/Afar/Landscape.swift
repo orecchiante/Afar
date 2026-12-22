@@ -106,6 +106,10 @@ final class LandscapeView: NSView {
     func startSunset(remaining: TimeInterval, total: TimeInterval) {
         layoutSubtreeIfNeeded()
         let p = CGFloat(1 - max(0, min(1, remaining / max(1, total))))
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion) {
+            setProgress(0.45) // «Reducir movimiento»: escena quieta; el contador indica lo que falta
+            return
+        }
         setProgress(1)
         for l in [sun, sunGlow] as [CALayer] { animate(l, "position.y", [p, 1].map { sunCenter($0).y }, remaining) }
         for f in fills { animate(f.layer, "fillColor", [p, 1].map { dusk(f.color, $0) }, remaining, fps: 10) }

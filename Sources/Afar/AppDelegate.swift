@@ -12,11 +12,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var breakProcess: Process?
     private var settingsProcess: Process?
     private var menuProcess: Process?
+    private var warnProcess: Process?
+    private var warnedFor: Date?
+    private static let warnSeconds: TimeInterval = 10
     private var lastStatus = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.registerDefaults()
         scheduler = BreakScheduler(settings: Prefs.breakSettings)
+        let until = Date(timeIntervalSince1970: Prefs.d.double(forKey: Prefs.pausedUntil))
+        if until > Date() { scheduler.pause(until: until) } // seguían detenidas al cerrarse la app
+        // La primera vez se abren los ajustes, para que se sepa qué hace la app y dónde está.
+        let isNew = !Prefs.d.bool(forKey: Prefs.hasLaunched) && !Prefs.d.bool(forKey: Prefs.loginItemConfigured)
+        Prefs.d.set(true, forKey: Prefs.hasLaunched)
         setUpStatusItem()
         setUpLoginItemOnFirstRun()
 
@@ -26,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log("Afar iniciado. Ajustes: \(Prefs.breakSettings)")
         tick()
         if AppIcon.needsRestore { _ = launchHelper([Helper.iconArg]) { _ in } }
+        if isNew { openSettings() }
     }
 
     // MARK: - Reloj
@@ -40,13 +49,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Cada cuánto se revisa la hora, la inactividad y el horario.
     private static let checkInterval: TimeInterval = 30
 
-    /// Programa la próxima revisión: cada 30 s, o justo en el momento de la pausa si falta menos.
+    /// Programa la próxima revisión: cada 30 s, o justo en el momento del aviso o de la pausa si falta menos.
     private func scheduleNextTick() {
         timer?.invalidate()
         var delay = Self.checkInterval
-        if !scheduler.isOnBreak {
-            let untilBreak = scheduler.nextBreakAt.timeIntervalSinceNow
-            if untilBreak < delay { delay = max(0.2, untilBreak) }
+        if scheduler.isWaiting {
+            delay = 5
+        } else if !scheduler.isOnBreak {
+            var next = scheduler.nextBreakAt
+            if let until = scheduler.pausedUntil {
+                next = until
+            } else if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
+                next -= Self.warnSeconds
+            }
+            delay = min(delay, max(0.2, next.timeIntervalSinceNow))
         }
         let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.tick() }
         t.tolerance = delay < Self.checkInterval ? 0.1 : 1.5 // margen para que el Mac agrupe avisos
@@ -58,10 +74,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date()
         let settings = Prefs.breakSettings
         if scheduler.tick(now: now, idleSeconds: idleSeconds,
-                          isWatchingScreen: ScreenUse.isWatching, settings: settings) {
+                          isWatchingScreen: ScreenUse.isWatching,
+                          isBusy: Interruption.current != nil, settings: settings) {
             beginBreak()
         }
         updateMenu()
+    }
+
+    /// Muestra el aviso cuando faltan segundos para la pausa, y lo quita si ya no corresponde.
+    private func updateWarning(_ status: SchedulerStatus) {
+        guard case .countingDown(let left) = status, left <= Self.warnSeconds + 0.3 else {
+            warnProcess?.terminate()
+            return
+        }
+        guard Prefs.d.bool(forKey: Prefs.warnBefore), left > 2, warnProcess == nil,
+              warnedFor != scheduler.nextBreakAt, Interruption.current == nil else { return }
+        warnedFor = scheduler.nextBreakAt
+        log("Aviso previo")
+        warnProcess = launchHelper([Helper.warnArg, Helper.atArg, String(scheduler.nextBreakAt.timeIntervalSince1970)]) { [weak self] _ in
+            self?.warnProcess = nil
+        }
     }
 
     private func beginBreak() {
@@ -155,8 +187,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard menuProcess == nil, let button = statusItem.button, let window = button.window else { return }
         updateMenu()
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
-        let paused: Bool
-        if case .paused = scheduler.status(now: Date(), settings: Prefs.breakSettings) { paused = true } else { paused = false }
+        var paused = false, canReset = true
+        switch scheduler.status(now: Date(), settings: Prefs.breakSettings) {
+        case .paused: paused = true; canReset = false
+        case .outsideWorkingHours, .onBreak: canReset = false
+        default: break
+        }
         button.highlight(true)
         log("Clic en el icono")
         menuProcess = launchHelper([Helper.menuArg,
@@ -164,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                     Helper.yArg, String(Double(frame.minY - 4)),
                                     Helper.statusArg, statusText,
                                     Helper.pausedArg, paused ? "1" : "0",
+                                    Helper.canResetArg, canReset ? "1" : "0",
                                     Helper.onBreakArg, scheduler.isOnBreak ? "1" : "0"]) { [weak self] code in
             self?.menuProcess = nil
             self?.statusItem.button?.highlight(false)
@@ -202,8 +239,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch status {
         case .onBreak: text = "En pausa ahora"
         case .paused(let until): text = "Pausas detenidas \(untilText(until))"
-        case .outsideWorkingHours: text = "Fuera del horario activo"
-        case .idle: text = "Inactivo: el contador se ha reiniciado"
+        case .outsideWorkingHours:
+            text = Prefs.breakSettings.nextWorkingStart(after: now).map { "Las pausas vuelven \(startText($0))" } ?? "Sin horario activo"
+        case .idle: text = "Próxima pausa en \(minutesText(Prefs.breakSettings.frequencySeconds))"
+        case .waiting: text = Interruption.current == .screenShared ? "En espera: pantalla compartida" : "En espera: llamada en curso"
         case .countingDown(let remaining): text = "Próxima pausa en \(minutesText(remaining))"
         }
         statusText = text
@@ -214,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.appearsDisabled = stopped
             button.setAccessibilityLabel(stopped ? "Afar, pausas detenidas" : "Afar")
         }
+        updateWarning(status)
         scheduleNextTick()
 
         // Registrar solo cambios de estado (no cada segundo).
@@ -236,12 +276,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let until = minutes.map { now.addingTimeInterval(TimeInterval($0 * 60)) }
             ?? Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
         scheduler.pause(until: until)
+        Prefs.d.set(until.timeIntervalSince1970, forKey: Prefs.pausedUntil)
         log("Pausas detenidas \(untilText(until))")
         updateMenu()
     }
 
     private func resumeBreaks() {
         scheduler.resume(now: Date(), settings: Prefs.breakSettings)
+        Prefs.d.removeObject(forKey: Prefs.pausedUntil)
         log("Pausas reanudadas")
         updateMenu()
     }
@@ -269,6 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         breakProcess?.terminate()
         settingsProcess?.terminate()
         menuProcess?.terminate()
+        warnProcess?.terminate()
     }
 
     /// Órdenes que envía la ventana de ajustes (proceso aparte).
@@ -342,6 +385,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Utilidades
+
+    /// «a las 10:00», «mañana a las 10:00» o «el lunes a las 10:00».
+    private func startText(_ date: Date) -> String {
+        let cal = Calendar.current
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_ES")
+        f.dateFormat = "HH:mm"
+        let hour = "a las \(f.string(from: date))"
+        if cal.isDateInToday(date) { return hour }
+        if cal.isDateInTomorrow(date) { return "mañana \(hour)" }
+        f.dateFormat = "EEEE"
+        return "el \(f.string(from: date)) \(hour)"
+    }
 
     /// «hasta las 14:30», «hasta mañana» o «hasta el lunes a las 09:00».
     private func untilText(_ date: Date) -> String {

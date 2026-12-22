@@ -56,6 +56,18 @@ public struct BreakSettings: Equatable {
         }
         return false
     }
+
+    /// Cuándo empieza el próximo horario activo, si hay alguno en la semana.
+    public func nextWorkingStart(after date: Date, calendar: Calendar = .current) -> Date? {
+        let today = calendar.startOfDay(for: date)
+        for offset in 0...7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let start = calendar.date(bySettingHour: workFromMinutes / 60 % 24, minute: workFromMinutes % 60, second: 0, of: day),
+                  start > date, isWithinWorkingHours(start, calendar: calendar) else { continue }
+            return start
+        }
+        return nil
+    }
 }
 
 public enum SchedulerStatus: Equatable {
@@ -63,6 +75,7 @@ public enum SchedulerStatus: Equatable {
     case paused(until: Date)
     case outsideWorkingHours
     case idle
+    case waiting
     case countingDown(remaining: TimeInterval)
 }
 
@@ -75,6 +88,10 @@ public final class BreakScheduler {
     public private(set) var pausedUntil: Date?
     private var lastFrequency: TimeInterval
     private var lastIdleWasReset = false
+    /// Tocaba pausa, pero se espera a que termine una llamada o deje de compartirse la pantalla.
+    public private(set) var isWaiting = false
+    /// Margen que se da al terminar la espera, para no saltar de golpe.
+    public static let graceSeconds: TimeInterval = 10
 
     public init(settings: BreakSettings, now: Date = Date()) {
         nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
@@ -83,10 +100,12 @@ public final class BreakScheduler {
 
     /// Se llama cada pocos segundos. Devuelve `true` cuando hay que empezar una pausa.
     /// `isWatchingScreen` (p. ej. un video) evita tomar la falta de teclado y ratón por descanso;
-    /// solo se consulta si ya se alcanzó el tiempo de inactividad.
+    /// solo se consulta si ya se alcanzó el tiempo de inactividad. `isBusy` (una llamada, la pantalla
+    /// compartida) retrasa la pausa; solo se consulta cuando ya toca.
     @discardableResult
     public func tick(now: Date, idleSeconds: TimeInterval,
-                     isWatchingScreen: @autoclosure () -> Bool = false, settings: BreakSettings,
+                     isWatchingScreen: @autoclosure () -> Bool = false,
+                     isBusy: @autoclosure () -> Bool = false, settings: BreakSettings,
                      calendar: Calendar = .current) -> Bool {
         if isOnBreak { return false }
 
@@ -115,7 +134,17 @@ public final class BreakScheduler {
         }
         lastIdleWasReset = false
 
-        return now >= nextBreakAt
+        guard now >= nextBreakAt else { return false }
+        if isBusy() {
+            isWaiting = true
+            return false
+        }
+        if isWaiting {
+            isWaiting = false
+            nextBreakAt = now.addingTimeInterval(Self.graceSeconds)
+            return false
+        }
+        return true
     }
 
     public func status(now: Date, settings: BreakSettings, calendar: Calendar = .current) -> SchedulerStatus {
@@ -123,6 +152,7 @@ public final class BreakScheduler {
         if let until = pausedUntil, now < until { return .paused(until: until) }
         if !settings.isWithinWorkingHours(now, calendar: calendar) { return .outsideWorkingHours }
         if lastIdleWasReset { return .idle }
+        if isWaiting { return .waiting }
         return .countingDown(remaining: max(0, nextBreakAt.timeIntervalSince(now)))
     }
 
@@ -130,6 +160,7 @@ public final class BreakScheduler {
         guard !isOnBreak else { return }
         // Una pausa a mano no reactiva las pausas detenidas («Detener las pausas» sigue en pie).
         isOnBreak = true
+        isWaiting = false
         breakStartedAt = now
     }
 
@@ -164,6 +195,7 @@ public final class BreakScheduler {
     public func reset(now: Date, settings: BreakSettings) {
         nextBreakAt = now.addingTimeInterval(settings.frequencySeconds)
         postponesUsed = 0
+        isWaiting = false
     }
 
     /// El Mac despertó. Si el reposo duró al menos el tiempo de inactividad elegido, cuenta como

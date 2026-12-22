@@ -5,6 +5,8 @@ entre las 10:00 y las 23:00.
 
 Suena al empezar y al terminar; si se pospone (botón o Esc), no suena el final.
 
+Avisa 10 s antes. Si hay una llamada o se comparte la pantalla, la pausa espera a que termine.
+
 Si no se usa el Mac durante 10 min, el contador empieza de cero. Con un video en marcha sigue contando, salvo
 que la pantalla esté apagada o bloqueada.
 
@@ -21,6 +23,8 @@ terminar, y el faro se enciende.
 | --- | --- |
 | `Sources/AfarCore/BreakScheduler.swift` | Cuándo toca pausa (sin interfaz, con pruebas) |
 | `Sources/Afar/AppDelegate.swift` | Proceso principal: icono de la barra y reloj |
+| `Sources/Afar/Interruption.swift` | Detecta llamadas y pantalla compartida |
+| `Sources/Afar/Warning.swift` | Aviso antes de la pausa |
 | `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
 | `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
 | `Sources/Afar/Landscape.swift` | El paisaje y sus colores |

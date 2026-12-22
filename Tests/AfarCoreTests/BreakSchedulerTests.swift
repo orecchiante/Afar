@@ -115,6 +115,48 @@ final class BreakSchedulerTests: XCTestCase {
         XCTAssertEqual(sch.status(now: t0 + 930, settings: s, calendar: cal), .idle)
     }
 
+    func testWaitsWhileBusy() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(sch.tick(now: t0 + 1200, idleSeconds: 0, isBusy: true, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 1200, settings: s, calendar: cal), .waiting)
+        XCTAssertFalse(sch.tick(now: t0 + 3000, idleSeconds: 0, isBusy: true, settings: s, calendar: cal))
+        // Termina la llamada: unos segundos de margen y pausa.
+        XCTAssertFalse(sch.tick(now: t0 + 3005, idleSeconds: 0, isBusy: false, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 3005, settings: s, calendar: cal), .countingDown(remaining: 10))
+        XCTAssertTrue(sch.tick(now: t0 + 3015, idleSeconds: 0, isBusy: false, settings: s, calendar: cal))
+    }
+
+    func testBusyBeforeTimeDoesNotMatter() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(sch.tick(now: t0 + 600, idleSeconds: 0, isBusy: true, settings: s, calendar: cal))
+        XCTAssertFalse(sch.isWaiting)
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 0, isBusy: false, settings: s, calendar: cal))
+    }
+
+    func testResetAndManualBreakEndWaiting() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 1200, idleSeconds: 0, isBusy: true, settings: s, calendar: cal)
+        sch.reset(now: t0 + 1201, settings: s)
+        XCTAssertFalse(sch.isWaiting)
+        sch.tick(now: t0 + 2401, idleSeconds: 0, isBusy: true, settings: s, calendar: cal)
+        XCTAssertTrue(sch.isWaiting)
+        sch.startBreak(now: t0 + 2402)
+        XCTAssertFalse(sch.isWaiting)
+    }
+
+    func testNextWorkingStart() {
+        XCTAssertEqual(s.nextWorkingStart(after: at(8), calendar: cal), at(10))
+        XCTAssertEqual(s.nextWorkingStart(after: at(23, 30), calendar: cal), at(10, 0, day: 18))
+        var monday = s
+        monday.workDays = [2]
+        XCTAssertEqual(monday.nextWorkingStart(after: at(12), calendar: cal), at(10, 0, day: 21))
+        monday.workDays = []
+        XCTAssertNil(monday.nextWorkingStart(after: at(12), calendar: cal))
+    }
+
     func testPauseAndResume() {
         let t0 = at(12)
         let sch = BreakScheduler(settings: s, now: t0)
