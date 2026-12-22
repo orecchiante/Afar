@@ -72,17 +72,6 @@ enum AppIcon {
         return path
     }
 
-    /// Luminosidad percibida (0 = negro, 1 = blanco) y contraste entre dos colores, como en las guías de accesibilidad.
-    private static func luminance(_ c: NSColor) -> CGFloat {
-        let c = c.usingColorSpace(.sRGB) ?? c
-        func f(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
-    }
-    private static func contrast(_ a: NSColor, _ b: NSColor) -> CGFloat {
-        let l = [luminance(a), luminance(b)].sorted()
-        return (l[1] + 0.05) / (l[0] + 0.05)
-    }
-
     /// Colores del icono a partir del paisaje, ajustados para que el faro siempre se distinga.
     private static func colors(_ p: Palette) -> (top: NSColor, bottom: NSColor, bands: NSColor, sea: NSColor) {
         /// En pequeño los colores del paisaje se ven apagados: aquí van más vivos, sin pasar de cierta luz ni quedar negros.
@@ -90,18 +79,18 @@ enum AppIcon {
             let c = c.usingColorSpace(.sRGB) ?? c
             var v = NSColor(hue: c.hueComponent, saturation: min(1, c.saturationComponent * 1.25),
                             brightness: min(1, c.brightnessComponent * light), alpha: 1)
-            for _ in 0..<60 where luminance(v) > range.upperBound { v = v.mixed(with: .black, 0.03) }
-            for _ in 0..<60 where luminance(v) < range.lowerBound { v = v.mixed(with: p.low, 0.03) }
+            for _ in 0..<60 where v.luminance > range.upperBound { v = v.mixed(with: .black, 0.03) }
+            for _ in 0..<60 where v.luminance < range.lowerBound { v = v.mixed(with: p.low, 0.03) }
             return v
         }
         let top = vivid(p.sky.mixed(with: p.low, 0.35), 1.18, 0.045...0.56)
         let bottom = vivid(p.zenith.mixed(with: p.sky, 0.25), 1.15, 0.018...0.33)
         let sky = top.mixed(with: bottom, 0.5)
         var bands = p.zenith.mixed(with: p.sky, 0.2)
-        if luminance(sky) < 0.08 { // de noche, franjas más claras que el cielo
-            for _ in 0..<40 where contrast(bands, sky) < 2.4 || luminance(bands) < luminance(sky) { bands = bands.mixed(with: p.glow, 0.05) }
+        if sky.luminance < 0.08 { // de noche, franjas más claras que el cielo
+            for _ in 0..<40 where bands.contrast(with: sky) < 2.4 || bands.luminance < sky.luminance { bands = bands.mixed(with: p.glow, 0.05) }
         } else {
-            for _ in 0..<40 where contrast(bands, sky) < 2 { bands = bands.mixed(with: p.nearRidge, 0.08) }
+            for _ in 0..<40 where bands.contrast(with: sky) < 2 { bands = bands.mixed(with: p.nearRidge, 0.08) }
         }
         return (top, bottom, bands, p.nearRidge.mixed(with: p.zenith, 0.6))
     }

@@ -45,6 +45,18 @@ struct Palette {
 
 extension NSColor {
     func mixed(with other: NSColor, _ amount: CGFloat) -> NSColor { blended(withFraction: amount, of: other) ?? self }
+
+    /// Luminosidad percibida (0 = negro, 1 = blanco), como en las guías de accesibilidad.
+    var luminance: CGFloat {
+        let c = usingColorSpace(.sRGB) ?? self
+        func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
+    }
+
+    func contrast(with other: NSColor) -> CGFloat {
+        let l = [luminance, other.luminance].sorted()
+        return (l[1] + 0.05) / (l[0] + 0.05)
+    }
 }
 
 /// Mar abierto con un faro. El sol baja y se esconde justo cuando termina la pausa; al oscurecer, el faro se enciende.

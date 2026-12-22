@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.3 — 2026-12-21
+- Si una pausa se queda pegada, Afar la cierra sola para que no siga tapando la pantalla.
+- Fuera de horario y con las pausas detenidas, la app revisa el reloj cada 10 minutos en vez de cada 30 segundos.
+- Código repetido unificado.
+
 ## 3.2 — 2026-12-21
 - El aviso previo se va llenando con el color del paisaje hasta que empieza la pausa.
 - Márgenes del aviso corregidos: mismos espacios a ambos lados y botón mejor encajado.

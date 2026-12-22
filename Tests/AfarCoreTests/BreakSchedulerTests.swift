@@ -76,8 +76,9 @@ final class BreakSchedulerTests: XCTestCase {
         for i in stride(from: 0, through: 1799, by: 1) {
             XCTAssertFalse(sch.tick(now: t0 + Double(i), idleSeconds: 0, settings: s, calendar: cal))
         }
-        // 10:00 en punto: empieza a contar desde cero.
-        XCTAssertEqual(sch.status(now: at(10), settings: s, calendar: cal), .countingDown(remaining: 1200 - 1))
+        // 10:00 en punto (la app programa ahí una revisión): empieza a contar desde cero.
+        XCTAssertFalse(sch.tick(now: at(10), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: at(10), settings: s, calendar: cal), .countingDown(remaining: 1200))
         XCTAssertFalse(sch.tick(now: at(10, 19), idleSeconds: 0, settings: s, calendar: cal))
         XCTAssertTrue(sch.tick(now: at(10, 20), idleSeconds: 0, settings: s, calendar: cal))
         // 23:00 en adelante: nada.
@@ -172,6 +173,16 @@ final class BreakSchedulerTests: XCTestCase {
         XCTAssertTrue(sch.isWaiting)
         sch.startBreak(now: t0 + 2402)
         XCTAssertFalse(sch.isWaiting)
+    }
+
+    func testCounterStartsFullWhenHoursBegin() {
+        // Fuera de horario se revisa pocas veces: la última pudo ser 8 minutos antes de las 10:00.
+        let sch = BreakScheduler(settings: s, now: at(9))
+        XCTAssertFalse(sch.tick(now: at(9, 52), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertFalse(sch.tick(now: at(10), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: at(10), settings: s, calendar: cal), .countingDown(remaining: 1200))
+        XCTAssertFalse(sch.tick(now: at(10, 19), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: at(10, 20), idleSeconds: 0, settings: s, calendar: cal))
     }
 
     func testNextWorkingStart() {

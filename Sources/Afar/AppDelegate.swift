@@ -48,18 +48,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Cada cuánto se revisa la hora, la inactividad y el horario.
     private static let checkInterval: TimeInterval = 30
+    /// Fuera de horario o con las pausas detenidas no hay nada que vigilar. No se espera más que esto
+    /// por si cambia la hora del Mac.
+    private static let restInterval: TimeInterval = 600
 
     /// Programa la próxima revisión: cada 30 s, o justo en el momento del aviso o de la pausa si falta menos.
-    private func scheduleNextTick() {
+    private func scheduleNextTick(_ status: SchedulerStatus) {
         timer?.invalidate()
+        timer = nil
+        // Con los ajustes abiertos el horario puede cambiar en cualquier momento.
+        let rest = settingsProcess == nil ? Self.restInterval : Self.checkInterval
         var delay = Self.checkInterval
-        if scheduler.isWaiting {
-            delay = 5
-        } else if !scheduler.isOnBreak {
+        switch status {
+        case .onBreak: return // al terminar la pausa se vuelve a programar
+        case .waiting: delay = 5
+        case .paused(let until): delay = min(rest, max(0.2, until.timeIntervalSinceNow))
+        case .outsideWorkingHours:
+            let start = Prefs.breakSettings.nextWorkingStart(after: Date())
+            delay = min(rest, max(0.2, start?.timeIntervalSinceNow ?? rest))
+        case .idle, .countingDown:
             var next = scheduler.nextBreakAt
-            if let until = scheduler.pausedUntil {
-                next = until
-            } else if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
+            if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
                 next -= Self.warnSeconds
             }
             delay = min(delay, max(0.2, next.timeIntervalSinceNow))
@@ -115,9 +124,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      Helper.canPostponeArg, canPostpone ? "1" : "0"]) { [weak self] code in
             self?.breakHelperFinished(code: code)
         }
-        if breakProcess == nil {
+        if let breakProcess {
+            closeIfStuck(breakProcess, after: settings.breakLengthSeconds + Self.breakMargin)
+        } else {
             // Si la ayudante no arranca, no dejar la app atascada «en pausa».
             scheduler.endBreak(now: Date(), settings: settings)
+        }
+    }
+
+    /// Lo que puede tardar de más una pausa normal: abrirse, «¡Listo!», desvanecerse y el sonido final.
+    private static let breakMargin: TimeInterval = 15
+
+    /// Si la pausa se queda pegada, la cierra para que no siga tapando la pantalla.
+    /// El plazo no corre mientras el Mac está en reposo.
+    private func closeIfStuck(_ process: Process, after seconds: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            guard process.isRunning else { return }
+            log("La pausa no se cerró a tiempo: se cierra a la fuerza")
+            kill(process.processIdentifier, SIGKILL) // un proceso pegado puede no atender un cierre normal
         }
     }
 
@@ -262,7 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.setAccessibilityLabel(stopped ? "Afar, pausas detenidas" : "Afar")
         }
         updateWarning(status)
-        scheduleNextTick()
+        scheduleNextTick(status)
 
         // Registrar solo cambios de estado (no cada segundo).
         let kind = String(describing: status).components(separatedBy: "(").first ?? ""
@@ -310,7 +334,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settingsProcess = launchHelper([Helper.settingsArg]) { [weak self] _ in
             self?.settingsProcess = nil
+            self?.tick() // aplica ya lo que se haya cambiado
         }
+        updateMenu()
     }
 
     @objc private func quit() { NSApp.terminate(nil) }

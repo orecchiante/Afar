@@ -13,7 +13,6 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     static let duration: TimeInterval = 10
     private static let height: CGFloat = 44, side: CGFloat = 18, buttonInset: CGFloat = 8
     private var timer: Timer?
-    private var parentWatcher: DispatchSourceProcess?
     private let date = Date(timeIntervalSince1970: TimeInterval(Helper.value(after: Helper.atArg) ?? "") ?? 0)
     private let canPostpone = Helper.value(after: Helper.canPostponeArg) == "1"
     /// La pausa estaba esperando a que terminara una llamada o la pantalla compartida.
@@ -38,11 +37,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         RunLoop.main.add(t, forMode: .common)
         timer = t
         if Prefs.d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
-        // Si la app principal se cierra, el aviso también.
-        let src = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
-        src.setEventHandler { exit(0) }
-        src.resume()
-        parentWatcher = src
+        Helper.whenParentExits { exit(Helper.exitEnded) }
     }
 
     private func makePanel(on screen: NSScreen) -> NSPanel {
@@ -209,15 +204,11 @@ private final class WarningBackground: NSView {
     /// El tono del paisaje elegido, ajustado para que el texto se lea siempre encima.
     private static func tint(dark: Bool) -> NSColor {
         let c = Palette.current.sky.usingColorSpace(.sRGB)!
-        func luminance(_ c: NSColor) -> CGFloat {
-            func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-            return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
-        }
         var level: CGFloat = 1
         while level > 0.05 {
             let color = NSColor(colorSpace: .sRGB, hue: c.hueComponent, saturation: min(c.saturationComponent, 0.75) * (dark ? 1 : level * 0.6),
                                 brightness: dark ? level : 0.96, alpha: 1)
-            if dark ? luminance(color) <= 0.1 : luminance(color) >= 0.58 { return color }
+            if dark ? color.luminance <= 0.1 : color.luminance >= 0.58 { return color }
             level -= 0.02
         }
         return NSColor(white: dark ? 0.35 : 0.85, alpha: 1)

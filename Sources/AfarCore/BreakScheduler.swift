@@ -88,6 +88,7 @@ public final class BreakScheduler {
     public private(set) var pausedUntil: Date?
     private var lastFrequency: TimeInterval
     private var lastIdleWasReset = false
+    private var wasOutsideHours = false
     /// Tocaba pausa, pero se espera a que termine una llamada o deje de compartirse la pantalla.
     public private(set) var isWaiting = false
     /// La próxima pausa es la que quedó pendiente de esa espera.
@@ -123,9 +124,14 @@ public final class BreakScheduler {
         }
 
         if !settings.isWithinWorkingHours(now, calendar: calendar) {
-            // Fuera de horario el contador se queda «lleno»: al entrar en horario empieza de cero.
+            wasOutsideHours = true
             reset(now: now, settings: settings)
             return false
+        }
+        if wasOutsideHours {
+            // Al entrar en horario el contador empieza de cero, aunque la última revisión fuera hace rato.
+            wasOutsideHours = false
+            reset(now: now, settings: settings)
         }
 
         if settings.idleResetEnabled && idleSeconds >= settings.idleResetSeconds && !isWatchingScreen() {

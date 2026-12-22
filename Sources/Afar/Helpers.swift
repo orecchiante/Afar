@@ -30,6 +30,15 @@ enum Helper {
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
+
+    /// Si la app principal se cierra, la ayudante no debe quedarse huérfana.
+    static func whenParentExits(_ action: @escaping () -> Void) {
+        let source = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
+        source.setEventHandler(handler: action)
+        source.resume()
+        parentWatcher = source
+    }
+    private static var parentWatcher: DispatchSourceProcess?
 }
 
 // MARK: - Ayudante de pausa
@@ -67,14 +76,8 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         timer = t
         if d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
 
-        // Si la app principal se cierra, esta ayudante no debe quedarse huérfana.
-        let parent = getppid()
-        let src = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: .main)
-        src.setEventHandler { exit(Helper.exitEnded) }
-        src.resume()
-        parentWatcher = src
+        Helper.whenParentExits { exit(Helper.exitEnded) }
     }
-    private var parentWatcher: DispatchSourceProcess?
 
     private var remaining: TimeInterval {
         max(0, Prefs.breakSettings.breakLengthSeconds - Date().timeIntervalSince(startedAt))
@@ -162,12 +165,8 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        let src = DispatchSource.makeProcessSource(identifier: getppid(), eventMask: .exit, queue: .main)
-        src.setEventHandler { NSApp.terminate(nil) }
-        src.resume()
-        parentWatcher = src
+        Helper.whenParentExits { NSApp.terminate(nil) }
     }
-    private var parentWatcher: DispatchSourceProcess?
 
     /// Muestra: el sonido del inicio y, enseguida, el del final.
     private func testSound() {
