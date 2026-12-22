@@ -348,10 +348,17 @@ final class LandscapeView: NSView {
 
     private func buildCoast() {
         let p = palette, w = bounds.width, h = bounds.height, r = h * 0.05
-        paint(sky, [p.zenith, p.sky, p.low, p.glow])
+        // Al ponerse el sol, lo alto del cielo oscurece y el horizonte se enciende.
+        paint(sky, [p.zenith, p.sky, p.low, p.glow], end: duskSky)
+        // Con luna (el horizonte es frío) hay estrellas desde el principio; con sol, salen cuando oscurece.
+        stars(density: 0.7, floor: 0.6, from: hasMoon ? -0.2 : 0.42, to: hasMoon ? 0.7 : 0.98)
         placeSun(radius: r, glow: h * 0.9) {
             let top = h * (Self.horizon + 0.27), bottom = h * Self.horizon - r * 1.1
             return CGPoint(x: w * Self.sunX, y: top + (bottom - top) * $0)
+        }
+        if !hasMoon {
+            move(sun, "backgroundColor", fps: 10) { p.sun.mixed(with: NSColor(hex: "#ffd9a0"), $0 * 0.6).cgColor }
+            move(sunGlow, "colors", fps: 10) { t in [0.6, 0.2, 0.05, 0].map { p.glow.mixed(with: self.ember, t * 0.6).withAlphaComponent($0).cgColor } }
         }
         buildGround()
         glints.frame = CGRect(x: w * Self.sunX - h * 0.11, y: h * (Self.horizon - 0.115), width: h * 0.22, height: h * 0.115)
@@ -362,6 +369,15 @@ final class LandscapeView: NSView {
         lamp.position = lampCenter
         buildLamp()
         move(lamp, "opacity", knots: [Self.lampStart]) { max(0, ($0 - Self.lampStart) / (1 - Self.lampStart)) } // espera a que oscurezca
+    }
+
+    private var hasMoon: Bool { palette.glow.oklab.b < 0 }
+    /// Color del horizonte cuando el sol se esconde.
+    private var ember: NSColor { hasMoon ? palette.glow : palette.glow.mixed(with: NSColor(hex: "#f58a5b"), 0.62) }
+    private var duskSky: [NSColor] {
+        let p = palette
+        return [p.zenith.mixed(with: p.nearRidge, 0.75), p.sky.mixed(with: p.zenith, 0.72),
+                p.low.mixed(with: p.sky, 0.5).mixed(with: ember, hasMoon ? 0 : 0.3), ember.mixed(with: p.nearRidge, hasMoon ? 0.42 : 0.06)]
     }
 
     /// Forma de un solo color, que al terminar la pausa llega a `end`.
@@ -426,7 +442,8 @@ final class LandscapeView: NSView {
         // Mar: claro en el horizonte y profundo cerca.
         addGradient(CGRect(x: 0, y: h * 0.06, width: w, height: h * (Self.horizon - 0.06)),
                     [p.low.mixed(with: p.sky, 0.45), p.sky.mixed(with: p.zenith, 0.45),
-                     p.zenith.mixed(with: p.nearRidge, 0.5), p.nearRidge], to: ground)
+                     p.zenith.mixed(with: p.nearRidge, 0.5), p.nearRidge], to: ground,
+                    end: [duskSky[2].mixed(with: p.sky, 0.35), p.sky.mixed(with: p.zenith, 0.75), p.zenith.mixed(with: p.nearRidge, 0.7), p.nearRidge])
 
         // Islas lejanas, casi del color del aire, y la bruma que se junta en su base.
         func island(_ x0: CGFloat, _ x1: CGFloat, _ top: CGFloat, _ seed: CGFloat, _ color: NSColor) {
@@ -438,12 +455,39 @@ final class LandscapeView: NSView {
         island(-0.12, 0.33, 0.085, 0.4, p.farRidge.mixed(with: p.low, 0.35))
         island(0.16, 0.45, 0.038, 2.6, p.farRidge.mixed(with: p.sky, 0.25))
         addGradient(CGRect(x: 0, y: h * Self.horizon, width: w, height: h * 0.075),
-                    [p.glow.withAlphaComponent(0), p.glow.withAlphaComponent(0.35)], to: ground)
+                    [p.glow.withAlphaComponent(0), p.glow.withAlphaComponent(0.35)], to: ground,
+                    end: [ember.withAlphaComponent(0), ember.withAlphaComponent(0.4)])
 
-        // Cabo con el faro.
+        // Cabo con el faro: pasto arriba, roca abajo y espuma donde rompe el mar.
         buildTower()
-        addShape(land(size, from: 0.70, to: 1.01, base: Self.shore, height: Self.cape),
-                 p.farRidge.mixed(with: p.nearRidge, 0.74), to: ground)
+        buildKeeperHouse()
+        let grass = p.farRidge.mixed(with: p.nearRidge, 0.66), rock = p.farRidge.mixed(with: p.nearRidge, 0.82)
+        let base = Self.shore
+        addShape(land(size, from: 0.70, to: 1.01, base: base, height: Self.cape), grass, to: ground)
+        // Filo quebrado de la roca, por debajo del pasto.
+        let edges: [CGFloat] = [0.62, 0.45, 0.7, 0.55, 0.78, 0.5, 0.58, 0.4, 0.66, 0.52, 0.74, 0.6, 0.42, 0.57, 0.7, 0.48, 0.63, 0.54, 0.76, 0.6, 0.5]
+        let cliff = CGMutablePath()
+        cliff.move(to: CGPoint(x: 0.706 * w, y: base * h))
+        for (i, part) in edges.enumerated() {
+            let x = 0.722 + 0.0145 * CGFloat(i) + (i % 3 == 0 ? 0.004 : 0)
+            cliff.addLine(to: CGPoint(x: x * w, y: (base + (Self.cape(x) - base) * part) * h))
+        }
+        cliff.addLine(to: CGPoint(x: 1.02 * w, y: base * h))
+        cliff.closeSubpath()
+        addShape(cliff, rock, to: ground)
+        addGradient(CGRect(x: w * 0.725, y: h * (base - 0.04), width: w * 0.285, height: h * 0.04),
+                    [rock.withAlphaComponent(0.6), rock.withAlphaComponent(0)], to: ground)
+        let rocks = CGMutablePath(), foam = CGMutablePath()
+        for (x, half, top) in [(0.688, 0.0065, 0.009), (0.703, 0.011, 0.017), (0.669, 0.004, 0.005)] as [(CGFloat, CGFloat, CGFloat)] {
+            rocks.addLines(between: [CGPoint(x: (x - half) * w, y: base * h), CGPoint(x: (x - half * 0.45) * w, y: (base + top * 0.8) * h),
+                                     CGPoint(x: (x + half * 0.2) * w, y: (base + top) * h), CGPoint(x: (x + half) * w, y: base * h)])
+            rocks.closeSubpath()
+        }
+        for (x0, x1, y) in [(0.66, 0.68, 0), (0.678, 0.724, -0.0015), (0.735, 0.79, 0), (0.75, 0.772, -0.007), (0.81, 0.846, -0.001), (0.862, 0.93, 0), (0.885, 0.91, -0.008), (0.95, 1.01, -0.001)] as [(CGFloat, CGFloat, CGFloat)] {
+            foam.addRoundedRect(in: CGRect(x: x0 * w, y: (base + y - 0.0014) * h, width: (x1 - x0) * w, height: 0.0028 * h), cornerWidth: 0.0014 * h, cornerHeight: 0.0014 * h)
+        }
+        addShape(rocks, rock, to: ground)
+        addShape(foam, p.glow.withAlphaComponent(0.42), to: ground)
 
         // Primer plano: oscuro, debajo del texto.
         addShape(land(size, from: -0.01, to: 1.01, base: 0) { x in
@@ -495,6 +539,28 @@ final class LandscapeView: NSView {
         addShape(top, dark, to: tower)
         addShape(CGPath(rect: box(0.006, 0.95, 0.05), transform: nil), dark, to: tower)    // punta
         addShape(CGPath(rect: box(0.046, 0.802, 0.088), transform: nil), p.low, to: tower) // cristal
+    }
+
+    /// La casa del farero: su ventana se enciende junto con el faro.
+    private func buildKeeperHouse() {
+        let p = palette, x: CGFloat = 0.893, u = bounds.height * 0.026, house = CALayer()
+        house.position = CGPoint(x: bounds.width * x, y: bounds.height * (Self.cape(x) + 0.007))
+        ground.addSublayer(house)
+        func shape(_ points: [(CGFloat, CGFloat)]) -> CGPath {
+            let q = CGMutablePath()
+            q.addLines(between: points.map { CGPoint(x: $0.0 * u, y: $0.1 * u) })
+            q.closeSubpath()
+            return q
+        }
+        let roof = p.sky.mixed(with: p.zenith, 0.55)
+        addShape(shape([(0.45, 0.8), (0.68, 0.8), (0.68, 1.62), (0.45, 1.62)]), p.zenith, to: house)
+        addShape(shape([(-1.05, -0.4), (1.1, -0.4), (1.1, 0.72), (-1.05, 0.72)]), p.glow.mixed(with: p.farRidge, 0.35), to: house)
+        addShape(shape([(-1.25, 0.66), (1.3, 0.66), (0.98, 1.34), (-0.93, 1.34)]), roof, to: house)
+        addShape(shape([(0.42, -0.4), (0.76, -0.4), (0.76, 0.42), (0.42, 0.42)]), p.zenith, to: house)
+        let panes = shape([(-0.62, 0.06), (-0.12, 0.06), (-0.12, 0.44), (-0.62, 0.44)])
+        addShape(panes, p.zenith, to: house)
+        let light = addShape(panes, NSColor(hex: "#ffdc92"), to: house, end: NSColor(hex: "#ffdc92"))
+        move(light, "opacity", knots: [Self.lampStart, 0.75]) { max(0, min(1, ($0 - Self.lampStart) / (0.75 - Self.lampStart))) }
     }
 
     /// Trazos de luz sobre el agua, más anchos y separados cuanto más cerca.

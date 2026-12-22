@@ -137,6 +137,8 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                 log("DEBUG botones visibles: \(self.windows.debugVisibleButtons())")
             } else if cmd == "esc" {
                 self.windows.debugEscape()
+            } else if cmd == "screens" {
+                self.windows.debugScreenChange()
             } else if cmd.hasPrefix("press:") {
                 let title = String(cmd.dropFirst(6))
                 let ok = self.windows.debugPress(title)

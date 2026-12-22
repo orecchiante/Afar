@@ -2,6 +2,13 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.11 — 2026-12-22
+- Costa: al oscurecer salen las estrellas y el horizonte se enciende. El cabo tiene rocas, espuma y la casa del farero.
+- Cordillera: la nieve se tiñe con el primer sol, se apagan las últimas estrellas y pasa un cóndor.
+- Lago: el velero va hacia un pueblito en la otra orilla, el agua brilla y hay juncos.
+- Desierto: cactus en silueta y un halo de luna más limpio, sin estrellas dentro de la luna.
+- Si se conecta un monitor o cambia la resolución durante la pausa, la pausa vuelve a cubrir todas las pantallas.
+
 ## 3.10 — 2026-12-22
 - Todos los paisajes tienen cuatro versiones de color, o una a partir de tu color. Cada uno recuerda la suya.
 - Desierto: observatorio nuevo, con un láser que se enciende al abrir la cúpula, luz de luna en los volcanes y una duna.

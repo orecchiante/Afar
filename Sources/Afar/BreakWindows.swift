@@ -24,10 +24,38 @@ final class BreakWindows {
     private var windows: [NSWindow] = []
     private var views: [BreakContentView] = []
     private var shownAt = Date()
+    private var content: BreakContent?
+    private var endsAt = Date()
+    /// Las pantallas que cubren las ventanas de ahora.
+    private var covered: [NSRect] = []
+    private var isFadingOut = false
+
+    init() {
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {
+            [weak self] _ in self?.coverScreens()
+        }
+    }
 
     func show(_ content: BreakContent, remaining: TimeInterval, fadeIn: TimeInterval = 0.6) {
         close()
         shownAt = Date()
+        self.content = content
+        open(content, remaining: remaining, fadeIn: fadeIn)
+    }
+
+    /// Si a mitad de la pausa se conecta un monitor o cambia la resolución, vuelve a cubrirlo todo y el tiempo sigue igual.
+    private func coverScreens() {
+        guard let content, !windows.isEmpty, !isFadingOut, covered != NSScreen.screens.map(\.frame) else { return }
+        let old = windows
+        windows = []
+        views = []
+        open(content, remaining: max(0, endsAt.timeIntervalSinceNow), fadeIn: 0)
+        old.forEach { $0.orderOut(nil); $0.contentView = nil } // después de abrir las nuevas, para que no se vea el escritorio
+    }
+
+    private func open(_ content: BreakContent, remaining: TimeInterval, fadeIn: TimeInterval) {
+        endsAt = Date().addingTimeInterval(remaining)
+        covered = NSScreen.screens.map(\.frame)
         // El texto va solo en la pantalla que se está usando; en las demás, el paisaje.
         let main = NSScreen.main ?? NSScreen.screens.first
         for screen in [main].compactMap({ $0 }) + NSScreen.screens.filter({ $0 != main }) {
@@ -80,8 +108,20 @@ final class BreakWindows {
     @discardableResult
     func debugPress(_ title: String) -> Bool { views.first?.press(titlePrefix: title) ?? false }
 
+    /// Solo para pruebas: deja las ventanas como si la pantalla hubiera crecido y las vuelve a ajustar.
+    func debugScreenChange() {
+        windows.forEach { $0.setFrame(NSRect(x: $0.frame.minX, y: $0.frame.minY, width: $0.frame.width * 0.8, height: $0.frame.height * 0.8), display: true) }
+        covered = []
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: NSApp)
+        }
+    }
+
     /// Desvanece las ventanas y avisa al terminar.
-    func fadeOut(completion: @escaping () -> Void) { fade(to: 0, duration: 0.6, completion: completion) }
+    func fadeOut(completion: @escaping () -> Void) {
+        isFadingOut = true
+        fade(to: 0, duration: 0.6, completion: completion)
+    }
 
     private func fade(to alpha: CGFloat, duration: TimeInterval, completion: (() -> Void)? = nil) {
         NSAnimationContext.runAnimationGroup({ ctx in

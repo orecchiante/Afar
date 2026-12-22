@@ -25,9 +25,11 @@ extension LandscapeView {
 
     /// Loma del primer plano, alta a la izquierda (el texto) y baja a la derecha (el contador).
     private func foreground(_ color: NSColor) {
-        addShape(land(bounds.size, from: -0.01, to: 1.01, base: 0) { x in
-            0.345 - 0.16 * Self.smooth(0.38, 0.95, x) + 0.007 * sin(x * 10 + 0.6) + 0.003 * sin(x * 33)
-        }, color, to: ground)
+        addShape(land(bounds.size, from: -0.01, to: 1.01, base: 0, height: Self.ridge), color, to: ground)
+    }
+
+    private static func ridge(_ x: CGFloat) -> CGFloat {
+        0.345 - 0.16 * smooth(0.38, 0.95, x) + 0.007 * sin(x * 10 + 0.6) + 0.003 * sin(x * 33)
     }
 
     // MARK: - Cordillera
@@ -36,6 +38,7 @@ extension LandscapeView {
     func buildMountains() {
         let p = palette
         paint(sky, ["#1b2450", "#4d4a86", "#b67c9a", "#f2ab8b"].map { ink($0, .sky) }, end: [p.zenith, p.sky, p.low, p.glow])
+        stars(density: 0.6, floor: 0.7, from: 0.42, to: -0.05)
         placeSun(radius: h * 0.045, glow: h * 1.15) { [w, h] in CGPoint(x: w * 0.575, y: h * (0.5 + 0.335 * $0)) }
 
         // Cumbres y pasos, de izquierda a derecha. El sol aparece por el paso más bajo.
@@ -58,6 +61,7 @@ extension LandscapeView {
         addShape(trees, ink("#1b1a3c"), to: ground, end: ink("#203351"))
         addShape(land(bounds.size, from: -0.01, to: 1.01, base: 0, height: slope), ink("#211f45"), to: ground, end: ink("#2b4063"))
         buildRefuge(at: at(Self.towerX, slope(Self.towerX) - 0.004))
+        buildCondor()
         foreground(p.nearRidge)
     }
 
@@ -106,7 +110,11 @@ extension LandscapeView {
             }
             shades.addPath(polygon(side + edge.reversed()))
         }
-        addShape(caps, ink("#a592bd"), to: ground, end: NSColor(hex: "#ffffff"))
+        // Antes de volverse blanca, la nieve se enciende con el primer sol.
+        let snowLayer = addShape(caps, .white, to: ground), dawn = ink("#a592bd"), blaze = NSColor(hex: "#ffc4a3")
+        move(snowLayer, "fillColor", knots: [0.32, 0.5], fps: 10) {
+            ($0 < 0.32 ? dawn.mixed(with: blaze, $0 / 0.32) : blaze.mixed(with: .white, min(1, max(0, $0 - 0.5) / 0.5))).cgColor
+        }
         addShape(shades, ink("#1f2150").withAlphaComponent(0.4), to: ground, end: ink("#3d5a92").withAlphaComponent(0.42))
     }
 
@@ -114,6 +122,33 @@ extension LandscapeView {
     private func haze(_ y: CGFloat, _ height: CGFloat, _ color: NSColor, end: NSColor, solid: Bool = false) {
         let c = solid ? color : color.withAlphaComponent(0.6), e = solid ? end : end.withAlphaComponent(0.6)
         addGradient(CGRect(x: 0, y: h * y, width: w, height: h * height), [c.withAlphaComponent(0), c], to: ground, end: [e.withAlphaComponent(0), e])
+    }
+
+    /// Un cóndor que planea sobre las cumbres, en un arco amplio.
+    private func buildCondor() {
+        let u = h * 0.032
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * u, y: y * u) }
+        func wing(_ s: CGFloat) -> CGPath {
+            let q = CGMutablePath()
+            q.move(to: p(-s * 0.06, 0.08))
+            q.addQuadCurve(to: p(s * 1.0, 0.36), control: p(s * 0.45, 0.42))
+            // Las plumas de la punta, abiertas como dedos.
+            for (x, y, bx, by) in [(1.32, 0.52, 1.03, 0.3), (1.38, 0.38, 1.02, 0.23), (1.36, 0.24, 0.98, 0.17), (1.26, 0.12, 0.9, 0.12)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                q.addLine(to: p(s * x, y))
+                q.addLine(to: p(s * bx, by))
+            }
+            q.addQuadCurve(to: p(-s * 0.06, -0.14), control: p(s * 0.4, 0.06))
+            q.closeSubpath()
+            return q
+        }
+        let tail = polygon([p(-0.1, 0.08), p(-0.17, -0.36), p(0.17, -0.36), p(0.1, 0.08)])
+        let head = CGPath(ellipseIn: CGRect(x: -0.09 * u, y: 0.04 * u, width: 0.18 * u, height: 0.17 * u), transform: nil)
+        let bird = wing(1).union(wing(-1)).union(tail).union(head)
+        let c = addShape(bird, ink("#1c1b40"), to: far, end: ink("#2c3d63"))
+        move(c, "position", knots: (1..<8).map { CGFloat($0) / 8 }) { [w, h] in
+            NSValue(point: CGPoint(x: w * (0.3 + 0.17 * $0), y: h * (0.77 + 0.06 * sin($0 * .pi * 0.85))))
+        }
+        move(c, "transform.rotation.z", knots: [0.3, 0.6]) { 0.16 - 0.34 * $0 }
     }
 
     private func buildRefuge(at base: CGPoint) {
@@ -204,15 +239,20 @@ extension LandscapeView {
         addShape(mirror, NSColor.white.withAlphaComponent(0.17), to: ground)
         addGradient(CGRect(x: 0, y: h * (z - 0.045), width: w, height: h * 0.045),
                     [ink("#3f8379").withAlphaComponent(0.5), ink("#3f8379").withAlphaComponent(0)], to: ground)
-        let ripples = CGMutablePath()
-        for i in 0..<70 {
-            let depth = pow(Self.scatter(i, 5), 1.4), y = z - 0.012 - 0.17 * depth
-            let width = (0.012 + 0.035 * Self.scatter(i, 6)) * (0.5 + depth), thick = h * (0.0012 + 0.0026 * depth)
-            let x = 0.6 + (Self.scatter(i, 7) - 0.5) * (0.34 + 0.6 * depth)
-            ripples.addRoundedRect(in: CGRect(x: x * w, y: y * h, width: width * w, height: thick), cornerWidth: thick / 2, cornerHeight: thick / 2)
+        // Brillos en tres grupos que titilan por turnos.
+        for g in 0..<3 {
+            let ripples = CGMutablePath()
+            for i in stride(from: g, to: 84, by: 3) {
+                let depth = pow(Self.scatter(i, 5), 1.4), y = z - 0.012 - 0.17 * depth
+                let width = (0.012 + 0.035 * Self.scatter(i, 6)) * (0.5 + depth), thick = h * (0.0012 + 0.0026 * depth)
+                let x = 0.6 + (Self.scatter(i, 7) - 0.5) * (0.34 + 0.6 * depth)
+                ripples.addRoundedRect(in: CGRect(x: x * w, y: y * h, width: width * w, height: thick), cornerWidth: thick / 2, cornerHeight: thick / 2)
+            }
+            let s = addShape(ripples, NSColor.white.withAlphaComponent(0.46), to: ground)
+            move(s, "opacity", knots: (1..<24).map { CGFloat($0) / 24 }, fps: 10) { 0.62 + 0.38 * cos(($0 * 4 + CGFloat(g) / 3) * 2 * .pi) }
         }
-        addShape(ripples, NSColor.white.withAlphaComponent(0.34), to: ground)
 
+        buildVillage(shore: z)
         buildSailboat()
 
         // Punta con árboles, a la derecha.
@@ -224,6 +264,20 @@ extension LandscapeView {
         addShape(trees, ink("#123f42"), to: ground)
         addShape(polygon([at(0.83, 0.294), at(1.01, 0.294), at(1.01, 0.256), at(0.93, 0.266), at(0.88, 0.282)]), ink("#0e3a44").withAlphaComponent(0.45), to: ground)
         addShape(land(bounds.size, from: 0.815, to: 1.01, base: 0.294, height: point), ink("#17504f"), to: ground)
+        // Juncos en la orilla de acá.
+        let reeds = CGMutablePath(), spikes = CGMutablePath()
+        for i in 0..<26 {
+            let x = 0.405 + 0.085 * Self.scatter(i, 20), size = h * (0.022 + 0.036 * Self.scatter(i, 21)), lean = (Self.scatter(i, 22) - 0.35) * size * 0.4
+            let foot = at(x, Self.ridge(x) - 0.006), tip = CGPoint(x: foot.x + lean, y: foot.y + size), half = h * 0.0011
+            reeds.move(to: CGPoint(x: foot.x - half, y: foot.y))
+            reeds.addQuadCurve(to: tip, control: CGPoint(x: foot.x, y: foot.y + size * 0.6))
+            reeds.addQuadCurve(to: CGPoint(x: foot.x + half, y: foot.y), control: CGPoint(x: foot.x + half * 2, y: foot.y + size * 0.6))
+            reeds.closeSubpath()
+            if i % 3 == 0 { // espiga
+                spikes.addRoundedRect(in: CGRect(x: tip.x - half * 1.7, y: tip.y - size * 0.2, width: half * 3.4, height: size * 0.26), cornerWidth: half * 1.7, cornerHeight: half * 1.7)
+            }
+        }
+        for path in [reeds, spikes] { addShape(path, p.nearRidge, to: ground) }
         foreground(p.nearRidge)
     }
 
@@ -261,6 +315,29 @@ extension LandscapeView {
             path.closeSubpath()
         }
         return path
+    }
+
+    /// Pueblito con iglesia en la otra orilla: ahí va el velero.
+    private func buildVillage(shore: CGFloat) {
+        let u = h * 0.0125, village = CALayer()
+        village.position = at(0.7, shore)
+        ground.addSublayer(village)
+        func shape(_ points: [(CGFloat, CGFloat)]) -> CGPath { polygon(points.map { CGPoint(x: $0.0 * u, y: $0.1 * u) }) }
+        let white = NSColor(hex: "#f4f7f6"), slate = NSColor(hex: "#3d5a6b"), red = NSColor(hex: "#b5533f")
+        let mirror = CGMutablePath()
+        for (x, y, size, wall, roof) in [(-4.6, 0.25, 0.85, white, red), (-2.7, 0, 1, NSColor(hex: "#f0c36b"), slate), (3.4, 0.15, 1.05, white, red), (5.6, 0, 0.9, NSColor(hex: "#d98b6a"), slate)] as [(CGFloat, CGFloat, CGFloat, NSColor, NSColor)] {
+            addShape(shape([(x - 0.75 * size, y), (x + 0.75 * size, y), (x + 0.75 * size, y + 0.8 * size), (x - 0.75 * size, y + 0.8 * size)]), wall, to: village)
+            addShape(shape([(x - 0.95 * size, y + 0.75 * size), (x + 0.95 * size, y + 0.75 * size), (x + 0.5 * size, y + 1.35 * size), (x - 0.5 * size, y + 1.35 * size)]), roof, to: village)
+            mirror.addRect(CGRect(x: (x - 0.7 * size) * u, y: -1.1 * u, width: 1.4 * size * u, height: 0.9 * u))
+        }
+        // Iglesia de madera con su torre.
+        addShape(shape([(0, 0), (2, 0), (2, 1.15), (0, 1.15)]), white, to: village)
+        addShape(shape([(-0.1, 1.1), (2.2, 1.1), (1.85, 1.9), (0, 1.9)]), slate, to: village)
+        addShape(shape([(-0.65, 0), (0.3, 0), (0.3, 2.3), (-0.65, 2.3)]), white, to: village)
+        addShape(shape([(-0.8, 2.25), (0.45, 2.25), (-0.175, 4.1)]), slate, to: village)
+        addShape(shape([(-0.33, 0), (-0.02, 0), (-0.02, 0.7), (-0.33, 0.7)]), slate, to: village)
+        mirror.addRect(CGRect(x: -0.65 * u, y: -2.4 * u, width: 0.95 * u, height: 2.2 * u))
+        addShape(mirror, NSColor.white.withAlphaComponent(0.22), to: village)
     }
 
     private func buildSailboat() {
@@ -304,12 +381,12 @@ extension LandscapeView {
         let p = palette
         paint(sky, ["#101638", "#2a2a62", "#6b4a7e", "#d0826f"].map { ink($0, .sky) }, end: [p.zenith, p.sky, p.low, p.glow])
         milkyWay()
-        stars()
         let r = h * 0.04, knots = (1..<8).map { CGFloat($0) / 8 }
-        placeSun(radius: r, glow: h * 0.62, strength: 0.75, knots: knots) { [w, h] p in
-            CGPoint(x: w * (0.5 + 0.1 * p), y: h * (0.41 + 0.4 * sin(p * .pi / 2)))
-        }
-        sunGlow.colors = [0.34, 0.11, 0.03, 0].map { p.sun.withAlphaComponent($0).cgColor }
+        let path: (CGFloat) -> CGPoint = { [w, h] p in CGPoint(x: w * (0.5 + 0.1 * p), y: h * (0.41 + 0.4 * sin(p * .pi / 2))) }
+        // Ninguna estrella en el camino de la luna: se verían a través de su parte oscura.
+        stars(from: -0.1, to: 0.9, band: true, avoiding: (0...12).map { path(CGFloat($0) / 12) })
+        placeSun(radius: r, glow: h * 0.62, knots: knots, center: path)
+        sunGlow.colors = [0.4, 0.13, 0.035, 0].map { ink("#a9a4ea", .sky).withAlphaComponent($0).cgColor }
         // Luna creciente: un disco menos otro, corrido hacia un lado.
         sun.backgroundColor = nil
         let disc = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: r * 2, height: r * 2), transform: nil)
@@ -345,7 +422,27 @@ extension LandscapeView {
         dune(peak: 0.91, top: 0.35, from: 0.58, to: 1.28, light: ("#4a3560", "#2c2653"), shade: ("#2f2147", "#1a163b"))
         addShape(land(size, from: -0.01, to: 1.01, base: 0) { x in 0.335 - 0.17 * Self.smooth(0.42, 0.98, x) + 0.004 * sin(x * 14) },
                  ink("#2a1d42"), to: ground, end: ink("#171435"))
+        let cacti = CGMutablePath()
+        for (x, size, arms) in [(0.487, 0.092, 2), (0.51, 0.058, 1), (0.449, 0.03, 0)] as [(CGFloat, CGFloat, Int)] {
+            cactus(at(x, Self.ridge(x) - 0.004), size * h, arms: arms, flipped: x < 0.5, on: cacti)
+        }
+        addShape(cacti, p.nearRidge, to: ground)
         foreground(p.nearRidge)
+    }
+
+    /// Cardón: un tronco con brazos que suben.
+    private func cactus(_ base: CGPoint, _ size: CGFloat, arms: Int, flipped: Bool, on path: CGMutablePath) {
+        let thick = size * 0.13, side: CGFloat = flipped ? -1 : 1
+        func bar(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
+            let r = min(width, height) / 2
+            path.addRoundedRect(in: CGRect(x: base.x + x, y: base.y + y, width: width, height: height), cornerWidth: r, cornerHeight: r)
+        }
+        bar(-thick / 2, -thick / 2, thick, size + thick / 2)
+        for (dir, y, reach, rise) in ([(side, 0.34, 0.19, 0.5), (-side, 0.52, 0.17, 0.3)] as [(CGFloat, CGFloat, CGFloat, CGFloat)]).prefix(arms) {
+            let arm = thick * 0.78, outer = dir * size * reach
+            bar(min(0, outer) - (dir < 0 ? arm / 2 : 0), size * y, abs(outer) + arm / 2, arm)
+            bar(outer - arm / 2, size * y, arm, size * rise)
+        }
     }
 
     private func dune(peak: CGFloat, top: CGFloat, from x0: CGFloat, to x1: CGFloat, light: (String, String), shade: (String, String)) {
@@ -379,22 +476,30 @@ extension LandscapeView {
         move(band, "opacity", knots: [0.35], fps: 10) { max(0, ($0 - 0.35) / 0.65) }
     }
 
-    /// Las estrellas aparecen por grupos repartidos por todo el cielo, las más brillantes primero.
-    private func stars() {
+    /// Estrellas en siete grupos repartidos por el cielo, que aparecen uno tras otro entre `from` y `to`, las más brillantes primero.
+    /// Si `to` es menor que `from`, se apagan: las más brillantes, al final. No hay ninguna bajo `floor` ni cerca de `avoiding`.
+    func stars(density: CGFloat = 1, floor: CGFloat = 0.47, from: CGFloat, to: CGFloat, band: Bool = false, avoiding: [CGPoint] = []) {
         let groups = 7
         for g in 0..<groups {
             let path = CGMutablePath(), bright = g == 0
-            for i in 0..<(bright ? 12 : 34) {
+            for i in 0..<Int((bright ? 12 : 34) * density) {
                 let id = g * 100 + i, x = Self.scatter(id, 8)
                 var y = 0.5 + 0.5 * Self.scatter(id, 9)
-                if g > 3, i % 2 == 0 { y = 0.8 + (x - 0.36) * w / h * 0.446 + (Self.scatter(id, 10) - 0.5) * 0.17 } // más juntas en la franja
-                guard y > 0.47, y < 1 else { continue }
+                if band, g > 3, i % 2 == 0 { y = 0.8 + (x - 0.36) * w / h * 0.446 + (Self.scatter(id, 10) - 0.5) * 0.17 } // más juntas en la franja
+                let point = at(x, y)
+                guard y > floor + 0.08 * Self.scatter(id, 13), y < 1, !avoiding.contains(where: { hypot($0.x - point.x, $0.y - point.y) < h * 0.055 }) else { continue }
                 let r = h * (bright ? 0.0019 : 0.0007 + 0.0007 * Self.scatter(id, 11))
-                path.addEllipse(in: CGRect(x: x * w - r, y: y * h - r, width: r * 2, height: r * 2))
+                path.addEllipse(in: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2))
             }
-            let s = addShape(path, NSColor(hex: g % 3 == 1 ? "#ffe9d2" : "#eef0ff"), to: far)
-            let from = 0.12 * CGFloat(g) - 0.1, to = from + 0.28
-            move(s, "opacity", knots: [from, to], fps: 15) { min(1, max(0, ($0 - from) / (to - from))) }
+            let color = NSColor(hex: g % 3 == 1 ? "#ffe9d2" : "#eef0ff")
+            let s = addShape(path, color, to: far, end: color)
+            let span = abs(to - from), each = span * 0.32, first = min(from, to)
+            let order = to > from ? g : groups - 1 - g
+            let start = first + (span - each) * CGFloat(order) / CGFloat(groups - 1)
+            move(s, "opacity", knots: [start, start + each], fps: 15) {
+                let t = min(1, max(0, ($0 - start) / each))
+                return to > from ? t : 1 - t
+            }
         }
     }
 
