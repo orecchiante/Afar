@@ -395,11 +395,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Prefs.d.set(true, forKey: Prefs.loginItemConfigured)
     }
 
-    // MARK: - Modo de prueba (solo con `defaults write local.fer.afar debugHooks -bool true`)
+    // MARK: - Modo de prueba (solo con `defaults write io.github.orecchiante.afar debugHooks -bool true`)
 
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("local.fer.afar.debug"), object: nil, queue: .main
+            forName: Notification.Name("io.github.orecchiante.afar.debug"), object: nil, queue: .main
         ) { [weak self] note in
             guard let self, let cmd = note.object as? String else { return }
             switch cmd {

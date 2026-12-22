@@ -20,10 +20,10 @@ enum Helper {
     static let canPostponeArg = "--can-postpone"
     static let exitEnded: Int32 = 0
     static let exitPostponed: Int32 = 10
-    static let commandNotification = Notification.Name("local.fer.afar.command")
+    static let commandNotification = Notification.Name("io.github.orecchiante.afar.command")
     static let testBreakCommand = "testBreak"
     static let showSettingsCommand = "showSettings"
-    static let debugNotification = Notification.Name("local.fer.afar.debug")
+    static let debugNotification = Notification.Name("io.github.orecchiante.afar.debug")
 
     static func value(after flag: String) -> String? {
         let args = CommandLine.arguments

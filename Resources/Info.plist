@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Afar</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.fer.afar</string>
+	<string>io.github.orecchiante.afar</string>
 	<key>CFBundleExecutable</key>
 	<string>Afar</string>
 	<key>CFBundlePackageType</key>

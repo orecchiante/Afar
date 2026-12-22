@@ -16,3 +16,6 @@ xcuserdata/
 *.mobileprovision
 *.pem
 *.key
+
+# Reglas personales de cada copia
+*.local.md

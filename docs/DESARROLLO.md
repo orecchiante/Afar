@@ -1,0 +1,43 @@
+# Desarrollo
+
+- Compilar: `./build.sh`  ·  Compilar e instalar en /Applications: `./build.sh install`
+- Pruebas de la lógica: `swift test`
+- Versión: archivo `VERSION` (cambios en `CHANGELOG.md`). Se ve en Ajustes → General.
+- Ajustes guardados: `defaults read io.github.orecchiante.afar`
+
+## Dónde está cada cosa
+| Archivo | Contenido |
+| --- | --- |
+| `Sources/AfarCore/BreakScheduler.swift` | Cuándo toca pausa (sin interfaz, con pruebas) |
+| `Sources/Afar/AppDelegate.swift` | Proceso principal: icono de la barra y reloj |
+| `Sources/Afar/Interruption.swift` | Detecta llamadas y pantalla compartida |
+| `Sources/Afar/Warning.swift` | Aviso antes de la pausa |
+| `Sources/Afar/ScreenUse.swift` | Detecta si hay un video en pantalla |
+| `Sources/Afar/Helpers.swift` | Procesos ayudantes: pausa, ajustes y menú |
+| `Sources/Afar/Landscape.swift` | El paisaje y sus colores |
+| `Sources/Afar/AppIcon.swift` | Icono de la app con los colores del paisaje |
+| `Sources/Afar/BreakWindows.swift` | Pantalla de pausa |
+| `Sources/Afar/SettingsWindow.swift` | Ventana de ajustes |
+| `Sources/Afar/Sounds.swift` | Sonidos propios y del Mac |
+| `scripts/generate-icon.swift` | Capas del icono (`Resources/Afar.icon`, Icon Composer) |
+| `Tools/make-sounds.swift` | Generador de los sonidos de `Resources/Sonidos` |
+
+## Cómo ahorra memoria
+El proceso principal (icono y reloj, ~13 MB) nunca dibuja ventanas. La pausa (`--break`), los ajustes
+(`--settings`), el menú (`--menu`) y el aviso previo (`--warn`) se abren como procesos ayudantes que se cierran al terminar, así la
+memoria que cuesta dibujar se devuelve entera al sistema.
+
+La pausa ocupa ~20 MB mientras se ve (una ventana vacía ya ocupa ~10). El paisaje son formas y degradados:
+no usar imágenes ni máscaras a pantalla completa, que con dos monitores la subían a 195 MB.
+Para medirla: `footprint <pid>` del proceso `Afar --break`.
+
+## Para probar
+- Ver la pausa como imagen, sin mostrarla: `build/Afar.app/Contents/MacOS/Afar --snapshot pausa.png horaAzul 0.8`
+  (paisaje `horaAzul`, `alba`, `fiordo`, `noche` o un color como `#a8452f`; progreso de 0 a 1; opcional: ancho y alto).
+- Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
+- Modo de prueba (apagado por defecto): `defaults write io.github.orecchiante.afar debugHooks -bool true`
+
+## Limitaciones conocidas
+- La pantalla compartida se detecta con una función de macOS que no es pública (`Interruption.swift`). Si un día
+  desaparece, Afar sigue funcionando, pero deja de notarlo. También impide publicar la app en la Mac App Store.
+- Una llamada se reconoce por el micrófono: si solo se escucha, Afar puede no notarla.

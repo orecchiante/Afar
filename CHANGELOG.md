@@ -2,6 +2,10 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.5 — 2026-12-21
+- Preparación para código abierto: licencia MIT, portada en español e inglés y notas de desarrollo aparte.
+- Identificador nuevo de la app: `io.github.orecchiante.afar`.
+
 ## 3.4 — 2026-12-21
 - Nueva pestaña «General» en los ajustes, con el inicio de sesión y la versión. «Pausas» queda más corta.
 
