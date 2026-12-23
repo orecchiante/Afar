@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.12.1 — 2026-12-22
+- Si la próxima pausa cae fuera de tu horario, el menú ya no la anuncia: dice cuándo vuelven las pausas. Tampoco sale su aviso.
+
 ## 3.12 — 2026-12-22
 - Apps en las que no interrumpir: eliges cuáles y la pausa espera mientras las usas. El menú dice cuál la retrasa.
 - El texto de la pausa va cambiando, con seis ideas para las pausas cortas y tres para las largas. Se puede apagar, y quien

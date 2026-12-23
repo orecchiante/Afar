@@ -206,6 +206,30 @@ final class BreakSchedulerTests: XCTestCase {
         XCTAssertTrue(sch.tick(now: t0 + 4800, idleSeconds: 0, settings: s, calendar: cal))
     }
 
+    func testNoMoreBreaksWhenNextFallsOutsideHours() {
+        // Horario hasta las 23:00: a las 22:55 la próxima caería a las 23:15.
+        let sch = BreakScheduler(settings: s, now: at(22, 55))
+        XCTAssertEqual(sch.status(now: at(22, 59), settings: s, calendar: cal), .noMoreBreaks)
+        XCTAssertFalse(sch.tick(now: at(22, 59), idleSeconds: 700, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: at(22, 59), settings: s, calendar: cal), .noMoreBreaks)
+        XCTAssertFalse(sch.tick(now: at(23, 15), idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: at(23, 15), settings: s, calendar: cal), .outsideWorkingHours)
+        // Justo a las 23:00 ya es fuera; un minuto antes, todavía hay pausa.
+        let edge = BreakScheduler(settings: s, now: at(22, 40))
+        XCTAssertEqual(edge.status(now: at(22, 41), settings: s, calendar: cal), .noMoreBreaks)
+        let last = BreakScheduler(settings: s, now: at(22, 39))
+        XCTAssertEqual(last.status(now: at(22, 41), settings: s, calendar: cal), .countingDown(remaining: 1080))
+        // Sin horario, o con uno que cruza la medianoche, la cuenta sigue.
+        var free = s
+        free.workingHoursEnabled = false
+        let always = BreakScheduler(settings: free, now: at(22, 55))
+        XCTAssertEqual(always.status(now: at(22, 59), settings: free, calendar: cal), .countingDown(remaining: 960))
+        var night = s
+        night.workToMinutes = 120
+        let late = BreakScheduler(settings: night, now: at(23, 50))
+        XCTAssertEqual(late.status(now: at(23, 55), settings: night, calendar: cal), .countingDown(remaining: 900))
+    }
+
     func testBreakRemaining() {
         let t0 = at(12)
         let sch = BreakScheduler(settings: s, now: t0)

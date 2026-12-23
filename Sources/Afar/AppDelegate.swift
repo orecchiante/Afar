@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch status {
         case .onBreak: return // al terminar la pausa se vuelve a programar
         case .waiting: delay = 5
+        case .noMoreBreaks: break // sin aviso ni pausa que esperar
         case .paused(let until): delay = min(rest, max(0.2, until.timeIntervalSinceNow))
         case .outsideWorkingHours:
             let start = Prefs.breakSettings.nextWorkingStart(after: Date())
@@ -235,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var paused = false, canReset = true
         switch scheduler.status(now: Date(), settings: Prefs.breakSettings) {
         case .paused: paused = true; canReset = false
-        case .outsideWorkingHours, .onBreak: canReset = false
+        case .outsideWorkingHours, .noMoreBreaks, .onBreak: canReset = false
         default: break
         }
         button.highlight(true)
@@ -284,7 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch status {
         case .onBreak: text = L("En pausa ahora")
         case .paused(let until): text = pausedText(until)
-        case .outsideWorkingHours:
+        case .outsideWorkingHours, .noMoreBreaks:
             text = Prefs.breakSettings.nextWorkingStart(after: now).map(resumeText) ?? L("Sin horario activo")
         case .idle: text = nextBreakText(Prefs.breakSettings.frequencySeconds)
         case .waiting: 

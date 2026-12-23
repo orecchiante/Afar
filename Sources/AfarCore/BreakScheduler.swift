@@ -86,6 +86,8 @@ public enum SchedulerStatus: Equatable {
     case onBreak
     case paused(until: Date)
     case outsideWorkingHours
+    /// Aún es horario activo, pero la próxima pausa caería fuera: ya no habrá más hasta el próximo horario.
+    case noMoreBreaks
     case idle
     case waiting
     case countingDown(remaining: TimeInterval)
@@ -184,8 +186,9 @@ public final class BreakScheduler {
         if isOnBreak { return .onBreak }
         if let until = pausedUntil, now < until { return .paused(until: until) }
         if !settings.isWithinWorkingHours(now, calendar: calendar) { return .outsideWorkingHours }
-        if lastIdleWasReset { return .idle }
         if isWaiting { return .waiting }
+        if !settings.isWithinWorkingHours(nextBreakAt, calendar: calendar) { return .noMoreBreaks }
+        if lastIdleWasReset { return .idle }
         return .countingDown(remaining: max(0, nextBreakAt.timeIntervalSince(now)))
     }
 
