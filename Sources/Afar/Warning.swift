@@ -3,7 +3,8 @@ import AfarCore
 
 /// Aviso pequeño, arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
 /// Se va llenando con el color del paisaje: lleno = empieza la pausa.
-/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer; 11 = empezar ya.
+/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer; 11 = empezar ya;
+/// 100 o más = posponer esos minutos menos 100.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var panels: [NSPanel] = []
     private var labels: [NSTextField] = []
@@ -32,9 +33,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
             panels.forEach { $0.animator().alphaValue = 1 }
         }
         let seconds = max(1, secondsLeft)
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: L(isPending ? "La pausa pendiente empieza en %@" : "La pausa empieza en %@", L("%lld segundos", seconds)),
-            .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        Helper.announce(L(isPending ? "La pausa pendiente empieza en %@" : "La pausa empieza en %@", L("%lld segundos", seconds)), .medium)
 
         let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.update() }
         RunLoop.main.add(t, forMode: .common)
@@ -63,8 +62,11 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         row.setCustomSpacing(10, after: label)
         if canPostpone {
             let postponeText = L("Posponer %@", describeDuration(Prefs.breakSettings.postponeSeconds))
-            row.addArrangedSubview(pill(L("Posponer"), #selector(postpone), help: postponeText))
+            let postpone = pill(L("Posponer"), #selector(postpone), help: postponeText)
+            row.addArrangedSubview(postpone)
             row.setCustomSpacing(6, after: start)
+            row.addArrangedSubview(pill("", #selector(chooseTime(_:)), help: L("Elegir cuánto posponer")))
+            row.setCustomSpacing(4, after: postpone)
         }
         row.translatesAutoresizingMaskIntoConstraints = false
         let back = WarningBackground()
@@ -136,11 +138,17 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func startNow() { exit(Helper.exitStartNow) }
     @objc private func postpone() { exit(Helper.exitPostponed) }
+    @objc private func chooseTime(_ sender: NSButton) {
+        Helper.postponeMenu(target: self, action: #selector(postponeMinutes(_:)))
+            .popUp(positioning: nil, at: NSPoint(x: 0, y: sender.isFlipped ? sender.bounds.maxY + 6 : -6), in: sender)
+    }
+    @objc private func postponeMinutes(_ sender: NSMenuItem) { exit(Helper.exitPostponed(minutes: sender.tag)) }
 
     /// Solo para pruebas: un clic de verdad en el botón, sin mover el ratón.
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(forName: Helper.debugNotification, object: nil, queue: .main) { [weak self] note in
-            let wanted = ["warnPostpone": #selector(WarningHelperDelegate.postpone), "warnStart": #selector(WarningHelperDelegate.startNow)][note.object as? String ?? ""]
+            let wanted = ["warnPostpone": #selector(WarningHelperDelegate.postpone), "warnStart": #selector(WarningHelperDelegate.startNow),
+                          "warnMore": #selector(WarningHelperDelegate.chooseTime(_:))][note.object as? String ?? ""]
             guard let wanted, let button = self?.buttons.first(where: { $0.action == wanted }), let window = button.window else { return }
             let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
             func event(_ type: NSEvent.EventType) -> NSEvent {
@@ -153,12 +161,12 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Botón en forma de píldora, con el mismo margen arriba, abajo y a la derecha.
+/// Botón en forma de píldora (sin título, un círculo con una flecha), con el mismo margen arriba, abajo y a la derecha.
 /// Responde al primer clic aunque se esté usando otra app.
 private final class PillButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: attributedTitle.size().width.rounded(.up) + 26, height: super.intrinsicContentSize.height)
+        NSSize(width: title.isEmpty ? 28 : attributedTitle.size().width.rounded(.up) + 26, height: super.intrinsicContentSize.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -174,8 +182,16 @@ private final class PillButton: NSButton {
             NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : 0.18).setStroke()
             shape.stroke()
         }
-        let text = NSAttributedString(string: title, attributes: [
-            .font: font!, .foregroundColor: isEnabled ? NSColor.labelColor : NSColor.secondaryLabelColor])
+        let color = isEnabled ? NSColor.labelColor : NSColor.secondaryLabelColor
+        if title.isEmpty {
+            let style = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold).applying(.init(paletteColors: [color]))
+            guard let arrow = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)?.withSymbolConfiguration(style) else { return }
+            arrow.draw(in: NSRect(x: (bounds.width - arrow.size.width) / 2, y: (bounds.height - arrow.size.height) / 2,
+                                  width: arrow.size.width, height: arrow.size.height), from: .zero, operation: .sourceOver, fraction: 1,
+                       respectFlipped: true, hints: nil)
+            return
+        }
+        let text = NSAttributedString(string: title, attributes: [.font: font!, .foregroundColor: color])
         let size = text.size()
         text.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2))
     }

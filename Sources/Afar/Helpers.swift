@@ -28,6 +28,36 @@ enum Helper {
     static let showSettingsCommand = "showSettings"
     static let debugNotification = Notification.Name("io.github.orecchiante.afar.debug")
 
+    /// Otros tiempos para posponer, además del elegido en los ajustes. Viajan como código de salida: 100 + los minutos.
+    static let postponeMinutes = [1, 5, 15]
+    static func exitPostponed(minutes: Int) -> Int32 { 100 + Int32(minutes) }
+
+    /// Los ajustes con el tiempo que se eligió al posponer, o `nil` si el código no es de posponer.
+    static func postponeSettings(_ code: Int32) -> BreakSettings? {
+        var settings = Prefs.breakSettings
+        if postponeMinutes.map(exitPostponed(minutes:)).contains(code) {
+            settings.postponeSeconds = TimeInterval(code - 100) * 60
+        } else if code != exitPostponed { return nil }
+        return settings
+    }
+
+    /// Menú para posponer otro tiempo. El `tag` de cada opción son los minutos.
+    static func postponeMenu(target: AnyObject, action: Selector) -> NSMenu {
+        let menu = NSMenu()
+        for minutes in postponeMinutes {
+            let item = menu.addItem(withTitle: L("Posponer %@", L("%lld minutos", minutes)), action: action, keyEquivalent: "")
+            item.target = target
+            item.tag = minutes
+        }
+        return menu
+    }
+
+    /// Lo dice VoiceOver, si está encendido.
+    static func announce(_ text: String, _ priority: NSAccessibilityPriorityLevel) {
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: priority.rawValue])
+    }
+
     static func value(after flag: String) -> String? {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
@@ -46,7 +76,8 @@ enum Helper {
 
 // MARK: - Ayudante de pausa
 
-/// Muestra la pausa y termina el proceso al acabar: código 0 = terminada (sola, al llegar a cero), 10 = pospuesta.
+/// Muestra la pausa y termina el proceso al acabar: código 0 = terminada (sola, al llegar a cero),
+/// 10 = pospuesta; 100 o más, pospuesta esos minutos menos 100.
 final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDelegate {
     private let windows = BreakWindows()
     private var timer: Timer?
@@ -77,6 +108,11 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                                   total: length),
                      remaining: remaining)
         sound = Sounds.play(.start)
+        // Un momento después, para que no lo tape lo que VoiceOver dice al aparecer la ventana.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self, !self.finishing else { return }
+            Helper.announce([idea.title, idea.message, self.windows.spokenStatus].filter { !$0.isEmpty }.joined(separator: ". "), .high)
+        }
 
         // Una revisión por segundo, justo cuando cambia el número.
         let next = startedAt.addingTimeInterval(Date().timeIntervalSince(startedAt).rounded(.up))
@@ -99,6 +135,7 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         windows.update(remaining: left)
         guard left <= 0, !finishing else { return }
         timer?.invalidate()
+        Helper.announce(L("Pausa completada"), .high)
         if staysOpen {
             // El paisaje se queda hasta que se pulse «Volver». El proceso principal debe saberlo para no tomarla por pegada.
             log("Pausa completada: espera el regreso")
@@ -127,10 +164,10 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         }
     }
 
-    func breakWindowsDidPostpone() {
+    func breakWindowsDidPostpone(minutes: Int?) {
         guard canPostpone, remaining > 0, !finishing else { return }
         windows.close()
-        exit(Helper.exitPostponed)
+        exit(minutes.map(Helper.exitPostponed(minutes:)) ?? Helper.exitPostponed)
     }
 
     /// Una pausa larga se puede terminar antes: cuenta como hecha.
@@ -160,6 +197,10 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                 self.windows.debugEscape()
             } else if cmd == "escUp" {
                 self.windows.debugEscape(.keyUp)
+            } else if cmd.hasPrefix("key:"), let code = UInt16(cmd.dropFirst(4)) {
+                self.windows.debugKey(code)
+            } else if cmd.hasPrefix("minutes:"), let minutes = Int(cmd.dropFirst(8)) {
+                self.breakWindowsDidPostpone(minutes: minutes)
             } else if cmd == "screens" {
                 self.windows.debugScreenChange()
             } else if cmd.hasPrefix("press:") {
@@ -286,6 +327,20 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         menu.delegate = self
         let status = NSMenuItem(title: Helper.value(after: Helper.statusArg) ?? "", action: nil, keyEquivalent: "")
         status.isEnabled = false
+        // Es informativo, no una opción apagada: macOS lo pondría en un gris que cuesta leer, y por eso va en una vista propia.
+        let label = NSTextField(labelWithString: status.title)
+        label.font = .menuFont(ofSize: 0)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let holder = NSView()
+        holder.autoresizingMask = .width
+        holder.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: holder.leadingAnchor, constant: 16),
+            holder.trailingAnchor.constraint(greaterThanOrEqualTo: label.trailingAnchor, constant: 16),
+            label.centerYAnchor.constraint(equalTo: holder.centerYAnchor),
+        ])
+        holder.frame.size = NSSize(width: label.intrinsicContentSize.width + 32, height: 24)
+        status.view = holder
         menu.addItem(status)
         menu.addItem(.separator())
         menu.addItem(item(L("Hacer una pausa ahora"), .startBreak, enabled: !onBreak))

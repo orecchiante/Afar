@@ -22,7 +22,7 @@ public struct BreakSettings: Equatable {
                 breakLengthSeconds: TimeInterval = 20,
                 postponeSeconds: TimeInterval = 60,
                 postponeLimit: Int = 1,
-                workingHoursEnabled: Bool = true,
+                workingHoursEnabled: Bool = false,
                 workDays: Set<Int> = Set(1...7),
                 workFromMinutes: Int = 600,
                 workToMinutes: Int = 1380,
@@ -112,6 +112,10 @@ public final class BreakScheduler {
     /// Pausas cortas hechas desde la última larga (o desde el último descanso de verdad).
     private var shortBreaks = 0
     private var isTestBreak = false
+    /// Cuánto dura la ausencia en curso, si ya basta para valer por la próxima pausa.
+    private var awaySeconds: TimeInterval?
+    /// Menos que esto puede ser leer sin tocar el Mac, y no una ausencia.
+    public static let shortAbsence: TimeInterval = 120
     /// Lo máximo que se espera a que se termine de escribir.
     public static let typingLimit: TimeInterval = 60
     /// Margen que se da al terminar la espera, para no saltar de golpe.
@@ -167,6 +171,15 @@ public final class BreakScheduler {
         }
         lastIdleWasReset = false
 
+        if isAway(for: idleSeconds, settings: settings), !isWatchingScreen(), !isBusy() {
+            // Nadie delante: la pausa no sale ante una silla vacía. Se decide al volver.
+            awaySeconds = idleSeconds
+            if now >= nextBreakAt { return false }
+        } else if awaySeconds != nil {
+            awaySeconds = nil
+            if creditAbsence(now: now, settings: settings) { return false }
+        }
+
         guard now >= nextBreakAt else { return false }
         if isBusy() {
             isWaiting = true
@@ -188,8 +201,26 @@ public final class BreakScheduler {
         if !settings.isWithinWorkingHours(now, calendar: calendar) { return .outsideWorkingHours }
         if isWaiting { return .waiting }
         if !settings.isWithinWorkingHours(nextBreakAt, calendar: calendar) { return .noMoreBreaks }
-        if lastIdleWasReset { return .idle }
+        if lastIdleWasReset || (awaySeconds != nil && isNear(now: now, settings: settings)) { return .idle }
         return .countingDown(remaining: max(0, nextBreakAt.timeIntervalSince(now)))
+    }
+
+    /// ¿Basta esta ausencia para valer por la próxima pausa?
+    private func isAway(for seconds: TimeInterval, settings: BreakSettings) -> Bool {
+        settings.idleResetEnabled && seconds >= max(Self.shortAbsence, settings.length(isLong: nextIsLong(settings: settings)))
+    }
+
+    /// Queda menos de la mitad del tiempo entre pausas.
+    private func isNear(now: Date, settings: BreakSettings) -> Bool {
+        nextBreakAt.timeIntervalSince(now) < settings.frequencySeconds / 2
+    }
+
+    /// Al volver de una ausencia: si la pausa ya tocaba o estaba cerca, vale por hecha. Si acababa de haber una, no cambia nada.
+    private func creditAbsence(now: Date, settings: BreakSettings) -> Bool {
+        guard isNear(now: now, settings: settings) else { return false }
+        if nextIsLong(settings: settings) || !settings.longBreakEnabled { shortBreaks = 0 } else { shortBreaks += 1 }
+        reset(now: now, settings: settings)
+        return true
     }
 
     /// ¿La próxima pausa es larga?
@@ -259,14 +290,18 @@ public final class BreakScheduler {
         postponesUsed = 0
         isWaiting = false
         isPending = false
+        awaySeconds = nil
     }
 
     /// El Mac despertó. Si el reposo duró al menos el tiempo de inactividad elegido, cuenta como
-    /// descanso y el contador empieza de cero.
+    /// descanso y el contador empieza de cero. Si duró menos, vale como cualquier ausencia corta.
     @discardableResult
     public func wake(now: Date, sleptSince: Date, settings: BreakSettings) -> Bool {
-        guard !isOnBreak, settings.idleResetEnabled,
-              now.timeIntervalSince(sleptSince) >= settings.idleResetSeconds else { return false }
+        let slept = now.timeIntervalSince(sleptSince)
+        guard !isOnBreak, settings.idleResetEnabled else { return false }
+        guard slept >= settings.idleResetSeconds else {
+            return isAway(for: slept, settings: settings) && creditAbsence(now: now, settings: settings)
+        }
         shortBreaks = 0
         reset(now: now, settings: settings)
         return true

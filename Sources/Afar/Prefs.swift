@@ -66,7 +66,7 @@ enum Prefs {
             breakLengthSeconds: 20.0,
             postponeSeconds: 60.0,
             postponeLimit: 1,
-            workingHoursEnabled: true,
+            workingHoursEnabled: false,
             workDays: "1234567",
             workFromMinutes: 600,
             workToMinutes: 1380,
@@ -90,6 +90,8 @@ enum Prefs {
             customColor: Palette.defaultCustomColor,
             debugIdleSeconds: 0.0,
         ])
+        // Hasta la 3.13 el horario venía encendido: quien ya usaba Afar lo conserva.
+        if saved[hasLaunched] != nil, saved[workingHoursEnabled] == nil { d.set(true, forKey: workingHoursEnabled) }
         // Hasta la 3.9, los colores de la costa se guardaban como si cada uno fuera un paisaje.
         let old = d.string(forKey: landscape) ?? ""
         if old == Palette.customID || Palette.coast.colors.contains(where: { $0.id == old }) {

@@ -270,7 +270,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 option(L("Mientras escribo, hasta 1 minuto"), Prefs.waitTyping),
             ]),
             quietAppsSection(),
-            section(L("Inactividad"), note: L("Ver un video no cuenta como ausencia."), [
+            section(L("Inactividad"), note: L("Si llevas unos minutos fuera cuando toca una pausa, cuenta como hecha. Ver un video no es una ausencia."), [
                 row(L("Reiniciar el contador si no uso el Mac"), idle),
                 idleRow,
             ]),

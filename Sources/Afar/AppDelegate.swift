@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if until > Date() { scheduler.pause(until: until) } // seguían detenidas al cerrarse la app
         // La primera vez se abren los ajustes, para que se sepa qué hace la app y dónde está.
         let isNew = !Prefs.d.bool(forKey: Prefs.hasLaunched) && !Prefs.d.bool(forKey: Prefs.loginItemConfigured)
+        if isNew { Prefs.d.set(false, forKey: Prefs.workingHoursEnabled) } // sin horario, hasta que se elija uno
         Prefs.d.set(true, forKey: Prefs.hasLaunched)
         setUpStatusItem()
         setUpLoginItemOnFirstRun()
@@ -69,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             delay = min(rest, max(0.2, start?.timeIntervalSinceNow ?? rest))
         case .idle, .countingDown:
             var next = scheduler.nextBreakAt
+            if status == .idle, next.timeIntervalSinceNow < 0 { break } // hay que esperar a que se vuelva al Mac
             if next.timeIntervalSinceNow < -0.5 { delay = 1; break } // esperando a que se termine de escribir
             if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
                 next -= Self.warnSeconds
@@ -109,8 +111,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                     Helper.pendingArg, scheduler.isPending ? "1" : "0"]) { [weak self] code in
             guard let self else { return }
             self.warnProcess = nil
-            let settings = Prefs.breakSettings
-            if code == Helper.exitPostponed, self.scheduler.postponeUpcoming(now: Date(), settings: settings) {
+            let settings = Helper.postponeSettings(code)
+            if let settings, self.scheduler.postponeUpcoming(now: Date(), settings: settings) {
                 log("POSPUESTA desde el aviso \(Int(settings.postponeSeconds)) s (usadas: \(self.scheduler.postponesUsed)/\(settings.postponeLimit))")
                 self.updateMenu()
             } else if code == Helper.exitStartNow, !self.scheduler.isOnBreak {
@@ -161,11 +163,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func breakHelperFinished(code: Int32) {
         breakProcess = nil
         waitingForReturn = nil
-        let settings = Prefs.breakSettings
-        if code == Helper.exitPostponed, scheduler.postpone(now: Date(), settings: settings) {
+        if let settings = Helper.postponeSettings(code), scheduler.postpone(now: Date(), settings: settings) {
             log("POSPUESTA \(Int(settings.postponeSeconds)) s (usadas: \(scheduler.postponesUsed)/\(settings.postponeLimit))")
         } else {
-            scheduler.endBreak(now: Date(), settings: settings)
+            scheduler.endBreak(now: Date(), settings: Prefs.breakSettings)
             log("PAUSA terminada")
         }
         updateMenu()

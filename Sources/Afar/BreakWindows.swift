@@ -2,7 +2,8 @@ import AppKit
 import AfarCore
 
 protocol BreakWindowsDelegate: AnyObject {
-    func breakWindowsDidPostpone()
+    /// `minutes`: los elegidos en el menú, o `nil` para el tiempo de los ajustes.
+    func breakWindowsDidPostpone(minutes: Int?)
     func breakWindowsDidFinishEarly()
     /// Se mantuvo pulsado Esc para salir.
     func breakWindowsDidExit()
@@ -79,10 +80,13 @@ final class BreakWindows {
             w.onEscape = { [weak self] in self?.escapePressed() }
             w.onEscapeReleased = { [weak self] in self?.cancelExit() }
             v.onPostpone = { [weak self, weak v] in
-                if content.canFinish || v?.isWaitingForReturn == true { self?.delegate?.breakWindowsDidFinishEarly() } else { self?.delegate?.breakWindowsDidPostpone() }
+                if content.canFinish || v?.isWaitingForReturn == true { self?.delegate?.breakWindowsDidFinishEarly() } else { self?.delegate?.breakWindowsDidPostpone(minutes: nil) }
             }
+            v.onPostponeMinutes = { [weak self] in self?.delegate?.breakWindowsDidPostpone(minutes: $0) }
             v.update(remaining: remaining)
+            w.title = content.title // lo lee VoiceOver
             w.contentView = v
+            w.onTab = { [weak v] in v?.focusNextButton() }
             w.orderFrontRegardless()
             v.landscape.start(remaining: remaining, total: content.total)
             windows.append(w)
@@ -90,6 +94,7 @@ final class BreakWindows {
         }
         NSApp.activate(ignoringOtherApps: true)
         windows.first?.makeKey()
+        windows.first?.makeFirstResponder(nil) // ningún botón elegido: la barra espaciadora podría venir de lo que se escribía
         if fadeIn > 0 { fade(to: 1, duration: fadeIn) }
     }
 
@@ -128,6 +133,19 @@ final class BreakWindows {
             isARepeat: false, keyCode: BreakWindow.escapeKey) else { return }
         w.sendEvent(e)
     }
+
+    /// Solo para pruebas: pulsa una tecla cualquiera.
+    func debugKey(_ code: UInt16) {
+        let text = [36: "\r", 48: "\t", 49: " "][code] ?? ""
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            guard let w = windows.first, let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: w.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code) else { return }
+            w.sendEvent(e)
+        }
+    }
+
+    /// Lo que falta y cómo salir, para VoiceOver.
+    var spokenStatus: String { views.first?.spokenStatus ?? "" }
 
     /// Solo para pruebas: describe los botones visibles y pulsa uno si está visible.
     func debugVisibleButtons() -> [String] { views.first?.visibleButtons() ?? [] }
@@ -170,8 +188,15 @@ private final class BreakWindow: NSWindow {
     static let escapeKey: UInt16 = 53
     var onEscape: (() -> Void)?
     var onEscapeReleased: (() -> Void)?
+    /// Tab elige un botón.
+    var onTab: (() -> Void)?
     override func keyDown(with event: NSEvent) { // sin pitido
-        if event.keyCode == Self.escapeKey, !event.isARepeat { onEscape?() }
+        guard !event.isARepeat else { return }
+        switch event.keyCode {
+        case Self.escapeKey: onEscape?()
+        case 48: onTab?()
+        default: break
+        }
     }
     override func keyUp(with event: NSEvent) { if event.keyCode == Self.escapeKey { onEscapeReleased?() } }
     override func resignKey() { // sin el teclado no llegaría el aviso de que se soltó
@@ -180,7 +205,7 @@ private final class BreakWindow: NSWindow {
     }
 }
 
-/// Botón translúcido sobre el paisaje.
+/// Botón translúcido sobre el paisaje. Sin título, es un círculo con una flecha.
 private final class GhostButton: NSButton {
     private let scale: CGFloat
 
@@ -192,13 +217,34 @@ private final class GhostButton: NSButton {
         layer?.cornerRadius = 20 * scale
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
-        if Prefs.increasesContrast {
-            layer?.borderWidth = 1.5 * scale
-            layer?.borderColor = .white
-        }
-        show(title)
+        layer?.borderColor = .white
+        focusRingType = .none // lo marca el borde
+        showBorder()
+        if title.isEmpty {
+            self.title = ""
+            imagePosition = .imageOnly
+            contentTintColor = .white
+            image = NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 14 * scale, weight: .semibold))
+        } else { show(title) }
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 40 * scale).isActive = true
+    }
+
+    private var isFocused = false { didSet { showBorder() } }
+    private func showBorder() { layer?.borderWidth = isFocused ? 3 * scale : Prefs.increasesContrast ? 1.5 * scale : 0 }
+    override var acceptsFirstResponder: Bool { isEnabled }
+    /// Con el botón elegido, lo pulsan la barra espaciadora o Intro. Lo demás (Esc, Tab) es cosa de la ventana.
+    override func keyDown(with event: NSEvent) {
+        if [49, 36, 76].contains(event.keyCode), !event.isARepeat { performClick(nil) } else { window?.keyDown(with: event) }
+    }
+    override func becomeFirstResponder() -> Bool {
+        isFocused = super.becomeFirstResponder()
+        return isFocused
+    }
+    override func resignFirstResponder() -> Bool {
+        isFocused = false
+        return super.resignFirstResponder()
     }
 
     func show(_ title: String) {
@@ -219,7 +265,7 @@ private final class GhostButton: NSButton {
     required init?(coder: NSCoder) { fatalError() }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: super.intrinsicContentSize.width + 40 * scale, height: 40 * scale)
+        NSSize(width: title.isEmpty ? 40 * scale : super.intrinsicContentSize.width + 40 * scale, height: 40 * scale)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -236,7 +282,10 @@ final class BreakContentView: NSView {
     var onPostpone: (() -> Void)?
     let landscape: LandscapeView
     private let countdown = NSTextField(labelWithString: "")
+    var onPostponeMinutes: ((Int) -> Void)?
     private let postponeButton: GhostButton
+    /// Para posponer otro tiempo.
+    private let moreButton: GhostButton
     /// Cómo salir, cuando no hay ningún botón que lo permita.
     private let exitHint = NSTextField(labelWithString: L("Mantén pulsado esc para salir"))
     private static var hintColor: NSColor { .white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.7) }
@@ -255,6 +304,7 @@ final class BreakContentView: NSView {
         staysOpen = content.staysOpen
         landscape = LandscapeView(palette: content.palette)
         postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
+        moreButton = GhostButton(title: "", scale: scale)
         super.init(frame: .zero)
         wantsLayer = true
         landscape.isMirrored = userInterfaceLayoutDirection == .rightToLeft // el texto va siempre sobre la loma
@@ -278,12 +328,19 @@ final class BreakContentView: NSView {
         postponeButton.isHidden = !content.canPostpone && !content.canFinish
         postponeButton.target = self
         postponeButton.action = #selector(postponeTapped)
+        moreButton.isHidden = !content.canPostpone
+        moreButton.target = self
+        moreButton.action = #selector(moreTapped)
+        moreButton.setAccessibilityLabel(L("Elegir cuánto posponer"))
+        let buttons = NSStackView(views: [postponeButton, moreButton])
+        buttons.spacing = 8 * scale
+        buttons.isHidden = postponeButton.isHidden
 
         exitHint.font = .systemFont(ofSize: 15 * scale, weight: .medium)
         exitHint.textColor = Self.hintColor
         exitHint.isHidden = !postponeButton.isHidden
 
-        let text = NSStackView(views: [title, message, postponeButton, exitHint])
+        let text = NSStackView(views: [title, message, buttons, exitHint])
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 8 * scale
@@ -325,10 +382,28 @@ final class BreakContentView: NSView {
         }
         postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && (remaining > postponeCutoff || isWaitingForReturn)
         guard postponeButton.isEnabled != postponeAvailable else { return }
-        postponeButton.isEnabled = postponeAvailable
-        postponeButton.alphaValue = postponeAvailable ? 1 : 0
-        postponeButton.setAccessibilityHidden(!postponeAvailable)
-        window?.invalidateCursorRects(for: postponeButton)
+        show(postponeButton, postponeAvailable)
+        show(moreButton, postponeAvailable && !isWaitingForReturn)
+    }
+
+    private func show(_ button: GhostButton, _ visible: Bool) {
+        if !visible, window?.firstResponder === button { window?.makeFirstResponder(nil) }
+        button.isEnabled = visible
+        button.alphaValue = visible ? 1 : 0
+        button.setAccessibilityHidden(!visible)
+        window?.invalidateCursorRects(for: button)
+    }
+
+    func focusNextButton() {
+        let buttons = [postponeButton, moreButton].filter { !$0.isHiddenOrHasHiddenAncestor && $0.isEnabled }
+        guard !buttons.isEmpty else { return }
+        let current = buttons.firstIndex { $0 === window?.firstResponder }
+        window?.makeFirstResponder(buttons[current.map { ($0 + 1) % buttons.count } ?? 0])
+    }
+
+    var spokenStatus: String {
+        let exit = postponeAvailable ? "\(postponeButton.title): esc" : exitHint.isHiddenOrHasHiddenAncestor ? "" : exitHint.stringValue
+        return [countdown.accessibilityLabel() ?? "", exit].filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
     var hasButton: Bool { postponeAvailable }
@@ -343,4 +418,13 @@ final class BreakContentView: NSView {
     }
 
     @objc private func postponeTapped() { postponeIfAvailable() }
+
+    @objc private func moreTapped() {
+        guard postponeAvailable, !isWaitingForReturn else { return }
+        // Hacia arriba: debajo no hay sitio.
+        let menu = Helper.postponeMenu(target: self, action: #selector(minutesChosen(_:)))
+        let up = menu.size.height + 8
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.isFlipped ? -up : moreButton.bounds.maxY + up), in: moreButton)
+    }
+    @objc private func minutesChosen(_ sender: NSMenuItem) { onPostponeMinutes?(sender.tag) }
 }

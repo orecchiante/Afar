@@ -13,7 +13,7 @@ final class BreakSchedulerTests: XCTestCase {
         cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))!
     }
 
-    let s = BreakSettings()
+    let s = BreakSettings(workingHoursEnabled: true)
 
     func testBreakAfterTwentyMinutes() {
         let t0 = at(12)
@@ -123,7 +123,76 @@ final class BreakSchedulerTests: XCTestCase {
     func testIdleBelowThresholdDoesNotReset() {
         let t0 = at(12)
         let sch = BreakScheduler(settings: s, now: t0)
-        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 599, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 119, settings: s, calendar: cal)) // leer un rato no es irse
+    }
+
+    func testShortAbsenceCountsAsBreak() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        // Toca la pausa y no hay nadie: no sale, ni al volver.
+        XCTAssertFalse(sch.tick(now: t0 + 1200, idleSeconds: 180, settings: s, calendar: cal))
+        XCTAssertEqual(sch.status(now: t0 + 1200, settings: s, calendar: cal), .idle)
+        XCTAssertFalse(sch.tick(now: t0 + 1230, idleSeconds: 210, settings: s, calendar: cal))
+        XCTAssertFalse(sch.tick(now: t0 + 1260, idleSeconds: 1, settings: s, calendar: cal))
+        XCTAssertFalse(sch.tick(now: t0 + 1260 + 1199, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 1260 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testAbsenceJustBeforeTheBreakCounts() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 1100, idleSeconds: 150, settings: s, calendar: cal)
+        XCTAssertFalse(sch.tick(now: t0 + 1130, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertFalse(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+        XCTAssertTrue(sch.tick(now: t0 + 2330, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testAbsenceRightAfterABreakChangesNothing() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        sch.tick(now: t0 + 300, idleSeconds: 200, settings: s, calendar: cal)
+        XCTAssertEqual(sch.status(now: t0 + 300, settings: s, calendar: cal), .countingDown(remaining: 900))
+        sch.tick(now: t0 + 330, idleSeconds: 0, settings: s, calendar: cal)
+        XCTAssertTrue(sch.tick(now: t0 + 1200, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testListeningOrWatchingIsNotAnAbsence() {
+        let t0 = at(12)
+        let call = BreakScheduler(settings: s, now: t0)
+        XCTAssertFalse(call.tick(now: t0 + 1200, idleSeconds: 400, isBusy: true, settings: s, calendar: cal))
+        XCTAssertEqual(call.status(now: t0 + 1200, settings: s, calendar: cal), .waiting)
+        let video = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(video.tick(now: t0 + 1200, idleSeconds: 400, isWatchingScreen: true, settings: s, calendar: cal))
+        var off = s
+        off.idleResetEnabled = false
+        let always = BreakScheduler(settings: off, now: t0)
+        XCTAssertTrue(always.tick(now: t0 + 1200, idleSeconds: 400, settings: off, calendar: cal))
+    }
+
+    func testAbsenceAndLongBreaks() {
+        var long = s
+        long.longBreakEnabled = true
+        long.longBreakEvery = 2
+        let sch = BreakScheduler(settings: long, now: at(12))
+        sch.tick(now: at(12, 20), idleSeconds: 180, settings: long, calendar: cal)
+        sch.tick(now: at(12, 21), idleSeconds: 0, settings: long, calendar: cal)
+        XCTAssertTrue(sch.nextIsLong(settings: long)) // valió por la corta
+        // Tres minutos no bastan para una larga de cinco; seis, sí.
+        XCTAssertTrue(sch.tick(now: at(12, 41), idleSeconds: 180, settings: long, calendar: cal))
+        XCTAssertFalse(sch.tick(now: at(12, 41), idleSeconds: 360, settings: long, calendar: cal))
+        XCTAssertFalse(sch.tick(now: at(12, 42), idleSeconds: 0, settings: long, calendar: cal))
+        XCTAssertFalse(sch.nextIsLong(settings: long))
+    }
+
+    func testShortSleepNearTheBreakCounts() {
+        let t0 = at(12)
+        let sch = BreakScheduler(settings: s, now: t0)
+        XCTAssertTrue(sch.wake(now: t0 + 1260, sleptSince: t0 + 960, settings: s))
+        XCTAssertFalse(sch.tick(now: t0 + 1261, idleSeconds: 0, settings: s, calendar: cal))
+    }
+
+    func testNoScheduleByDefault() {
+        XCTAssertTrue(BreakSettings().isWithinWorkingHours(at(4), calendar: cal))
     }
 
     func testWatchingScreenKeepsCounting() {

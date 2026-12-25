@@ -2,6 +2,14 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.14 — 2026-12-24
+- Si llevas dos minutos o más lejos del Mac cuando toca una pausa, o acabas de volver, cuenta como hecha: ya no sale ante una
+  silla vacía ni te recibe al sentarte.
+- Posponer 1, 5 o 15 minutos, desde la flecha junto a «Posponer», en el aviso y en la pausa.
+- Afar ya no viene con un horario puesto. Quien ya la usaba conserva el suyo.
+- VoiceOver dice la pausa al empezar y al terminar, y los botones de la pausa se pueden usar con Tab, espacio e Intro.
+- En el menú, cuándo toca la próxima pausa se lee mejor.
+
 ## 3.13 — 2026-12-24
 Ajustes de diseño según las guías de Apple:
 - Siempre se puede salir de una pausa: si no hay botón para posponer, basta con mantener pulsado Esc dos segundos.

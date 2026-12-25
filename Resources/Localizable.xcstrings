@@ -5006,6 +5006,89 @@
         }
       }
     },
+    "Elegir cuánto posponer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار مدة التأجيل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer der Verschiebung wählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how long to postpone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir cuánto posponer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir la durée du report"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कितनी देर टालना है, चुनें"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli di quanto rimandare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延期する時間を選択"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미룰 시간 선택"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher por quanto tempo adiar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать, на сколько отложить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择推迟时间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇延後時間"
+          }
+        }
+      }
+    },
     "Empezar": {
       "extractionState": "manual",
       "localizations": {
@@ -11895,6 +11978,89 @@
         }
       }
     },
+    "Si llevas unos minutos fuera cuando toca una pausa, cuenta como hecha. Ver un video no es una ausencia.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كنت بعيدًا منذ بضع دقائق عند موعد الاستراحة، فستُحسب كأنها تمت. مشاهدة فيديو لا تُعد غيابًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bist du schon ein paar Minuten weg, wenn eine Pause ansteht, gilt sie als gemacht. Ein Video anzusehen zählt nicht als Abwesenheit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you’ve been away for a few minutes when a break is due, it counts as taken. Watching a video isn’t being away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si llevas unos minutos fuera cuando toca una pausa, cuenta como hecha. Ver un video no es una ausencia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous êtes absent depuis quelques minutes à l’heure d’une pause, elle compte comme faite. Regarder une vidéo n’est pas une absence."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्रेक के समय अगर आप कुछ मिनट से दूर हैं, तो उसे लिया हुआ माना जाता है। वीडियो देखना गैरमौजूदगी नहीं है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se sei via da qualche minuto quando arriva una pausa, vale come fatta. Guardare un video non è un’assenza."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休憩の時間に数分前から離席していた場合は、休憩済みとみなします。動画の視聴は離席に含みません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴식 시간에 이미 몇 분간 자리를 비웠다면 휴식한 것으로 봅니다. 동영상 시청은 자리 비움이 아닙니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se você já estiver fora há alguns minutos na hora de uma pausa, ela conta como feita. Assistir a um vídeo não é ausência."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если к началу перерыва вас нет уже несколько минут, он считается выполненным. Просмотр видео — не отсутствие."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息时间到时，如果您已离开几分钟，则视为已休息。观看视频不算离开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息時間到時，如果你已離開幾分鐘，便視為已休息。觀看影片不算離開。"
+          }
+        }
+      }
+    },
     "Sin horario activo": {
       "extractionState": "manual",
       "localizations": {
@@ -13717,89 +13883,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "視窗"
-          }
-        }
-      }
-    },
-    "Ver un video no cuenta como ausencia.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مشاهدة فيديو لا تُعد غيابًا."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Video anzusehen zählt nicht als Abwesenheit."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watching a video doesn’t count as being away."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver un video no cuenta como ausencia."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regarder une vidéo ne compte pas comme une absence."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "वीडियो देखना गैरमौजूदगी नहीं माना जाता।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardare un video non conta come assenza."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "動画の視聴は離席とみなしません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "동영상 시청은 자리 비움으로 보지 않습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assistir a um vídeo não conta como ausência."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Просмотр видео не считается отсутствием."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "观看视频不算离开。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "觀看影片不算離開。"
           }
         }
       }

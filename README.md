@@ -20,15 +20,15 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
 ![Los cuatro paisajes: cordillera al amanecer, lago de día, costa al atardecer y desierto de noche](docs/img/escenarios.png)
 
 ## Qué hace
-- **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponer
-  o empezar ya.
+- **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponerla
+  (1, 5 o 15 minutos, o el tiempo que elijas) o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
   o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
 - **Siempre puedes salir.** Esc pospone la pausa y, si ya no se puede posponer, mantenerlo pulsado dos segundos la cierra.
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
   Puede quedarse en pantalla hasta que vuelvas.
 - **No repite siempre lo mismo.** Cada pausa trae una idea distinta: parpadear, soltar los hombros, respirar. O escribe la tuya.
-- **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar. Ver un video no cuenta como ausencia.
+- **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar, y si estabas lejos cuando tocaba una pausa, cuenta como hecha. Ver un video no cuenta como ausencia.
 - **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
 - **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. Cada paisaje
   tiene cuatro versiones de color, o una a partir del tuyo.
