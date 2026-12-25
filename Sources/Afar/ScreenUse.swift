@@ -5,8 +5,11 @@ import IOKit.pwr_mgt
 /// ¿Se está viendo algo en pantalla sin tocar el Mac (un video, una videollamada)?
 enum ScreenUse {
     static var isWatching: Bool {
-        keepsDisplayAwake && CGDisplayIsAsleep(CGMainDisplayID()) == 0 && !isLocked
+        keepsDisplayAwake && !isDisplayAsleep && !isLocked
     }
+
+    /// La pantalla está apagada: por inactividad, o porque macOS despertó el Mac un momento con la tapa cerrada.
+    static var isDisplayAsleep: Bool { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
 
     /// Los reproductores piden a macOS que no apague la pantalla mientras el video avanza.
     /// (Las apps que solo evitan el reposo del Mac usan otro aviso y no cuentan.)

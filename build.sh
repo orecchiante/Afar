@@ -26,10 +26,11 @@ BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 cp Resources/Sonidos/*.wav "$APP/Contents/Resources/"
 # Traducciones: una carpeta por idioma
 xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
+# Rutas completas en actool: lo atiende un servicio común, que puede seguir en la carpeta de otro proyecto.
 # Icono (Icon Composer → Assets.car para macOS 26+ y Afar.icns para versiones anteriores)
-xcrun actool Resources/Afar.icon --compile "$APP/Contents/Resources" --app-icon Afar \
+xcrun actool "$PWD/Resources/Afar.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon Afar \
   --platform macosx --minimum-deployment-target 14.0 \
-  --output-partial-info-plist build/icon-partial.plist >/dev/null
+  --output-partial-info-plist "$PWD/build/icon-partial.plist" >/dev/null
 codesign --force --sign - --options runtime "$APP"
 codesign --verify --verbose "$APP"
 echo "Listo: $APP (versión $VERSION, build $BUILD)"

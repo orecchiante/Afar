@@ -2,6 +2,15 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.21 — 2026-12-25
+- Icono nuevo en la pestaña «Apariencia»: el anterior se veía achatado al lado de los demás.
+- La ventana de ajustes gasta un tercio menos de memoria (de unos 57 a 38 MB), y la pausa, algo menos.
+- Si el menú falla, ya no se toma por una opción elegida: podía detener las pausas sin pedirlo.
+- El reposo del Mac cuenta como descanso aunque esté apagado «Reiniciar el contador si no uso el Mac».
+- Una llamada larga sin tocar el Mac ya no cuenta como ausencia, y no empiezan pausas con la pantalla apagada.
+- «Hasta mañana» acierta los días en que cambia la hora, y atrasar el reloj ya no deja horas sin pausas.
+- Un horario con la misma hora al empezar y al terminar vale por 24 horas.
+
 ## 3.20 — 2026-12-25
 - La pausa larga explica qué hace aunque esté apagada: «Cada 3 pausas, una de 5 min». Ahora está dentro de «Ritmo».
 - La ventana de ajustes es menos alta.

@@ -30,7 +30,8 @@ El proceso principal (icono y reloj, ~13 MB) nunca dibuja ventanas. La pausa (`-
 (`--settings`), el menú (`--menu`) y el aviso previo (`--warn`) se abren como procesos ayudantes que se cierran al terminar, así la
 memoria que cuesta dibujar se devuelve entera al sistema.
 
-La pausa ocupa ~20 MB mientras se ve (una ventana vacía ya ocupa ~10). El paisaje son formas y degradados:
+La pausa ocupa ~18 MB mientras se ve y los ajustes ~40 (vacías ya ocupan ~11 y ~22). Cada pestaña de los ajustes
+se construye al abrirla, y las ventanas usan sRGB, el espacio de los colores del paisaje, para no convertirlos. El paisaje son formas y degradados:
 no usar imágenes ni máscaras a pantalla completa, que con dos monitores la subían a 195 MB.
 Para medirla: `footprint <pid>` del proceso `Afar --break`.
 

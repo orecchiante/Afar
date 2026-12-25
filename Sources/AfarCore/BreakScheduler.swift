@@ -56,11 +56,11 @@ public struct BreakSettings: Equatable {
         let weekday = c.weekday ?? 1
         // «Hasta las 00:00» significa hasta medianoche.
         let workToMinutes = self.workToMinutes % 1440 == 0 ? 1440 : self.workToMinutes
-        if workFromMinutes <= workToMinutes {
+        if workFromMinutes < workToMinutes {
             return workDays.contains(weekday) && minutes >= workFromMinutes && minutes < workToMinutes
         }
         // Horario que cruza la medianoche (p. ej. 22:00–02:00): la parte de madrugada
-        // pertenece al día anterior.
+        // pertenece al día anterior. Con la misma hora al empezar y al terminar, son 24 horas.
         if minutes >= workFromMinutes { return workDays.contains(weekday) }
         if minutes < workToMinutes {
             let previous = weekday == 1 ? 7 : weekday - 1
@@ -116,6 +116,8 @@ public final class BreakScheduler {
     private var awaySeconds: TimeInterval?
     /// Menos que esto puede ser leer sin tocar el Mac, y no una ausencia.
     public static let shortAbsence: TimeInterval = 120
+    /// Lo máximo que se puede posponer una pausa.
+    public static let longestPostpone: TimeInterval = 1800
     /// Lo máximo que se espera a que se termine de escribir.
     public static let typingLimit: TimeInterval = 60
     /// Margen que se da al terminar la espera, para no saltar de golpe.
@@ -142,6 +144,11 @@ public final class BreakScheduler {
         if let until = pausedUntil {
             if now < until { return false }
             pausedUntil = nil
+            reset(now: now, settings: settings)
+        }
+
+        // Si alguien atrasa el reloj del Mac, la próxima pausa quedaría a horas de distancia.
+        if nextBreakAt.timeIntervalSince(now) > max(settings.frequencySeconds, settings.postponeSeconds, Self.longestPostpone) + 60 {
             reset(now: now, settings: settings)
         }
 
@@ -294,17 +301,24 @@ public final class BreakScheduler {
     }
 
     /// El Mac despertó. Si el reposo duró al menos el tiempo de inactividad elegido, cuenta como
-    /// descanso y el contador empieza de cero. Si duró menos, vale como cualquier ausencia corta.
+    /// descanso y el contador empieza de cero, aunque la inactividad esté apagada en los ajustes: con el Mac
+    /// en reposo no se estaba mirando la pantalla. Si duró menos, vale como cualquier ausencia corta.
     @discardableResult
     public func wake(now: Date, sleptSince: Date, settings: BreakSettings) -> Bool {
         let slept = now.timeIntervalSince(sleptSince)
-        guard !isOnBreak, settings.idleResetEnabled else { return false }
+        guard !isOnBreak else { return false }
         guard slept >= settings.idleResetSeconds else {
             return isAway(for: slept, settings: settings) && creditAbsence(now: now, settings: settings)
         }
         shortBreaks = 0
         reset(now: now, settings: settings)
         return true
+    }
+
+    /// La próxima medianoche. No vale sumar 24 horas: los días en que cambia la hora duran 23 o 25.
+    public static func tomorrow(after now: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: now)
+        return calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: today) ?? now.addingTimeInterval(86_400))
     }
 
     public func pause(until: Date) {

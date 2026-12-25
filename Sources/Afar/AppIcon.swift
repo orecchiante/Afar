@@ -17,11 +17,14 @@ enum AppIcon {
     /// Tras instalar una versión nueva se pierde el icono de color: hay que volver a ponerlo.
     static var needsRestore: Bool { hasCustomIcon == usesOriginal }
 
-    /// Icono del Dock mientras los ajustes están abiertos.
-    static func showInDock() {
-        NSApp.applicationIconImage = usesOriginal
-            ? Bundle.main.url(forResource: "Afar", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
-            : image(.current)
+    /// Icono del Dock mientras los ajustes están abiertos. Al abrirlos con el icono original no hay nada que cambiar.
+    static func showInDock(opening: Bool = false) {
+        if opening, usesOriginal, !hasCustomIcon { return }
+        autoreleasepool {
+            NSApp.applicationIconImage = usesOriginal
+                ? Bundle.main.url(forResource: "Afar", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
+                : image(.current, [256]) // lo más grande que muestra el Dock; el icono completo ocupaba 20 MB
+        }
     }
 
     /// Icono de la app en Finder, Spotlight y Aplicaciones.
@@ -31,9 +34,10 @@ enum AppIcon {
         log("Icono \(usesOriginal ? "original" : "según el paisaje"): \(ok ? "guardado" : "no se pudo guardar")")
     }
 
-    static func image(_ palette: Palette) -> NSImage {
-        let image = NSImage(size: NSSize(width: 512, height: 512))
-        for pixels in [16, 32, 64, 128, 256, 512, 1024] { image.addRepresentation(bitmap(palette, pixels)) }
+    static func image(_ palette: Palette, _ sizes: [Int] = [16, 32, 64, 128, 256, 512, 1024]) -> NSImage {
+        let side = CGFloat(sizes.last!) / 2
+        let image = NSImage(size: NSSize(width: side, height: side)) // para el Dock, macOS guarda una copia de este tamaño
+        for pixels in sizes { image.addRepresentation(bitmap(palette, pixels)) }
         return image
     }
 

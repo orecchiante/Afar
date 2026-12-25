@@ -180,10 +180,12 @@ struct Tone {
 
 /// Espacio OKLab: separa la luz del color como lo hace el ojo.
 extension NSColor {
+    /// De un valor sRGB a la cantidad de luz que representa.
+    fileprivate static func linear(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+
     var oklab: (l: CGFloat, a: CGFloat, b: CGFloat, alpha: CGFloat) {
         let c = usingColorSpace(.sRGB) ?? self
-        func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        let r = f(c.redComponent), g = f(c.greenComponent), b = f(c.blueComponent)
+        let r = Self.linear(c.redComponent), g = Self.linear(c.greenComponent), b = Self.linear(c.blueComponent)
         let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
         let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
         let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
@@ -206,8 +208,7 @@ extension NSColor {
     /// Luminosidad percibida (0 = negro, 1 = blanco), como en las guías de accesibilidad.
     var luminance: CGFloat {
         let c = usingColorSpace(.sRGB) ?? self
-        func f(_ v: CGFloat) -> CGFloat { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        return 0.2126 * f(c.redComponent) + 0.7152 * f(c.greenComponent) + 0.0722 * f(c.blueComponent)
+        return 0.2126 * Self.linear(c.redComponent) + 0.7152 * Self.linear(c.greenComponent) + 0.0722 * Self.linear(c.blueComponent)
     }
 
     func contrast(with other: NSColor) -> CGFloat {

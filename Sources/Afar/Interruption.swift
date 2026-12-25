@@ -21,6 +21,14 @@ enum Interruption {
         return nil
     }
 
+    /// Una llamada, aunque no se toque el Mac: quien habla sigue ahí.
+    static var isOnCall: Bool {
+        switch current {
+        case .call, .screenShared: return true
+        default: return false
+        }
+    }
+
     /// ¿Se está escribiendo ahora mismo? Solo se consulta hace cuánto se pulsó una tecla, no cuál.
     static var isTyping: Bool {
         guard Prefs.d.bool(forKey: Prefs.waitTyping) else { return false }

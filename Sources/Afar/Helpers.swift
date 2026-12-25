@@ -22,6 +22,7 @@ enum Helper {
     static let exitEnded: Int32 = 0
     static let exitPostponed: Int32 = 10
     static let exitStartNow: Int32 = 11
+    static let exitCrashed: Int32 = -1
     static let commandNotification = Notification.Name("io.github.orecchiante.afar.command")
     static let testBreakCommand = "testBreak"
     static let waitingForReturnCommand = "waitingForReturn"
@@ -311,6 +312,8 @@ final class MenuHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         let y = Double(Helper.value(after: Helper.yArg) ?? "") ?? 0
         let paused = Helper.value(after: Helper.pausedArg) == "1"
         let onBreak = Helper.value(after: Helper.onBreakArg) == "1"
+
+        Helper.whenParentExits { exit(MenuChoice.none.rawValue) }
 
         let menu = NSMenu()
         menu.autoenablesItems = false

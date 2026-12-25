@@ -15,6 +15,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private weak var quietAppsMenu: NSMenu?
     private var bindings: [ObjectIdentifier: (NSControl) -> Void] = [:]
     private var refreshers: [() -> Void] = []
+    /// Mientras se construye una pestaña no se cambia el alto de la ventana: se ajusta al mostrarla.
+    private var isBuildingPage = false
     private let d = UserDefaults.standard
     private static let contentWidth: CGFloat = 460
     private static let pageWidth = contentWidth + 40 // con los márgenes
@@ -59,58 +61,43 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     /// Solo para pruebas: «type:999» escribe en el primer campo sin pulsar Intro; también minimiza y cierra.
     func debug(_ command: String) {
-        if command.hasPrefix("type:") {
-            func firstField(_ v: NSView) -> NSTextField? {
-                if let f = v as? NSTextField, f.isEditable { return f }
-                return v.subviews.lazy.compactMap(firstField).first
+        func find<V: NSView>(_: V.Type, where matches: (V) -> Bool = { _ in true }) -> V? {
+            func search(_ v: NSView) -> V? {
+                if let v = v as? V, matches(v) { return v }
+                for sub in v.subviews { if let found = search(sub) { return found } }
+                return nil
             }
-            guard let root = window?.contentView, let field = firstField(root) else { return }
+            return window?.contentView.flatMap(search)
+        }
+        if let pane = ["pausas", "interrupciones", "appearance", "general"].firstIndex(of: command) {
+            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = pane
+        } else if command.hasPrefix("type:") {
+            guard let field = find(NSTextField.self, where: \.isEditable) else { return }
             window?.makeFirstResponder(field)
             field.currentEditor()?.selectAll(nil)
             field.currentEditor()?.insertText(String(command.dropFirst(5)))
-        } else if command == "appearance" {
-            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 2
-        } else if command == "general" {
-            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 3
-        } else if command == "interrupciones" {
-            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 1
-        } else if command == "pausas" {
-            (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
         } else if command.hasPrefix("height:"), let w = window, let h = Double(command.dropFirst(7)) {
             w.setFrame(NSRect(x: w.frame.minX, y: w.frame.maxY - h, width: w.frame.width, height: h), display: true)
         } else if command == "retina", let w = window, let area = NSScreen.screens.first(where: { $0.backingScaleFactor > 1 })?.visibleFrame {
             w.setFrameTopLeftPoint(NSPoint(x: area.minX + 60, y: area.maxY)) // para capturar con más detalle
         } else if command == "bottom" {
-            func find(_ v: NSView) -> NSScrollView? { v as? NSScrollView ?? v.subviews.lazy.compactMap(find).first }
-            if let s = window?.contentView.flatMap(find), let page = s.documentView { page.scroll(NSPoint(x: 0, y: page.frame.height)) }
+            if let s = find(NSScrollView.self), let page = s.documentView { page.scroll(NSPoint(x: 0, y: page.frame.height)) }
         } else if command == "size", let w = window {
             log("DEBUG tamaño \(w.frame) visible \(w.screen?.visibleFrame ?? .zero) mín \(w.contentMinSize) máx \(w.contentMaxSize) ajustable \(w.styleMask.contains(.resizable))")
         } else if command.hasPrefix("row:") {
             // Un clic de verdad en el nombre de una fila.
-            func find(_ v: NSView) -> NSTextField? {
-                if let f = v as? NSTextField, f.stringValue == command.dropFirst(4) { return f }
-                return v.subviews.lazy.compactMap(find).first
-            }
-            guard let w = window, let f = w.contentView.flatMap(find) else { return }
+            guard let w = window, let f = find(NSTextField.self, where: { $0.stringValue == command.dropFirst(4) }) else { return }
             let point = f.convert(NSPoint(x: f.bounds.midX, y: f.bounds.midY), to: nil)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 w.sendEvent(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
             }
         } else if command.hasPrefix("press:") {
-            func find(_ v: NSView) -> NSButton? {
-                if let b = v as? NSButton, b.title == command.dropFirst(6) { return b }
-                return v.subviews.lazy.compactMap(find).first
-            }
-            window?.contentView.flatMap(find)?.performClick(nil)
+            find(NSButton.self) { $0.title == command.dropFirst(6) }?.performClick(nil)
         } else if command.hasPrefix("up:") || command.hasPrefix("down:") {
             // Las flechas de un campo numérico.
             let up = command.hasPrefix("up:"), name = String(command.dropFirst(up ? 3 : 5))
-            func find(_ v: NSView) -> NSStepper? {
-                if let s = v as? NSStepper, s.accessibilityLabel() == name { return s }
-                return v.subviews.lazy.compactMap(find).first
-            }
-            guard let s = window?.contentView.flatMap(find) else { return }
+            guard let s = find(NSStepper.self, where: { $0.accessibilityLabel() == name }) else { return }
             s.doubleValue += up ? s.increment : -s.increment
             s.sendAction(s.action, to: s.target)
         } else if command == "fits" {
@@ -136,15 +123,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private func build() {
         let tabs = SettingsTabs()
         tabs.tabStyle = .toolbar
-        tabs.addTabViewItem(tab(L("Pausas"), symbol: "timer", breaksPage()))
-        tabs.addTabViewItem(tab(L("Interrupciones"), symbol: "hourglass", interruptionsPage()))
-        tabs.addTabViewItem(tab(L("Apariencia"), symbol: "sun.horizon", appearancePage()))
-        tabs.addTabViewItem(tab(L("General"), symbol: "gearshape", generalPage()))
+        tabs.addTabViewItem(tab(L("Pausas"), symbol: "timer") { [unowned self] in breaksPage() })
+        tabs.addTabViewItem(tab(L("Interrupciones"), symbol: "hourglass") { [unowned self] in interruptionsPage() })
+        tabs.addTabViewItem(tab(L("Apariencia"), symbol: "paintpalette") { [unowned self] in appearancePage() })
+        tabs.addTabViewItem(tab(L("General"), symbol: "gearshape") { [unowned self] in generalPage() })
 
         let last = d.integer(forKey: Prefs.settingsPane)
         if tabs.tabViewItems.indices.contains(last) { tabs.selectedTabViewItemIndex = last }
 
-        let w = NSWindow(contentViewController: tabs)
+        let w = SettingsWindow(contentViewController: tabs)
+        w.colorSpace = .sRGB // el de todos los colores de Afar: sin esto se preparan tablas para convertirlos al de la pantalla
         // Como en los ajustes de cualquier app de Mac, los botones amarillo y verde van atenuados.
         w.styleMask = [.titled, .closable, .resizable]
         w.standardWindowButton(.zoomButton)?.isEnabled = false
@@ -153,7 +141,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         w.isReleasedWhenClosed = false
         w.delegate = self
         window = w
-        refreshers.forEach { $0() }
+        AppIcon.showInDock(opening: true)
+        (tabs.tabViewItems[tabs.selectedTabViewItemIndex].viewController as? PageController)?.fillIfNeeded()
         w.layoutIfNeeded()
         fitToScreen()
         w.center()
@@ -167,13 +156,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             [weak self] _ in self?.fitToScreen()
         }
         w.initialFirstResponder = nil
-        DispatchQueue.main.async { w.makeFirstResponder(nil) } // que no aparezca un campo resaltado al abrir
     }
 
     /// Da a la ventana el alto de la pestaña abierta, sin pasar nunca del espacio libre entre la barra de menús y el Dock.
     /// Lo que no quepa se ve desplazando. El ancho es fijo; el alto se puede cambiar a mano.
     private func fitToScreen() {
-        guard let window, let content = window.contentView,
+        guard !isBuildingPage, let window, let content = window.contentView,
               let tabs = window.contentViewController as? NSTabViewController,
               let scroll = tabs.tabViewItems[tabs.selectedTabViewItemIndex].viewController?.view as? NSScrollView,
               let page = scroll.documentView,
@@ -193,7 +181,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         scroll.flashScrollers() // señal de que hay más abajo
     }
 
-    private func tab(_ title: String, symbol: String, _ sections: [NSView]) -> NSTabViewItem {
+    /// Cada pestaña se construye al abrirla: las que no se miran no gastan memoria.
+    private func tab(_ title: String, symbol: String, _ sections: @escaping () -> [NSView]) -> NSTabViewItem {
+        let vc = PageController { [unowned self] scroll in
+            isBuildingPage = true
+            defer { isBuildingPage = false }
+            let old = refreshers.count
+            fill(scroll, with: sections())
+            refreshers[old...].forEach { $0() }
+        }
+        vc.title = title
+        let item = NSTabViewItem(viewController: vc)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        return item
+    }
+
+    private func fill(_ scroll: NSScrollView, with sections: [NSView]) {
         let stack = NSStackView(views: sections)
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -208,7 +212,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
         ] + sections.map { $0.widthAnchor.constraint(equalToConstant: Self.contentWidth) })
-        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: NSSize(width: Self.pageWidth, height: 400)))
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -220,13 +223,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             container.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
             container.widthAnchor.constraint(equalToConstant: Self.pageWidth),
         ])
-        let vc = NSViewController()
-        vc.view = scroll
-        vc.title = title
-        let item = NSTabViewItem(viewController: vc)
-        item.label = title
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
-        return item
     }
 
     private func breaksPage() -> [NSView] {
@@ -323,15 +319,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return card
     }
 
+    /// Una hora guardada en minutos desde medianoche, en el día de hoy.
+    private func time(_ key: String) -> Date {
+        let m = d.integer(forKey: key) % 1440
+        return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+    }
+
     /// «Lu Ma Mi · 10:00–23:00», o nada si no hay horario.
     private var scheduleText: String {
         guard d.bool(forKey: Prefs.workingHoursEnabled) else { return "" }
         let calendar = Calendar.current, active = d.string(forKey: Prefs.workDays) ?? ""
         let days = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 }.filter { active.contains(String($0 + 1)) }
-        let times = [Prefs.workFromMinutes, Prefs.workToMinutes].map { key -> String in
-            let m = d.integer(forKey: key) % 1440
-            return timeText(calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date())
-        }.joined(separator: "–")
+        if days.isEmpty { return L("Sin horario activo") }
+        let times = [Prefs.workFromMinutes, Prefs.workToMinutes].map { timeText(time($0)) }.joined(separator: "–")
         return days.count == 7 ? times : days.map { Self.dayName(calendar.shortStandaloneWeekdaySymbols[$0]) }.joined(separator: " ") + " · " + times
     }
 
@@ -419,7 +419,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         add.setAccessibilityLabel(L("Agregar una app"))
         add.menu?.delegate = self
         quietAppsMenu = add.menu
-        fillQuietAppsMenu()
+        add.addItem(withTitle: L("Elegir")) // lo que muestra el botón; las apps y sus iconos se buscan al abrir el menú
 
         var shown: [String]?
         refreshers.append { [weak self] in
@@ -797,10 +797,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             let c = Calendar.current.dateComponents([.hour, .minute], from: ($0 as! NSDatePicker).dateValue)
             d.set((c.hour ?? 0) * 60 + (c.minute ?? 0), forKey: key)
         }
-        refreshers.append { [d] in
-            let m = d.integer(forKey: key) % 1440
-            p.dateValue = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
-        }
+        refreshers.append { [weak self] in if let self { p.dateValue = self.time(key) } }
         return FieldBox(p)
     }
 
@@ -897,7 +894,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
         let places = [(Palette.automaticID, L("Según la hora"))] + Palette.places.map { ($0.id, $0.name) }
         let placeSwatches = places.map { id, name in
-            let s = LandscapeSwatch(scenes: id == Palette.automaticID ? 4 : 1)
+            let s = LandscapeSwatch()
             s.show(id, name)
             bind(s) { [d] in d.set(($0 as! LandscapeSwatch).id, forKey: Prefs.landscape) }
             return s
@@ -948,13 +945,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             well.isHidden = p?.chosen != Palette.customID
             let key = p.map { $0.id + $0.chosen + $0.customColor } ?? Palette.automaticID
             guard shown != key else { return } // no redibujar si no cambió
+            if !shown.isEmpty { self?.updateIcon() } // al abrir la pestaña el icono ya es el que corresponde
             shown = key
             note.stringValue = p == nil
                 ? L("Cordillera por la mañana, lago de día, costa al atardecer y desierto de noche. El icono de Afar no cambia.")
                 : L("También cambia el icono de Afar.")
             preview.palette = .current
             preview.setProgress(preview.bestMoment)
-            self?.updateIcon()
             if colorBox.isHidden != (p == nil) {
                 colorBox.isHidden = p == nil
                 self?.fitToScreen()
@@ -992,6 +989,33 @@ private final class SettingsTabs: NSTabViewController {
             self?.view.window?.makeFirstResponder(nil)
             self?.onSelect?()
         }
+    }
+}
+
+/// No elige ningún campo al abrirse. Si lo hiciera aparecería resaltado y macOS cargaría el autorrelleno, con otra ventana oculta.
+private final class SettingsWindow: NSWindow {
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool { super.makeFirstResponder(isVisible ? responder : nil) }
+}
+
+/// Pestaña que se construye justo antes de mostrarse. No sirve hacerlo en `loadView`: macOS lo llama
+/// también para la primera pestaña, aunque se abra otra.
+private final class PageController: NSViewController {
+    private var fill: ((NSScrollView) -> Void)?
+    init(fill: @escaping (NSScrollView) -> Void) {
+        self.fill = fill
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() { view = NSScrollView(frame: NSRect(x: 0, y: 0, width: 500, height: 400)) }
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        fillIfNeeded()
+    }
+    func fillIfNeeded() {
+        guard let fill, let scroll = view as? NSScrollView else { return }
+        self.fill = nil
+        autoreleasepool { fill(scroll) }
     }
 }
 
@@ -1126,24 +1150,52 @@ private final class CreamButton: NSButton {
     }
 }
 
+/// Opción con dibujo: la elegida lleva un borde. Quien hereda pone su dibujo en `scene`.
+private class PictureChoice: NSButton {
+    let scene: NSView
+    private let radius: CGFloat
+    override var state: NSControl.StateValue { didSet { needsDisplay = true } }
+
+    init(scene: NSView, radius: CGFloat) {
+        self.scene = scene
+        self.radius = radius
+        super.init(frame: .zero)
+        setButtonType(.radio)
+        wantsLayer = true
+        scene.wantsLayer = true
+        scene.layer?.masksToBounds = true
+        scene.layer?.cornerRadius = radius - 2
+        scene.layer?.cornerCurve = .continuous
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func outline(_ r: NSRect) -> NSBezierPath { NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius) }
+    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { outline(bounds).fill() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard state == .on else { return }
+        NSColor.controlAccentColor.setStroke()
+        let ring = outline(scene.frame.insetBy(dx: -2, dy: -2))
+        ring.lineWidth = 2
+        ring.stroke()
+    }
+}
+
 /// Tarjeta para elegir cuánto se deja posponer: el paisaje en pequeño, con las veces que deja.
-private final class StrictnessChoice: NSButton {
+private final class StrictnessChoice: PictureChoice {
     /// Veces que deja posponer: 0, 1 o más.
     let limit: Int
-    private let scene = LandscapeView(palette: .current)
+    private let landscape = LandscapeView(palette: .current)
     private let marks = NSStackView()
     private let detail = NSTextField(wrappingLabelWithString: "")
     private var drawn = ""
-    override var state: NSControl.StateValue { didSet { needsDisplay = true } }
 
     init(limit: Int, name: String) {
         self.limit = limit
-        super.init(frame: .zero)
+        super.init(scene: landscape, radius: 10)
         title = name
-        setButtonType(.radio)
-        wantsLayer = true
-        scene.layer?.cornerRadius = 8
-        scene.layer?.cornerCurve = .continuous
         marks.spacing = 4
         let caption = NSTextField(labelWithString: name)
         caption.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
@@ -1177,8 +1229,8 @@ private final class StrictnessChoice: NSButton {
         drawn = key
         detail.stringValue = text
         setAccessibilityLabel(title + ". " + text)
-        scene.palette = palette
-        scene.setProgress(scene.bestMoment)
+        landscape.palette = palette
+        landscape.setProgress(landscape.bestMoment)
         marks.arrangedSubviews.forEach { $0.removeFromSuperview() }
         marks.addArrangedSubview(Self.mark(times == 0 ? nil : "×\(times)"))
     }
@@ -1210,60 +1262,45 @@ private final class StrictnessChoice: NSButton {
         ])
         return pill
     }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
-    override var focusRingMaskBounds: NSRect { bounds }
-    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill() }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard state == .on else { return }
-        NSColor.controlAccentColor.setStroke()
-        let ring = NSBezierPath(roundedRect: scene.frame.insetBy(dx: -2, dy: -2), xRadius: 10, yRadius: 10)
-        ring.lineWidth = 2
-        ring.stroke()
-    }
 }
 
 /// Muestra pequeña de un paisaje, o de varios en franjas; la elegida lleva un borde.
-private final class LandscapeSwatch: NSButton {
+private final class LandscapeSwatch: PictureChoice {
     private(set) var id = ""
     private let caption = NSTextField(labelWithString: "")
     private static let width: CGFloat = 84
-    private let scene = NSView()
-    private let views: [LandscapeView]
     private var drawn = ""
     var palettes: [Palette] = [] {
         didSet {
             let key = palettes.map { $0.scene.rawValue + $0.sky.hexString + $0.zenith.hexString + $0.nearRidge.hexString }.joined()
             guard key != drawn else { return }
             drawn = key
-            for (view, palette) in zip(views, palettes) {
-                view.palette = palette
-                view.setProgress(palette.scene == .coast ? 0 : view.bestMoment)
-            }
+            scene.layer?.contents = autoreleasepool { Self.picture(palettes) }
         }
     }
-    override var state: NSControl.StateValue { didSet { needsDisplay = true } }
 
-    init(scenes: Int = 1) {
-        views = (0..<scenes).map { _ in LandscapeView(palette: Palette.coast.colors[0].palette) }
-        super.init(frame: .zero)
-        setButtonType(.radio)
-        wantsLayer = true
-        scene.wantsLayer = true
-        scene.layer?.masksToBounds = true
-        scene.layer?.cornerRadius = 7
-        scene.layer?.cornerCurve = .continuous
-        // Cada franja deja ver un trozo distinto de su paisaje, dibujado al tamaño de la muestra entera.
-        let full = NSSize(width: Self.width - 6, height: 44), strip = full.width / CGFloat(scenes)
-        for (i, view) in views.enumerated() {
-            let window = NSView(frame: NSRect(x: strip * CGFloat(i), y: 0, width: strip, height: full.height))
-            window.wantsLayer = true
-            window.layer?.masksToBounds = true
-            view.frame = NSRect(x: scenes == 1 ? 0 : -(full.width - strip) * 0.6, y: 0, width: full.width, height: full.height)
-            window.addSubview(view)
-            scene.addSubview(window)
+    /// Los paisajes en franjas, como imagen: a este tamaño ocupa 55 KB, y las capas de tantos paisajes a la vez, varios MB.
+    /// Cada franja deja ver un trozo distinto del suyo, dibujado al tamaño de la muestra entera.
+    private static func picture(_ palettes: [Palette]) -> CGImage? {
+        let full = NSSize(width: width - 6, height: 44), strip = full.width / CGFloat(palettes.count), scale: CGFloat = 2
+        guard let ctx = CGContext(data: nil, width: Int(full.width * scale), height: Int(full.height * scale), bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.scaleBy(x: scale, y: scale)
+        for (i, palette) in palettes.enumerated() {
+            let view = LandscapeView(palette: palette)
+            view.frame.size = full
+            view.setProgress(palette.scene == .coast ? 0 : view.bestMoment)
+            ctx.saveGState()
+            ctx.clip(to: CGRect(x: strip * CGFloat(i), y: 0, width: strip, height: full.height))
+            ctx.translateBy(x: strip * CGFloat(i) - (palettes.count == 1 ? 0 : (full.width - strip) * 0.6), y: 0)
+            view.layer?.render(in: ctx)
+            ctx.restoreGState()
         }
+        return ctx.makeImage()
+    }
+
+    init() {
+        super.init(scene: NSView(), radius: 9)
         caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         caption.setAccessibilityElement(false)
         for v in [scene, caption] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
@@ -1287,17 +1324,5 @@ private final class LandscapeSwatch: NSButton {
         caption.stringValue = name
         toolTip = name
         setAccessibilityLabel(name)
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
-    override var focusRingMaskBounds: NSRect { bounds }
-    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9).fill() }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard state == .on else { return }
-        NSColor.controlAccentColor.setStroke()
-        let ring = NSBezierPath(roundedRect: scene.frame.insetBy(dx: -2, dy: -2), xRadius: 9, yRadius: 9)
-        ring.lineWidth = 2
-        ring.stroke()
     }
 }

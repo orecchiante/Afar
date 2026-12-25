@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .idle, .countingDown:
             var next = scheduler.nextBreakAt
             if status == .idle, next.timeIntervalSinceNow < 0 { break } // hay que esperar a que se vuelva al Mac
+            if next.timeIntervalSinceNow < 0, ScreenUse.isDisplayAsleep { break } // nadie vería la pausa
             if next.timeIntervalSinceNow < -0.5 { delay = 1; break } // esperando a que se termine de escribir
             if Prefs.d.bool(forKey: Prefs.warnBefore), next.timeIntervalSinceNow > Self.warnSeconds {
                 next -= Self.warnSeconds
@@ -87,9 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date()
         let settings = Prefs.breakSettings
         if scheduler.tick(now: now, idleSeconds: idleSeconds,
-                          isWatchingScreen: ScreenUse.isWatching,
+                          isWatchingScreen: ScreenUse.isWatching || Interruption.isOnCall,
                           isBusy: Interruption.current != nil,
-                          isTyping: Interruption.isTyping, settings: settings) {
+                          isTyping: Interruption.isTyping, settings: settings), !ScreenUse.isDisplayAsleep {
             beginBreak()
         }
         updateMenu()
@@ -179,7 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.executableURL = exe
         p.arguments = arguments
         p.terminationHandler = { proc in
-            let code = proc.terminationStatus
+            // Si se cayó o la cerró macOS, el código es el número de la señal: no es algo que se haya elegido.
+            let code = proc.terminationReason == .exit ? proc.terminationStatus : Helper.exitCrashed
             DispatchQueue.main.async { onExit(code) }
         }
         do {
@@ -334,7 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func pauseBreaks(minutes: Int?) {
         let now = Date()
         let until = minutes.map { now.addingTimeInterval(TimeInterval($0 * 60)) }
-            ?? Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
+            ?? BreakScheduler.tomorrow(after: now)
         scheduler.pause(until: until)
         Prefs.d.set(until.timeIntervalSince1970, forKey: Prefs.pausedUntil)
         log(pausedText(until))
@@ -371,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         breakProcess?.terminate()
-        settingsProcess?.terminate()
+        // Los ajustes se cierran solos al terminar este proceso, guardando antes lo que se estuviera escribiendo.
         menuProcess?.terminate()
         warnProcess?.terminate()
     }
@@ -431,7 +433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("io.github.orecchiante.afar.debug"), object: nil, queue: .main
+            forName: Helper.debugNotification, object: nil, queue: .main
         ) { [weak self] note in
             guard let self, let cmd = note.object as? String else { return }
             switch cmd {

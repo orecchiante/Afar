@@ -108,20 +108,25 @@ enum Prefs {
     }
 
     static var breakSettings: BreakSettings {
-        BreakSettings(
-            frequencySeconds: max(10, d.double(forKey: frequencySeconds)),
-            breakLengthSeconds: max(1, d.double(forKey: breakLengthSeconds)),
-            postponeSeconds: max(5, d.double(forKey: postponeSeconds)),
+        /// Un valor dañado (texto, cero, negativo) se cambia por el de fábrica; uno enorme, por el máximo.
+        func seconds(_ key: String, _ range: ClosedRange<Double>, normal: Double) -> Double {
+            let v = d.double(forKey: key)
+            return v >= range.lowerBound ? min(v, range.upperBound) : normal
+        }
+        return BreakSettings(
+            frequencySeconds: seconds(frequencySeconds, 10...10_800, normal: 1200),
+            breakLengthSeconds: seconds(breakLengthSeconds, 1...600, normal: 20),
+            postponeSeconds: seconds(postponeSeconds, 5...BreakScheduler.longestPostpone, normal: 60),
             postponeLimit: max(0, d.integer(forKey: postponeLimit)),
             workingHoursEnabled: d.bool(forKey: workingHoursEnabled),
             workDays: Set((d.string(forKey: workDays) ?? "").compactMap { $0.wholeNumberValue }),
             workFromMinutes: d.integer(forKey: workFromMinutes),
             workToMinutes: d.integer(forKey: workToMinutes),
             idleResetEnabled: d.bool(forKey: idleResetEnabled),
-            idleResetSeconds: max(10, d.double(forKey: idleResetSeconds)),
+            idleResetSeconds: seconds(idleResetSeconds, 10...86_400, normal: 600),
             longBreakEnabled: d.bool(forKey: longBreakEnabled),
             longBreakEvery: max(2, d.integer(forKey: longBreakEvery)),
-            longBreakLengthSeconds: max(1, d.double(forKey: longBreakSeconds))
+            longBreakLengthSeconds: seconds(longBreakSeconds, 1...1800, normal: 300)
         )
     }
 }

@@ -52,7 +52,7 @@ final class BreakWindows {
 
     /// Si a mitad de la pausa se conecta un monitor o cambia la resolución, vuelve a cubrirlo todo y el tiempo sigue igual.
     private func coverScreens() {
-        guard let content, !windows.isEmpty, !isFadingOut, covered != NSScreen.screens.map(\.frame) else { return }
+        guard let content, !windows.isEmpty, !isFadingOut, !NSScreen.screens.isEmpty, covered != NSScreen.screens.map(\.frame) else { return }
         let old = windows
         windows = []
         views = []
@@ -68,6 +68,7 @@ final class BreakWindows {
         for screen in [main].compactMap({ $0 }) + NSScreen.screens.filter({ $0 != main }) {
             let w = BreakWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             w.setFrame(screen.frame, display: false)
+            w.colorSpace = .sRGB // el de los colores del paisaje: así no se preparan tablas para convertirlos al de cada pantalla
             w.level = .screenSaver
             w.backgroundColor = content.palette.nearRidge
             w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
