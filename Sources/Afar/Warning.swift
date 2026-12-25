@@ -1,18 +1,18 @@
 import AppKit
 import AfarCore
 
-/// Aviso pequeño, arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
-/// Se va llenando con el color del paisaje: lleno = empieza la pausa.
+/// Tarjeta arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
+/// Lleva el paisaje con el que empezará la pausa y una barra de su color: llena = empieza.
 /// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 11 = empezar ya;
 /// más de 100 = posponer esos minutos menos 100.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var panels: [NSPanel] = []
     private var labels: [NSTextField] = []
     private var buttons: [NSButton] = []
-    private var backs: [WarningBackground] = []
+    private var bars: [TimeBar] = []
     /// Cuánto dura el aviso completo, en segundos. Lo usa también el proceso principal para saber cuándo abrirlo.
     static let duration: TimeInterval = 10
-    private static let height: CGFloat = 56, side: CGFloat = 20, buttonInset: CGFloat = 10
+    private static let inset: CGFloat = 12, gap: CGFloat = 16, buttonHeight: CGFloat = 34
     private var timer: Timer?
     private let date = Date(timeIntervalSince1970: TimeInterval(Helper.value(after: Helper.atArg) ?? "") ?? 0)
     private let canPostpone = Helper.value(after: Helper.canPostponeArg) == "1"
@@ -27,7 +27,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         for screen in NSScreen.screens { panels.append(makePanel(on: screen)) }
         update()
         panels.forEach { $0.orderFrontRegardless() }
-        backs.forEach { $0.fill(until: date, total: Self.duration) }
+        bars.forEach { $0.fill(until: date, total: Self.duration) }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             panels.forEach { $0.animator().alphaValue = 1 }
@@ -44,10 +44,9 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
     private func makePanel(on screen: NSScreen) -> NSPanel {
         let label = NSTextField(labelWithString: "")
-        label.font = .monospacedDigitSystemFont(ofSize: 18, weight: .semibold)
-        // Ancho fijo, para que nada se mueva al cambiar el número. Con una cifra sobran unos puntos a cada
-        // lado del texto; los márgenes de alrededor ya los descuentan.
-        label.alignment = .center
+        label.font = .monospacedDigitSystemFont(ofSize: 19, weight: .semibold)
+        // Ancho fijo, para que nada se mueva al cambiar el número.
+        label.alignment = .natural
         let widest = (isTypingWait ? [text(0)] : [text(10), text(0)]).map { string -> CGFloat in
             label.stringValue = string
             return label.intrinsicContentSize.width
@@ -55,41 +54,51 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         label.widthAnchor.constraint(equalToConstant: widest.rounded(.up)).isActive = true
         labels.append(label)
 
-        let icon = NSImageView(image: AppDelegate.menuBarIcon())
-        icon.imageScaling = .scaleProportionallyUpOrDown
-        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: 24), icon.heightAnchor.constraint(equalToConstant: 24)])
-        let row = NSStackView(views: [icon, label])
-        row.spacing = 6
         let start = pill(L("Empezar"), #selector(startNow), help: L("Hacer una pausa ahora"))
         start.isProminent = true
-        row.addArrangedSubview(start)
-        row.setCustomSpacing(14, after: label)
+        let row = NSStackView(views: [start])
+        row.spacing = 6
         if canPostpone {
-            // «Posponer (1) (3) (5) (15) min»: todos los tiempos a la vista, a un clic.
-            let title = NSTextField(labelWithString: L("Posponer")), unit = NSTextField(labelWithString: Helper.minuteUnit)
-            for text in [title, unit] {
-                text.font = .systemFont(ofSize: 14, weight: .medium)
-                text.setAccessibilityElement(false) // cada botón ya dice «Posponer 5 minutos»
-            }
+            let title = NSTextField(labelWithString: L("Posponer"))
+            title.font = .systemFont(ofSize: 14, weight: .medium)
+            title.setAccessibilityElement(false) // cada botón ya dice «Posponer 5 minutos»
             row.addArrangedSubview(title)
-            row.setCustomSpacing(16, after: start)
+            row.setCustomSpacing(Self.gap, after: start)
+            row.setCustomSpacing(8, after: title)
             for minutes in Self.postponeChoices {
-                let time = pill(minutes.formatted(), #selector(postpone(_:)), help: L("Posponer %@", L("%lld minutos", minutes)))
+                let name = Measurement(value: Double(minutes), unit: UnitDuration.minutes).formatted(.measurement(width: .abbreviated))
+                let time = pill(name, #selector(postpone(_:)), help: L("Posponer %@", L("%lld minutos", minutes)))
                 time.tag = minutes
                 row.addArrangedSubview(time)
             }
-            row.addArrangedSubview(unit)
         }
-        row.translatesAutoresizingMaskIntoConstraints = false
+        let bar = TimeBar()
+        bars.append(bar)
+        let column = NSStackView(views: [label, bar, row])
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 9
+        column.setCustomSpacing(12, after: bar)
+
+        let scene = LandscapeView(palette: .current)
+        scene.setProgress(0) // tal como empezará la pausa
+        scene.layer?.cornerRadius = 14
+        scene.layer?.cornerCurve = .continuous
         let back = WarningBackground()
-        backs.append(back)
-        back.addSubview(row)
+        for v in [scene, column] { v.translatesAutoresizingMaskIntoConstraints = false; back.addSubview(v) }
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: back.leadingAnchor, constant: Self.side),
-            row.centerYAnchor.constraint(equalTo: back.centerYAnchor),
+            scene.leadingAnchor.constraint(equalTo: back.leadingAnchor, constant: Self.inset),
+            scene.topAnchor.constraint(equalTo: back.topAnchor, constant: Self.inset),
+            scene.bottomAnchor.constraint(equalTo: back.bottomAnchor, constant: -Self.inset),
+            scene.widthAnchor.constraint(equalToConstant: 136),
+            column.leadingAnchor.constraint(equalTo: scene.trailingAnchor, constant: Self.gap),
+            column.topAnchor.constraint(equalTo: scene.topAnchor, constant: 2),
+            column.bottomAnchor.constraint(equalTo: scene.bottomAnchor, constant: -2),
+            column.trailingAnchor.constraint(equalTo: back.trailingAnchor, constant: -Self.gap),
+            bar.widthAnchor.constraint(equalTo: column.widthAnchor),
         ])
 
-        let size = NSSize(width: row.fittingSize.width + Self.side + (canPostpone ? Self.side : Self.buttonInset), height: Self.height)
+        let size = back.fittingSize
         let area = screen.visibleFrame
         let p = NSPanel(contentRect: NSRect(x: (area.midX - size.width / 2).rounded(), y: area.maxY - size.height - 12,
                                             width: size.width, height: size.height),
@@ -113,8 +122,8 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private func pill(_ title: String, _ action: Selector, help: String) -> PillButton {
         let button = PillButton(title: title, target: self, action: action)
         button.isBordered = false
-        button.font = .systemFont(ofSize: 15, weight: .medium)
-        button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
+        button.font = .systemFont(ofSize: 14, weight: .medium)
+        button.heightAnchor.constraint(equalToConstant: Self.buttonHeight).isActive = true
         button.toolTip = help
         button.setAccessibilityLabel(help)
         buttons.append(button)
@@ -146,11 +155,11 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private func showTypingWait() {
         isTypingWait = true
         panels.forEach { $0.orderOut(nil) }
-        panels = []; labels = []; buttons = []; backs = []
+        panels = []; labels = []; buttons = []; bars = []
         for screen in NSScreen.screens { panels.append(makePanel(on: screen)) }
         labels.forEach { $0.stringValue = text(0) }
         panels.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
-        backs.forEach { $0.fill(until: date, total: Self.duration) }
+        bars.forEach { $0.fill(until: date, total: Self.duration) }
     }
 
     @objc private func startNow() { exit(Helper.exitStartNow) }
@@ -176,13 +185,13 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Botón en forma de píldora; con una o dos cifras, un círculo. El principal va relleno, al revés que el fondo.
+/// Botón en forma de píldora. El principal va relleno, al revés que el fondo.
 /// Responde al primer clic aunque se esté usando otra app.
 private final class PillButton: NSButton {
-    var isProminent = false { didSet { invalidateIntrinsicContentSize() } }
+    var isProminent = false
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.count < 3 && !isProminent ? 36 : attributedTitle.size().width.rounded(.up) + 32, height: super.intrinsicContentSize.height)
+        NSSize(width: attributedTitle.size().width.rounded(.up) + (isProminent ? 36 : 26), height: super.intrinsicContentSize.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -217,32 +226,51 @@ extension NSAppearance {
     var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
 }
 
-/// Fondo sólido con borde fino, que se distingue igual sobre ventanas claras y oscuras, y que se llena en el sentido de la lectura.
+/// Fondo sólido con borde fino, que se distingue igual sobre ventanas claras y oscuras.
 private final class WarningBackground: NSView {
-    private let bar = CALayer()
-
     init() {
         super.init(frame: .zero)
         wantsLayer = true
+        layer?.cornerRadius = 24
+        layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
         layer?.borderWidth = 1
-        bar.anchorPoint = .zero
-        layer?.insertSublayer(bar, at: 0)
     }
     required init?(coder: NSCoder) { fatalError() }
 
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         let dark = effectiveAppearance.isDark
-        layer?.cornerRadius = bounds.height / 2
-        layer?.backgroundColor = NSColor(white: dark ? 0.2 : 0.98, alpha: 1).cgColor
+        layer?.backgroundColor = NSColor(white: dark ? 0.16 : 0.98, alpha: 1).cgColor
         layer?.borderColor = NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : dark ? 0.28 : 0.18).cgColor
-        bar.backgroundColor = Palette.current.tint(dark: dark).cgColor
+    }
+}
+
+/// Barra que se llena con el color del paisaje, en el sentido de la lectura.
+private final class TimeBar: NSView {
+    private let bar = CALayer()
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerRadius = 3
+        layer?.masksToBounds = true
+        bar.anchorPoint = .zero
+        layer?.addSublayer(bar)
+        heightAnchor.constraint(equalToConstant: 6).isActive = true
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() {
+        let dark = effectiveAppearance.isDark, color = Palette.current.tint(dark: true)
+        layer?.backgroundColor = NSColor(white: dark ? 1 : 0, alpha: 0.14).cgColor
+        bar.backgroundColor = (dark ? color.blended(withFraction: 0.5, of: .white) ?? color : color).cgColor
     }
 
     /// Lo anima macOS, sin despertar a la app en cada cuadro. Con «Reducir movimiento» avanza un paso por segundo.
     func fill(until date: Date, total: TimeInterval) {
-        layoutSubtreeIfNeeded()
+        superview?.superview?.layoutSubtreeIfNeeded()
         let left = max(0.01, date.timeIntervalSinceNow), start = max(0, 1 - left / total)
         let steps = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion)
         bar.bounds = CGRect(origin: .zero, size: bounds.size)

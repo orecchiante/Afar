@@ -73,6 +73,20 @@ struct Palette {
         return NSColor(white: dark ? 0.35 : 0.85, alpha: 1)
     }
 
+    /// El color de acento de macOS más parecido, con el número que usa el sistema, para los controles de los ajustes.
+    var nearestAccent: Int {
+        let c = tint(dark: true).usingColorSpace(.sRGB)!
+        guard c.saturationComponent > 0.15 else { return -1 } // grafito
+        switch c.hueComponent * 360 {
+        case 15..<45: return 1    // naranja
+        case 45..<70: return 2    // amarillo
+        case 70..<170: return 3   // verde
+        case 170..<255: return 4  // azul
+        case 255..<340: return 5  // violeta
+        default: return 0         // rojo
+        }
+    }
+
     static let customID = "personalizado"
     static let automaticID = "segunLaHora"
     static let defaultCustomColor = "#a8452f"

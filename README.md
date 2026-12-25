@@ -36,7 +36,7 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
 
-<img src="docs/img/aviso.png" width="577" alt="Aviso previo: cuánto falta, el botón Empezar y los minutos para posponer">
+<img src="docs/img/aviso.png" width="560" alt="Aviso previo: cuánto falta, el botón Empezar los minutos para posponer y el paisaje que viene">
 
 | Pausas | Apariencia |
 | --- | --- |

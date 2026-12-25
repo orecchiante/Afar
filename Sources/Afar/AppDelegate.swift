@@ -202,6 +202,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Faro en una sola tinta; macOS le pone el color de la barra.
+    /// Los ajustes toman el color del paisaje, salvo que se haya elegido un color de acento en los Ajustes del Sistema.
+    /// macOS lo lee al arrancar cada programa: si se cambia de paisaje, se ve la próxima vez que se abran.
+    private static var accentArguments: [String] {
+        let key = "AppleAccentColor"
+        return UserDefaults.standard.object(forKey: key) == nil ? ["-" + key, String(Palette.current.nearestAccent)] : []
+    }
+
     static func menuBarIcon() -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             NSColor.black.setFill()
@@ -353,7 +360,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Helper.commandNotification, object: Helper.showSettingsCommand, userInfo: nil, deliverImmediately: true)
             return
         }
-        settingsProcess = launchHelper([Helper.settingsArg]) { [weak self] _ in
+        settingsProcess = launchHelper([Helper.settingsArg] + Self.accentArguments) { [weak self] _ in
             self?.settingsProcess = nil
             self?.tick() // aplica ya lo que se haya cambiado
         }

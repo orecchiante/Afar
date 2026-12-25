@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.17 — 2026-12-24
+- El aviso previo es una tarjeta con el paisaje de la pausa que viene, una barra con el tiempo que falta y botones con su
+  unidad: «1 min», «5 min», «15 min».
+- La pausa vuelve a tener un solo botón para posponer, más grande. Los demás tiempos están en el aviso.
+- Los controles de los ajustes toman el color del paisaje, salvo que hayas elegido un color de acento en tu Mac.
+
 ## 3.16 — 2026-12-24
 - En la pausa también se ven los tiempos para posponer (1, 5 y 15 minutos), en lugar de una flecha con un menú.
 - En chino y japonés, el botón «Empezar» del aviso ya no sale apretado en un círculo.

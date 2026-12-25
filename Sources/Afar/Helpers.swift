@@ -44,13 +44,6 @@ enum Helper {
     /// El tiempo para posponer elegido en los ajustes, en minutos.
     static var chosenMinutes: Int { Int(Prefs.breakSettings.postponeSeconds / 60) }
 
-    /// «min», como se escriba en cada idioma.
-    static var minuteUnit: String {
-        let formatter = MeasurementFormatter()
-        formatter.unitStyle = .short
-        return formatter.string(from: UnitDuration.minutes)
-    }
-
     /// Lo dice VoiceOver, si está encendido.
     static func announce(_ text: String, _ priority: NSAccessibilityPriorityLevel) {
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
@@ -163,10 +156,10 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         }
     }
 
-    func breakWindowsDidPostpone(minutes: Int?) {
+    func breakWindowsDidPostpone() {
         guard canPostpone, remaining > 0, !finishing else { return }
         windows.close()
-        exit(minutes.map(Helper.exitPostponed(minutes:)) ?? Helper.exitPostponed)
+        exit(Helper.exitPostponed)
     }
 
     /// Una pausa larga se puede terminar antes: cuenta como hecha.
@@ -198,8 +191,6 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                 self.windows.debugEscape(.keyUp)
             } else if cmd.hasPrefix("key:"), let code = UInt16(cmd.dropFirst(4)) {
                 self.windows.debugKey(code)
-            } else if cmd.hasPrefix("minutes:"), let minutes = Int(cmd.dropFirst(8)) {
-                self.breakWindowsDidPostpone(minutes: minutes)
             } else if cmd == "screens" {
                 self.windows.debugScreenChange()
             } else if cmd.hasPrefix("press:") {
