@@ -39,7 +39,9 @@ extension LandscapeView {
         let p = palette
         paint(sky, ["#1b2450", "#4d4a86", "#b67c9a", "#f2ab8b"].map { ink($0, .sky) }, end: [p.zenith, p.sky, p.low, p.glow])
         stars(density: 0.6, floor: 0.7, from: 0.42, to: -0.05)
-        placeSun(radius: h * 0.045, glow: h * 1.15) { [w, h] in CGPoint(x: w * 0.575, y: h * (0.5 + 0.335 * $0)) }
+        let path: (CGFloat) -> CGPoint = { [w, h] p in CGPoint(x: w * (0.575 + 0.13 * (1 - cos(p * .pi / 2))), y: h * (0.5 + 0.335 * sin(p * .pi / 2))) }
+        course(in: far, radius: h * 0.045, ring: true, path)
+        placeSun(radius: h * 0.045, glow: h * 1.15, knots: Self.curve, center: path)
 
         // Cumbres y pasos, de izquierda a derecha. El sol aparece por el paso más bajo.
         range([(-0.06, 0.52), (0.03, 0.635), (0.085, 0.575), (0.2, 0.755), (0.3, 0.61), (0.36, 0.665), (0.44, 0.565), (0.485, 0.6),
@@ -342,6 +344,8 @@ extension LandscapeView {
 
     private func buildSailboat() {
         let u = h * 0.15, boat = CALayer()
+        let path: (CGFloat) -> CGPoint = { [w, h] in CGPoint(x: w * (0.6 + 0.17 * $0), y: h * (0.335 + 0.092 * $0)) }
+        course(in: ground, radius: 0, path)
         ground.addSublayer(boat)
         func shape(_ points: [(CGFloat, CGFloat)]) -> CGPath { polygon(points.map { CGPoint(x: $0.0 * u, y: $0.1 * u) }) }
         // Reflejo, bajo el casco.
@@ -370,7 +374,7 @@ extension LandscapeView {
         addShape(hull, NSColor(hex: "#16384a"), to: boat)
         addShape(shape([(-0.385, 0.075), (0.425, 0.085), (0.405, 0.055), (-0.37, 0.045)]), NSColor(hex: "#f7fbfd"), to: boat)
         // Se aleja: más pequeño y más cerca del horizonte.
-        move(boat, "position") { [w, h] in NSValue(point: CGPoint(x: w * (0.6 + 0.17 * $0), y: h * (0.335 + 0.092 * $0))) }
+        move(boat, "position") { NSValue(point: path($0)) }
         move(boat, "transform") { NSValue(caTransform3D: CATransform3DMakeScale(1 - 0.68 * $0, 1 - 0.68 * $0, 1)) }
     }
 
@@ -381,11 +385,12 @@ extension LandscapeView {
         let p = palette
         paint(sky, ["#101638", "#2a2a62", "#6b4a7e", "#d0826f"].map { ink($0, .sky) }, end: [p.zenith, p.sky, p.low, p.glow])
         milkyWay()
-        let r = h * 0.04, knots = (1..<8).map { CGFloat($0) / 8 }
-        let path: (CGFloat) -> CGPoint = { [w, h] p in CGPoint(x: w * (0.5 + 0.1 * p), y: h * (0.41 + 0.4 * sin(p * .pi / 2))) }
+        let r = h * 0.048
+        let path: (CGFloat) -> CGPoint = { [w, h] p in CGPoint(x: w * (0.47 + 0.2 * p), y: h * (0.41 + 0.4 * sin(p * .pi / 2))) }
         // Ninguna estrella en el camino de la luna: se verían a través de su parte oscura.
         stars(from: -0.1, to: 0.9, band: true, avoiding: (0...12).map { path(CGFloat($0) / 12) })
-        placeSun(radius: r, glow: h * 0.62, knots: knots, center: path)
+        course(in: far, radius: r, ring: true, path)
+        placeSun(radius: r, glow: h * 0.62, knots: Self.curve, center: path)
         sunGlow.colors = [0.4, 0.13, 0.035, 0].map { ink("#a9a4ea", .sky).withAlphaComponent($0).cgColor }
         // Luna creciente: un disco menos otro, corrido hacia un lado.
         sun.backgroundColor = nil

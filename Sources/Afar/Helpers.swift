@@ -29,7 +29,7 @@ enum Helper {
     static let debugNotification = Notification.Name("io.github.orecchiante.afar.debug")
 
     /// Otros tiempos para posponer, además del elegido en los ajustes. Viajan como código de salida: 100 + los minutos.
-    static let postponeMinutes = [1, 5, 15]
+    static let postponeMinutes = [5, 15]
     static func exitPostponed(minutes: Int) -> Int32 { 100 + Int32(minutes) }
 
     /// Los ajustes con el tiempo que se eligió al posponer, o `nil` si el código no es de posponer.

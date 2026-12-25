@@ -245,6 +245,11 @@ final class LandscapeView: NSView {
     private var progress: CGFloat = 0
     private var running: (end: Date, total: TimeInterval)?
 
+    /// Dibuja el camino del sol, la luna o el velero: así el paisaje dice cuánto falta. Solo en la pausa, no en las miniaturas.
+    var showsCourse = false { didSet { if showsCourse != oldValue { rebuild() } } }
+    /// Puntos para seguir una curva a tramos.
+    static let curve = (1..<16).map { CGFloat($0) / 16 }
+
     // Composición, en fracciones del ancho y del alto.
     static let horizon: CGFloat = 0.44
     private static let sunX: CGFloat = 0.56
@@ -291,6 +296,7 @@ final class LandscapeView: NSView {
         layoutSubtreeIfNeeded()
         let p = CGFloat(1 - max(0, min(1, remaining / max(1, total))))
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Prefs.d.bool(forKey: Prefs.debugReduceMotion) {
+            showsCourse = false // quieto, el camino no diría nada
             setProgress(stillMoment) // «Reducir movimiento»: escena quieta; el contador indica lo que falta
             return
         }
@@ -314,6 +320,17 @@ final class LandscapeView: NSView {
         progress = p
         running = nil
         still { for m in motions { m.layer.setValue(m.value(p), forKeyPath: m.key) } }
+    }
+
+    /// Al terminar la pausa, el resplandor crece y vuelve: se nota el final sin leer nada.
+    func glowOnce() {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, !Prefs.d.bool(forKey: Prefs.debugReduceMotion) else { return }
+        let a = CABasicAnimation(keyPath: "transform.scale")
+        a.toValue = 1.5
+        a.duration = 0.6
+        a.autoreverses = true
+        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        sunGlow.add(a, forKey: "final")
     }
 
     /// El punto de la pausa que mejor resume cada lugar, para la muestra de los ajustes.
@@ -373,16 +390,50 @@ final class LandscapeView: NSView {
         for l in [sun, sunGlow] as [CALayer] { move(l, "position", knots: knots) { NSValue(point: center($0)) } }
     }
 
+    /// Línea tenue por donde pasará algo durante la pausa; lo ya recorrido se ve más claro.
+    /// `radius`: el de lo que pasa; la línea no lo cruza, porque se vería a través de la luna.
+    /// `ring`: con un círculo que marca la llegada, para lo que no se esconde al terminar.
+    func course(in parent: CALayer, radius: CGFloat, ring: Bool = false, _ center: (CGFloat) -> CGPoint) {
+        guard showsCourse else { return }
+        let points = (0...64).map { center(CGFloat($0) / 64) }, path = CGMutablePath()
+        path.addLines(between: points)
+        // Parte del camino recorrida en cada punto de la curva.
+        var lengths: [CGFloat] = [0]
+        for (a, b) in zip(points, points.dropFirst()) { lengths.append(lengths.last! + hypot(b.x - a.x, b.y - a.y)) }
+        func line(_ path: CGPath, _ alpha: CGFloat) -> CAShapeLayer {
+            let s = addShape(path, .clear, to: parent, end: .clear)
+            s.strokeColor = NSColor(hex: "#fff3d6").withAlphaComponent(Prefs.increasesContrast ? min(1, alpha * 1.6) : alpha).cgColor
+            s.lineWidth = max(1.5, bounds.height * 0.0022)
+            s.lineCap = .round
+            return s
+        }
+        let total = lengths.last!, edge = radius / total
+        func done(_ p: CGFloat) -> CGFloat {
+            let at = p * CGFloat(lengths.count - 1), i = min(Int(at), lengths.count - 2)
+            return (lengths[i] + (lengths[i + 1] - lengths[i]) * (at - CGFloat(i))) / total
+        }
+        let ahead = line(path, 0.28), behind = line(path, 0.6), limit = ring ? 1 - edge : 1
+        ahead.strokeEnd = limit
+        move(ahead, "strokeStart", knots: Self.curve) { min(limit, done($0) + edge) }
+        move(behind, "strokeEnd", knots: Self.curve) { max(0, done($0) - edge) }
+        if ring, let end = points.last {
+            _ = line(CGPath(ellipseIn: CGRect(x: end.x - radius, y: end.y - radius, width: radius * 2, height: radius * 2), transform: nil), 0.4)
+        }
+    }
+
     private func buildCoast() {
         let p = palette, w = bounds.width, h = bounds.height, r = h * 0.05
         // Al ponerse el sol, lo alto del cielo oscurece y el horizonte se enciende.
         paint(sky, [p.zenith, p.sky, p.low, p.glow], end: duskSky)
         // Con luna (el horizonte es frío) hay estrellas desde el principio; con sol, salen cuando oscurece.
         stars(density: 0.7, floor: 0.6, from: hasMoon ? -0.2 : 0.42, to: hasMoon ? 0.7 : 0.98)
-        placeSun(radius: r, glow: h * 0.9) {
-            let top = h * (Self.horizon + 0.27), bottom = h * Self.horizon - r * 1.1
-            return CGPoint(x: w * Self.sunX, y: top + (bottom - top) * $0)
+        // Baja en curva hasta esconderse tras el horizonte, justo al terminar.
+        let path: (CGFloat) -> CGPoint = {
+            let top = h * (Self.horizon + 0.33), bottom = h * Self.horizon - r * 1.1
+            return CGPoint(x: w * (0.3 + (Self.sunX - 0.3) * sin($0 * .pi / 2)), y: top + (bottom - top) * (1 - cos($0 * .pi / 2)))
         }
+        course(in: far, radius: r, path)
+        placeSun(radius: r, glow: h * 0.9, knots: Self.curve, center: path)
         if !hasMoon {
             move(sun, "backgroundColor", fps: 10) { p.sun.mixed(with: NSColor(hex: "#ffd9a0"), $0 * 0.6).cgColor }
             move(sunGlow, "colors", fps: 10) { t in [0.6, 0.2, 0.05, 0].map { p.glow.mixed(with: self.ember, t * 0.6).withAlphaComponent($0).cgColor } }
@@ -390,6 +441,7 @@ final class LandscapeView: NSView {
         buildGround()
         glints.frame = CGRect(x: w * Self.sunX - h * 0.11, y: h * (Self.horizon - 0.115), width: h * 0.22, height: h * 0.115)
         buildGlints()
+        move(glints, "position.x", knots: Self.curve) { path($0).x } // el reflejo va debajo del sol
         move(glints, "opacity", fps: 10) { 0.8 - 0.75 * $0 }
         let g = h * 0.62
         lamp.bounds = CGRect(x: 0, y: 0, width: g, height: g)

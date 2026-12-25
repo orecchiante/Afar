@@ -245,13 +245,29 @@ private final class GhostButton: NSButton {
             .foregroundColor: NSColor.white,
             .font: NSFont.systemFont(ofSize: 17 * scale, weight: .medium),
         ])
-        label.append(NSAttributedString(string: "   esc", attributes: [
-            .foregroundColor: NSColor.white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.7),
-            .font: NSFont.systemFont(ofSize: 13 * scale, weight: .medium),
-        ]))
+        label.append(NSAttributedString(string: "   "))
+        label.append(NSAttributedString(attachment: Self.escapeKey(scale)))
         attributedTitle = label
         setAccessibilityLabel(title)
         invalidateIntrinsicContentSize()
+    }
+
+    /// «esc» dibujado como una tecla.
+    private static func escapeKey(_ scale: CGFloat) -> NSTextAttachment {
+        let ink = NSColor.white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.85)
+        let text = NSAttributedString(string: "esc", attributes: [.foregroundColor: ink, .font: NSFont.systemFont(ofSize: 13 * scale, weight: .medium)])
+        let size = text.size(), box = NSSize(width: size.width + 14 * scale, height: 22 * scale)
+        let key = NSTextAttachment()
+        key.image = NSImage(size: box, flipped: false) { rect in
+            let edge = NSBezierPath(roundedRect: rect.insetBy(dx: scale / 2, dy: scale / 2), xRadius: 6 * scale, yRadius: 6 * scale)
+            ink.withAlphaComponent(ink.alphaComponent * 0.6).setStroke()
+            edge.lineWidth = scale
+            edge.stroke()
+            text.draw(at: NSPoint(x: 7 * scale, y: (box.height - size.height) / 2))
+            return true
+        }
+        key.bounds = NSRect(x: 0, y: -5 * scale, width: box.width, height: box.height)
+        return key
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -283,6 +299,7 @@ final class BreakContentView: NSView {
     var isExiting = false { didSet { exitHint.textColor = isExiting ? .white : Self.hintColor } }
     private let staysOpen: Bool
     private(set) var isWaitingForReturn = false
+    private var hasFinished = false
     private let postponeCutoff: TimeInterval
     private var postponeAvailable = false
 
@@ -292,9 +309,10 @@ final class BreakContentView: NSView {
         // Al final ya no tiene sentido posponer. En pausas muy cortas el margen es menor.
         postponeCutoff = min(5, content.total * 0.25)
         staysOpen = content.staysOpen
-        digitFont = .monospacedDigitSystemFont(ofSize: 46 * scale, weight: .regular)
-        unitFont = .systemFont(ofSize: 28 * scale, weight: .regular)
+        digitFont = .monospacedDigitSystemFont(ofSize: 64 * scale, weight: .light)
+        unitFont = .systemFont(ofSize: 30 * scale, weight: .regular)
         landscape = LandscapeView(palette: content.palette)
+        landscape.showsCourse = true
         postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
         super.init(frame: .zero)
         wantsLayer = true
@@ -344,7 +362,7 @@ final class BreakContentView: NSView {
             text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -64 * scale),
             text.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.62),
             countdown.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -72 * scale),
-            countdown.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -58 * scale),
+            countdown.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -52 * scale),
         ])
     }
 
@@ -361,6 +379,10 @@ final class BreakContentView: NSView {
         // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
         // en vez de ocultarse: así conserva su lugar y el texto no salta.
         // No hay botón de saltar: la pausa se cierra sola al llegar a cero, salvo la larga que espera el regreso.
+        if finished, !hasFinished {
+            hasFinished = true
+            landscape.glowOnce()
+        }
         if finished { exitHint.alphaValue = 0 } // conserva su lugar, para que el texto no salte
         if finished, staysOpen, !isWaitingForReturn {
             isWaitingForReturn = true

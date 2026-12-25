@@ -2,7 +2,7 @@ import AppKit
 import AfarCore
 
 /// Tarjeta arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
-/// Lleva el paisaje con el que empezará la pausa y una barra de su color: llena = empieza.
+/// Lleva el paisaje de la pausa que viene y una barra de su color: llena = empieza.
 /// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 11 = empezar ya;
 /// más de 100 = posponer esos minutos menos 100.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
@@ -81,7 +81,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         column.setCustomSpacing(12, after: bar)
 
         let scene = LandscapeView(palette: .current)
-        scene.setProgress(0) // tal como empezará la pausa
+        scene.setProgress(0.3) // con el sol o la luna ya a la vista
         scene.layer?.cornerRadius = 14
         scene.layer?.cornerCurve = .continuous
         let back = WarningBackground()
@@ -114,9 +114,9 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
-    /// 1, 5 y 15 minutos, más el tiempo elegido en los ajustes.
+    /// Primero el tiempo elegido en los ajustes, igual que en la pausa, y los más largos por si hace falta.
     private static var postponeChoices: [Int] {
-        Set(Helper.postponeMinutes + [Helper.chosenMinutes]).sorted()
+        [Helper.chosenMinutes] + Helper.postponeMinutes.filter { $0 > Helper.chosenMinutes }
     }
 
     private func pill(_ title: String, _ action: Selector, help: String) -> PillButton {

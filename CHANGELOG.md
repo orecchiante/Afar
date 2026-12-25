@@ -2,6 +2,14 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.18 — 2026-12-24
+- El paisaje marca el tiempo de la pausa: una línea tenue muestra el camino del sol, la luna o el velero, lo que ya
+  recorrió y dónde termina.
+- Al terminar, el resplandor del sol o la luna crece un instante.
+- En la pausa, los segundos son más grandes y «esc» se ve como una tecla.
+- En el aviso, los tiempos para posponer son el elegido en los ajustes y los más largos.
+- Los ajustes empiezan con el paisaje de ahora y un resumen de lo elegido. Las opciones de algo apagado se ocultan.
+
 ## 3.17 — 2026-12-24
 - El aviso previo es una tarjeta con el paisaje de la pausa que viene, una barra con el tiempo que falta y botones con su
   unidad: «1 min», «5 min», «15 min».

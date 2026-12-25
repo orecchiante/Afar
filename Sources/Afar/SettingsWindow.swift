@@ -78,6 +78,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
         } else if command.hasPrefix("height:"), let w = window, let h = Double(command.dropFirst(7)) {
             w.setFrame(NSRect(x: w.frame.minX, y: w.frame.maxY - h, width: w.frame.width, height: h), display: true)
+        } else if command == "retina", let w = window, let area = NSScreen.screens.first(where: { $0.backingScaleFactor > 1 })?.visibleFrame {
+            w.setFrameTopLeftPoint(NSPoint(x: area.minX + 60, y: area.maxY)) // para capturar con más detalle
         } else if command == "bottom" {
             func find(_ v: NSView) -> NSScrollView? { v as? NSScrollView ?? v.subviews.lazy.compactMap(find).first }
             if let s = window?.contentView.flatMap(find), let page = s.documentView { page.scroll(NSPoint(x: 0, y: page.frame.height)) }
@@ -222,30 +224,32 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let from = timePicker(Prefs.workFromMinutes, label: L("Desde"))
         let to = timePicker(Prefs.workToMinutes, label: L("Hasta"))
         let days = daysControl()
-        let hoursRow = row(L("Horas"), hstack([from.view, label(L("a")), to.view])), daysRow = row(L("Días"), days)
-        enable([from.control, to.control, days], rows: [hoursRow, daysRow], when: hours)
+        let hoursRow = row(L("Horas"), hstack([from, label(L("a")), to])), daysRow = row(L("Días"), days)
+        reveal([hoursRow, daysRow], when: hours)
 
         let long = toggle(Prefs.longBreakEnabled, label: L("Hacer pausas largas"))
         let every = number(Prefs.longBreakEvery, label: L("Una pausa larga cada"), scale: 1, range: 2...12, unit: { L("%lld pausas", $0) }, isInt: true)
         let length = number(Prefs.longBreakSeconds, label: L("Duración de la pausa larga"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })
-        let everyRow = row(L("Una pausa larga cada"), every.view), lengthRow = row(L("Duración de la pausa larga"), length.view)
+        let everyRow = row(L("Una pausa larga cada"), every), lengthRow = row(L("Duración de la pausa larga"), length)
         let stays = toggle(Prefs.longBreakStays, label: L("Mantenerla hasta que vuelva"))
         let staysRow = row(L("Mantenerla hasta que vuelva"), stays)
-        enable(every.controls + length.controls + [stays], rows: [everyRow, lengthRow, staysRow], when: long)
+        let longSection = section(L("Pausa larga"), "figure.walk", note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
+            row(L("Hacer pausas largas"), long),
+            everyRow,
+            lengthRow,
+            staysRow,
+        ])
+        reveal([everyRow, lengthRow, staysRow, longSection.arrangedSubviews.last!], when: long)
 
         return [
+            summary(),
             section(L("Ritmo"), "timer", [
-                row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, unit: { L("%lld minutos", $0) }).view),
-                row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) }).view),
-                row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) }).view),
-                row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true).view),
+                row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, unit: { L("%lld minutos", $0) })),
+                row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) })),
+                row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })),
+                row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true)),
             ]),
-            section(L("Pausa larga"), "figure.walk", note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
-                row(L("Hacer pausas largas"), long),
-                everyRow,
-                lengthRow,
-                staysRow,
-            ]),
+            longSection,
             section(L("Horario"), "clock.fill", [
                 row(L("Solo dentro de un horario"), hours),
                 hoursRow,
@@ -254,12 +258,88 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         ]
     }
 
+    /// El paisaje de ahora con lo elegido en una frase, que cambia al momento, y un botón para verlo de verdad.
+    private func summary() -> NSView {
+        let card = NSView(), scene = LandscapeView(palette: .current)
+        scene.isMirrored = NSApp.userInterfaceLayoutDirection == .rightToLeft // la loma oscura, siempre bajo el texto
+        card.wantsLayer = true
+        card.layer?.cornerRadius = 12
+        card.layer?.cornerCurve = .continuous
+        card.layer?.masksToBounds = true
+        let rhythm = label(""), hours = label(""), test = testButton()
+        rhythm.font = .systemFont(ofSize: 17, weight: .semibold)
+        hours.font = .systemFont(ofSize: 13)
+        for l in [rhythm, hours] { l.textColor = .white; l.lineBreakMode = .byTruncatingTail }
+        let text = NSStackView(views: [rhythm, hours])
+        // Claro, para que destaque sobre la loma oscura.
+        test.bezelColor = NSColor(hex: "#f6ebcf")
+        test.attributedTitle = NSAttributedString(string: test.title, attributes: [
+            .foregroundColor: NSColor(hex: "#241016"), .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .medium)])
+        test.appearance = NSAppearance(named: .aqua)
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 2
+        text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        test.setContentCompressionResistancePriority(.required, for: .horizontal)
+        for v in [scene, text, test] { v.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(v) }
+        NSLayoutConstraint.activate([
+            card.heightAnchor.constraint(equalToConstant: 128),
+            // Más alto que la tarjeta: se ve la franja del horizonte, y la loma oscura queda bajo el texto.
+            scene.heightAnchor.constraint(equalToConstant: 196),
+            scene.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: 6),
+            scene.leadingAnchor.constraint(equalTo: card.leadingAnchor), scene.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            text.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            text.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -11),
+            test.leadingAnchor.constraint(greaterThanOrEqualTo: text.trailingAnchor, constant: 12),
+            test.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            test.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
+        ])
+        var shown = ""
+        refreshers.append { [weak self, d] in
+            func short(_ value: Double, _ unit: UnitDuration) -> String { Measurement(value: value, unit: unit).formatted(.measurement(width: .abbreviated, usage: .asProvided)) }
+            let length = d.double(forKey: Prefs.breakLengthSeconds), exact = length.truncatingRemainder(dividingBy: 60) == 0
+            rhythm.stringValue = L("Cada %@, %@ de descanso", short((d.double(forKey: Prefs.frequencySeconds) / 60).rounded(), .minutes),
+                                   exact ? short(length / 60, .minutes) : short(length, .seconds))
+            hours.stringValue = self?.scheduleText ?? ""
+            hours.isHidden = hours.stringValue.isEmpty
+            let key = [Prefs.landscape].compactMap(d.string) + [Palette.current.sky.hexString]
+            guard shown != key.joined() else { return }
+            shown = key.joined()
+            scene.palette = .current
+            // Con el sol o la luna dentro de la franja que se ve.
+            scene.setProgress([.coast: 0.62, .mountains: 0.18][Palette.current.scene] ?? 0.35)
+        }
+        return card
+    }
+
+    /// «Lu Ma Mi · 10:00–23:00», o nada si no hay horario.
+    private var scheduleText: String {
+        guard d.bool(forKey: Prefs.workingHoursEnabled) else { return "" }
+        let calendar = Calendar.current, active = d.string(forKey: Prefs.workDays) ?? ""
+        let days = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 }.filter { active.contains(String($0 + 1)) }
+        let times = [Prefs.workFromMinutes, Prefs.workToMinutes].map { key -> String in
+            let m = d.integer(forKey: key) % 1440
+            return timeText(calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date())
+        }.joined(separator: "–")
+        return days.count == 7 ? times : days.map { Self.dayName(calendar.shortStandaloneWeekdaySymbols[$0]) }.joined(separator: " ") + " · " + times
+    }
+
+    private func testButton() -> NSButton {
+        let test = NSButton(title: L("Probar pausa"), target: nil, action: nil)
+        test.bezelStyle = .rounded
+        bind(test) { [weak self] _ in
+            self?.commitEditing()
+            self?.onTestBreak?()
+        }
+        return test
+    }
+
     /// Cuándo avisar, cuándo esperar y qué cuenta como ausencia.
     private func interruptionsPage() -> [NSView] {
         let idle = toggle(Prefs.idleResetEnabled, label: L("Reiniciar el contador si no uso el Mac"))
         let idleTime = number(Prefs.idleResetSeconds, label: L("Tiempo sin usarlo"), scale: 60, range: 1...60, unit: { L("%lld minutos", $0) })
-        let idleRow = row(L("Después de"), idleTime.view)
-        enable(idleTime.controls, rows: [idleRow], when: idle)
+        let idleRow = row(L("Después de"), idleTime)
+        reveal([idleRow], when: idle)
 
         func option(_ title: String, _ key: String) -> NSView { row(title, toggle(key, label: title)) }
         return [
@@ -418,19 +498,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         bind(volume) { [d] in d.set(($0 as! NSSlider).doubleValue, forKey: Prefs.soundVolume) }
         refreshers.append { [d] in volume.doubleValue = d.double(forKey: Prefs.soundVolume) }
         let soundRow = row(L("Tono"), hstack([picker, listen])), volumeRow = row(L("Volumen"), volume)
-        enable([picker, listen, volume], rows: [soundRow, volumeRow], when: sound)
-
-        let test = NSButton(title: L("Probar pausa"), target: nil, action: nil)
-        test.bezelStyle = .rounded
-        bind(test) { [weak self] _ in
-            self?.commitEditing()
-            self?.onTestBreak?()
-        }
+        reveal([soundRow, volumeRow], when: sound)
 
         let vary = toggle(Prefs.varyText, label: L("Ir cambiando el texto"))
         let title = textField(Prefs.breakTitle, label: L("Título")), message = textField(Prefs.breakMessage, label: L("Mensaje"))
-        let titleRow = row(L("Título"), title.view), messageRow = row(L("Mensaje"), message.view)
-        enable([title.control, message.control], rows: [titleRow, messageRow], when: vary, isOn: false)
+        let titleRow = row(L("Título"), title), messageRow = row(L("Mensaje"), message)
+        reveal([titleRow, messageRow], when: vary, isOn: false)
 
         return [
             landscapeSection(),
@@ -444,14 +517,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 soundRow,
                 volumeRow,
             ]),
-            hstack([NSView(), test]),
+            hstack([NSView(), testButton()]),
         ]
     }
 
     // MARK: - Estructura
 
     /// Título, tarjeta redondeada con sus filas y, si hace falta, una nota debajo.
-    private func section(_ title: String, _ symbol: String, note: String? = nil, _ rows: [NSView]) -> NSView {
+    private func section(_ title: String, _ symbol: String, note: String? = nil, _ rows: [NSView]) -> NSStackView {
         let card = CardView()
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -475,7 +548,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return titled(title, symbol, card, note: note)
     }
 
-    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: String?) -> NSView {
+    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: String?) -> NSStackView {
         titled(title, symbol, content, note: note.map(noteLabel))
     }
 
@@ -488,7 +561,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return n
     }
 
-    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: NSTextField?) -> NSView {
+    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: NSTextField?) -> NSStackView {
         let l = label(title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         let badge = SectionBadge(symbol)
@@ -548,18 +621,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         refreshers.forEach { $0() }
     }
 
-    /// Activa los controles según el interruptor y atenúa sus filas enteras cuando no corresponden.
-    private func enable(_ controls: [NSControl], rows: [NSView], when toggle: NSSwitch, isOn: Bool = true) {
-        refreshers.append {
-            let on = (toggle.state == .on) == isOn
-            for control in controls {
-                guard let field = control as? NSTextField else { control.isEnabled = on; continue }
-                // Un campo desactivado casi no se lee: se deja fijo, con su color, y se atenúa la fila.
-                field.isEditable = on
-                field.isSelectable = on
-                field.setAccessibilityEnabled(on)
+    /// Muestra las vistas solo si el interruptor está como corresponde. Con cada fila se va la línea que la separa de la anterior.
+    private func reveal(_ views: [NSView], when toggle: NSSwitch, isOn: Bool = true) {
+        refreshers.append { [weak self] in
+            let hide = (toggle.state == .on) != isOn
+            guard views.contains(where: { $0.isHidden != hide }) else { return }
+            for view in views {
+                view.isHidden = hide
+                let all = (view.superview as? NSStackView)?.arrangedSubviews ?? []
+                if let i = all.firstIndex(of: view), i > 0, all[i - 1] is NSBox { all[i - 1].isHidden = hide }
             }
-            rows.forEach { $0.alphaValue = on ? 1 : 0.7 }
+            self?.fitToScreen()
         }
     }
 
@@ -567,7 +639,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     /// Campo numérico con flechas. `scale` convierte la unidad mostrada a la guardada (minutos → segundos).
     private func number(_ key: String, label name: String, scale: Double, range: ClosedRange<Int>, step: Int = 1,
-                        unit: @escaping (Int) -> String, isInt: Bool = false) -> (view: NSView, controls: [NSControl]) {
+                        unit: @escaping (Int) -> String, isInt: Bool = false) -> NSView {
         let field = NSTextField()
         field.alignment = NSApp.userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         field.isBordered = false
@@ -614,7 +686,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stepper.integerValue = v
             unitLabel.stringValue = unitName(unit(v))
         }
-        return (hstack([FieldBox(field), unitLabel, stepper]), [field, stepper])
+        return hstack([FieldBox(field), unitLabel, stepper])
     }
 
     private func toggle(_ key: String, label name: String) -> NSSwitch {
@@ -644,7 +716,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return s
     }
 
-    private func timePicker(_ key: String, label name: String) -> (view: NSView, control: NSDatePicker) {
+    private func timePicker(_ key: String, label name: String) -> NSView {
         let p = NSDatePicker()
         p.datePickerStyle = .textField
         p.datePickerElements = .hourMinute
@@ -662,7 +734,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             let m = d.integer(forKey: key) % 1440
             p.dateValue = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
         }
-        return (FieldBox(p), p)
+        return FieldBox(p)
     }
 
     /// «Lu», «Mo», «Пн»: dos letras. En portugués se repetirían, y en árabe e hindi las palabras no se cortan así.
@@ -702,7 +774,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return seg
     }
 
-    private func textField(_ key: String, label name: String) -> (view: NSView, control: NSControl) {
+    private func textField(_ key: String, label name: String) -> NSView {
         let f = NSTextField(string: d.string(forKey: key) ?? "")
         f.isBordered = false
         f.drawsBackground = false
@@ -713,7 +785,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         f.widthAnchor.constraint(equalToConstant: 310).isActive = true
         f.delegate = self
         f.identifier = NSUserInterfaceItemIdentifier(key)
-        return (FieldBox(f), f)
+        return FieldBox(f)
     }
 
     func controlTextDidChange(_ obj: Notification) {
@@ -876,7 +948,7 @@ private final class SectionBadge: NSView {
     override var intrinsicContentSize: NSSize { NSSize(width: 22, height: 22) }
 
     override func draw(_ dirtyRect: NSRect) {
-        let color = Palette.current.tint(dark: true)
+        let color = NSColor.controlAccentColor // el mismo de los interruptores
         let shape = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
         NSGradient(starting: color, ending: color.blended(withFraction: 0.18, of: .white) ?? color)?.draw(in: shape, angle: 90)
         let style = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold).applying(.init(paletteColors: [.white]))

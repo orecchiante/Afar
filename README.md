@@ -16,12 +16,13 @@ App gratuita y de código abierto para la barra de menús de macOS.
 
 Cada 20 minutos, Afar te invita a mirar lejos durante 20 segundos. En la pantalla aparece un paisaje que cambia
 a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo cuando termina la pausa y el faro se enciende.
+Una línea tenue muestra su camino: con una mirada sabes cuánto falta.
 
 ![Los cuatro paisajes: cordillera al amanecer, lago de día, costa al atardecer y desierto de noche](docs/img/escenarios.png)
 
 ## Qué hace
 - **Avisa antes.** Diez segundos antes aparece un aviso que se va llenando. Desde ahí puedes posponerla
-  (1, 5 o 15 minutos, o el tiempo que elijas) o empezar ya.
+  (el tiempo que elijas, 5 o 15 minutos) o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
   o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
 - **Siempre puedes salir.** Esc pospone la pausa y, si ya no se puede posponer, mantenerlo pulsado dos segundos la cierra.
@@ -36,7 +37,7 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
 
-<img src="docs/img/aviso.png" width="560" alt="Aviso previo: cuánto falta, el botón Empezar los minutos para posponer y el paisaje que viene">
+<img src="docs/img/aviso.png" width="570" alt="Aviso previo: cuánto falta, el botón Empezar, los minutos para posponer y el paisaje que viene">
 
 | Pausas | Apariencia |
 | --- | --- |

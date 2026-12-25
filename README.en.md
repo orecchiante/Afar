@@ -16,12 +16,13 @@ A free, open source menu bar app for macOS.
 
 Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A landscape that changes as time
 passes fills the screen. On the coast, for example, the sun sets just as the break ends, and the lighthouse turns on.
+A faint line shows its path, so one glance tells you how much is left.
 
 ![The four landscapes: mountains at sunrise, lake by day, coast at sunset, and desert at night](docs/img/escenarios.png)
 
 ## What it does
 - **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone it
-  (1, 5, or 15 minutes, or the time you choose) or start right away from there.
+  (the time you choose, 5, or 15 minutes) or start right away from there.
 - **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
   It also waits while you use the apps you choose, such as the one for your online classes.
 - **You can always leave.** Esc postpones the break and, once it can no longer be postponed, holding it for two seconds
@@ -37,7 +38,7 @@ passes fills the screen. On the coast, for example, the sun sets just as the bre
   (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.
 
-<img src="docs/img/en/aviso.png" width="560" alt="Notice before a break: time left, the Start button, and the minutes to postpone">
+<img src="docs/img/en/aviso.png" width="544" alt="Notice before a break: time left, the Start button, the minutes to postpone, and the landscape coming up">
 
 | Breaks | Appearance |
 | --- | --- |
