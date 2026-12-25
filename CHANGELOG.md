@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.22 — 2026-12-25
+- Al terminar lo que retrasaba la pausa, el menú ya no dice por unos segundos «llamada en curso» sin haberla.
+
 ## 3.21 — 2026-12-25
 - Icono nuevo en la pestaña «Apariencia»: el anterior se veía achatado al lado de los demás.
 - La ventana de ajustes gasta un tercio menos de memoria (de unos 57 a 38 MB), y la pausa, algo menos.

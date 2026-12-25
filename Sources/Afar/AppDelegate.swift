@@ -298,12 +298,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .outsideWorkingHours, .noMoreBreaks:
             text = Prefs.breakSettings.nextWorkingStart(after: now).map(resumeText) ?? L("Sin horario activo")
         case .idle: text = nextBreakText(Prefs.breakSettings.frequencySeconds)
-        case .waiting: 
+        case .waiting:
             switch Interruption.current {
             case .screenShared: text = L("En espera: pantalla compartida")
             case .fullScreen: text = L("En espera: pantalla completa")
             case .quietApp(let name): text = L("En espera: estás usando %@", name)
-            default: text = L("En espera: llamada en curso")
+            case .call: text = L("En espera: llamada en curso")
+            case nil: text = nextBreakText(0) // acaba de terminar lo que se esperaba: la pausa sale en unos segundos
             }
         case .countingDown(let remaining): text = nextBreakText(remaining)
         }
