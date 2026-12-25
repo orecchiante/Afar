@@ -2,6 +2,14 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.13 — 2026-12-24
+Ajustes de diseño según las guías de Apple:
+- Siempre se puede salir de una pausa: si no hay botón para posponer, basta con mantener pulsado Esc dos segundos.
+- Los ajustes se abren en la última pestaña que usaste, y sus botones de minimizar y ampliar van atenuados.
+- Menús completos en los ajustes: «Acerca de Afar», «Ajustes…» (⌘,), «Ocultar», «Rehacer» y «Zoom».
+- Con «Aumentar contraste», los bordes y los textos de la pausa, el aviso y los ajustes se marcan más.
+- La cuenta atrás se lee mejor y el botón para quitar una app es más fácil de pulsar.
+
 ## 3.12.1 — 2026-12-22
 - Si la próxima pausa cae fuera de tu horario, el menú ya no la anuncia: dice cuándo vuelven las pausas. Tampoco sale su aviso.
 

@@ -129,10 +129,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         tabs.addTabViewItem(tab(L("Apariencia"), symbol: "sun.horizon", appearancePage()))
         tabs.addTabViewItem(tab(L("General"), symbol: "gearshape", generalPage()))
 
+        let last = d.integer(forKey: Prefs.settingsPane)
+        if tabs.tabViewItems.indices.contains(last) { tabs.selectedTabViewItemIndex = last }
+
         let w = NSWindow(contentViewController: tabs)
-        w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        // Como en los ajustes de cualquier app de Mac, los botones amarillo y verde van atenuados.
+        w.styleMask = [.titled, .closable, .resizable]
+        w.standardWindowButton(.zoomButton)?.isEnabled = false
         w.toolbarStyle = .preference
-        w.collectionBehavior = [.moveToActiveSpace, .fullScreenNone] // el botón verde solo ajusta el alto
+        w.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
         w.isReleasedWhenClosed = false
         w.delegate = self
         window = w
@@ -141,7 +146,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         fitToScreen()
         w.center()
         fitToScreen()
-        tabs.onSelect = { [weak self] in self?.fitToScreen() }
+        tabs.onSelect = { [weak self, weak tabs] in
+            if let tabs { self?.d.set(tabs.selectedTabViewItemIndex, forKey: Prefs.settingsPane) }
+            self?.fitToScreen()
+        }
         // Al cambiar de resolución, conectar un monitor o mover el Dock.
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {
             [weak self] _ in self?.fitToScreen()
@@ -326,8 +334,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     private func quietAppRow(_ id: String) -> NSView {
         let app = Self.appInfo(id)
-        let remove = NSButton(image: NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: nil)!, target: nil, action: nil)
+        let remove = SmallIconButton(image: NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: nil)!, target: nil, action: nil)
         remove.isBordered = false
+        NSLayoutConstraint.activate([remove.widthAnchor.constraint(equalToConstant: 15), remove.heightAnchor.constraint(equalToConstant: 15)])
         remove.contentTintColor = .secondaryLabelColor
         remove.toolTip = L("Quitar %@", app.name)
         remove.setAccessibilityLabel(L("Quitar %@", app.name))
@@ -846,6 +855,11 @@ private final class PageView: NSView {
 
 // MARK: - Piezas dibujadas
 
+/// Icono de 15 puntos que se puede pulsar en 28 × 28, el tamaño que recomienda Apple. El margen no cuenta al alinearlo.
+private final class SmallIconButton: NSButton {
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets(top: 6.5, left: 6.5, bottom: 6.5, right: 6.5) }
+}
+
 /// Fila de ajustes. Si tiene un interruptor, se puede pulsar en cualquier parte de ella.
 private final class RowView: NSView {
     private weak var toggle: NSSwitch?
@@ -865,8 +879,10 @@ private final class RowView: NSView {
 }
 
 private extension NSColor {
+    /// Borde con «Aumentar contraste».
+    static let strongLine = NSColor(name: nil) { NSColor(white: $0.isDark ? 1 : 0, alpha: 0.6) }
     /// Texto secundario. El gris de macOS se lee poco en modo claro (3:1); este pasa de 4,5:1.
-    static let quietText = NSColor(name: nil) { $0.isDark ? .secondaryLabelColor : NSColor(white: 0, alpha: 0.65) }
+    static let quietText = NSColor(name: nil) { Prefs.increasesContrast ? .labelColor : $0.isDark ? .secondaryLabelColor : NSColor(white: 0, alpha: 0.65) }
 }
 
 /// Fondo de una sección. Se adapta solo a claro y oscuro.
@@ -878,6 +894,8 @@ private final class CardView: NSView {
         layer?.cornerRadius = 10
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.quaternarySystemFill.cgColor
+        layer?.borderWidth = Prefs.increasesContrast ? 1 : 0
+        layer?.borderColor = NSColor.strongLine.cgColor
     }
 }
 
@@ -922,7 +940,7 @@ private final class FieldBox: NSView {
         layer?.cornerCurve = .continuous
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
         layer?.borderWidth = focused ? 2 : 1
-        layer?.borderColor = (focused ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+        layer?.borderColor = (focused ? NSColor.controlAccentColor : Prefs.increasesContrast ? .strongLine : .separatorColor).cgColor
     }
 }
 

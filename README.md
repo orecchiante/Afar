@@ -24,6 +24,7 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
   o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
   o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
+- **Siempre puedes salir.** Esc pospone la pausa y, si ya no se puede posponer, mantenerlo pulsado dos segundos la cierra.
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
   Puede quedarse en pantalla hasta que vuelvas.
 - **No repite siempre lo mismo.** Cada pausa trae una idea distinta: parpadear, soltar los hombros, respirar. O escribe la tuya.

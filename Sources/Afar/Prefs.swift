@@ -38,6 +38,8 @@ enum Prefs {
     static let longBreakSeconds = "longBreakSeconds"
     /// Hasta cuándo están detenidas las pausas (segundos desde 1970), para recordarlo si la app se reinicia.
     static let pausedUntil = "pausedUntil"
+    /// La última pestaña abierta en los ajustes.
+    static let settingsPane = "settingsPane"
     static let hasLaunched = "hasLaunched"
     static let loginItemConfigured = "loginItemConfigured"
     /// Solo para pruebas: simula este tiempo de inactividad (segundos). 0 = desactivado.
@@ -48,6 +50,8 @@ enum Prefs {
     static let debugTyping = "debugTyping"
     /// Solo para pruebas: actúa como con «Reducir movimiento».
     static let debugReduceMotion = "debugReduceMotion"
+    /// Solo para pruebas: actúa como con «Aumentar contraste».
+    static let debugIncreaseContrast = "debugIncreaseContrast"
     /// Solo para pruebas: alto disponible de la pantalla, para simular una más chica.
     static let debugScreenHeight = "debugScreenHeight"
     /// Solo para pruebas: permite pulsar botones de la pausa desde fuera.
@@ -95,6 +99,11 @@ enum Prefs {
     }
 
     static var d: UserDefaults { .standard }
+
+    /// «Aumentar contraste», en los ajustes de Accesibilidad del Mac.
+    static var increasesContrast: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast || d.bool(forKey: debugIncreaseContrast)
+    }
 
     static var breakSettings: BreakSettings {
         BreakSettings(

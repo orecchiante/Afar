@@ -40,6 +40,7 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - Ver el icono de un paisaje: `build/Afar.app/Contents/MacOS/Afar --snapshot icono.png icono alba`
 - Los cuatro paisajes juntos, como en el `README`: `build/Afar.app/Contents/MacOS/Afar --snapshot docs/img/escenarios.png escenarios`
 - Las versiones de color (`Tone`, en `Landscape.swift`) cambian el tono de cada pieza, nunca su luz: así el texto se lee igual en todas.
+- Ver la app como con «Aumentar contraste»: añade `-debugIncreaseContrast YES` al abrirla.
 - Modo de prueba (apagado por defecto): `defaults write io.github.orecchiante.afar debugHooks -bool true`
 
 ## Idiomas

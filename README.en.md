@@ -24,6 +24,8 @@ passes fills the screen. On the coast, for example, the sun sets just as the bre
   right away from there.
 - **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
   It also waits while you use the apps you choose, such as the one for your online classes.
+- **You can always leave.** Esc postpones the break and, once it can no longer be postponed, holding it for two seconds
+  closes it.
 - **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
   It can stay on screen until you are back.
 - **Doesn’t always say the same thing.** Each break brings a different idea: blink, relax your shoulders, breathe. Or write your own.

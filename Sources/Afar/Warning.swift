@@ -169,7 +169,9 @@ private final class PillButton: NSButton {
         if !dark {
             NSColor(white: 0, alpha: isHighlighted ? 0.12 : 0).setFill()
             shape.fill()
-            NSColor(white: 0, alpha: 0.18).setStroke()
+        }
+        if !dark || Prefs.increasesContrast {
+            NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : 0.18).setStroke()
             shape.stroke()
         }
         let text = NSAttributedString(string: title, attributes: [
@@ -202,7 +204,7 @@ private final class WarningBackground: NSView {
         let dark = effectiveAppearance.isDark
         layer?.cornerRadius = bounds.height / 2
         layer?.backgroundColor = NSColor(white: dark ? 0.2 : 0.98, alpha: 1).cgColor
-        layer?.borderColor = NSColor(white: dark ? 1 : 0, alpha: dark ? 0.28 : 0.18).cgColor
+        layer?.borderColor = NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : dark ? 0.28 : 0.18).cgColor
         bar.backgroundColor = Self.tint(dark: dark).cgColor
     }
 

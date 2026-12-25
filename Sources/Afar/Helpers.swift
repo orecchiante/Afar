@@ -141,6 +141,14 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
         exit(Helper.exitEnded)
     }
 
+    /// Salida de urgencia. Cuenta como hecha: la próxima llega a su ritmo normal.
+    func breakWindowsDidExit() {
+        guard !finishing else { return }
+        log("Pausa cerrada manteniendo Esc")
+        windows.close()
+        exit(Helper.exitEnded)
+    }
+
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(
             forName: Helper.debugNotification, object: nil, queue: .main
@@ -150,6 +158,8 @@ final class BreakHelperDelegate: NSObject, NSApplicationDelegate, BreakWindowsDe
                 log("DEBUG botones visibles: \(self.windows.debugVisibleButtons())")
             } else if cmd == "esc" {
                 self.windows.debugEscape()
+            } else if cmd == "escUp" {
+                self.windows.debugEscape(.keyUp)
             } else if cmd == "screens" {
                 self.windows.debugScreenChange()
             } else if cmd.hasPrefix("press:") {
@@ -221,21 +231,34 @@ final class SettingsHelperDelegate: NSObject, NSApplicationDelegate {
         return .terminateNow
     }
 
-    /// Menú mínimo: sin él no funcionan copiar, pegar ni cerrar con el teclado.
+    @objc private func showSettings() { controller.show() }
+
+    /// Los menús habituales de una app de Mac. Sin ellos no funcionan copiar, pegar ni cerrar con el teclado.
     private func makeMenu() -> NSMenu {
         let main = NSMenu()
-        func submenu(_ title: String, _ items: [(String, Selector, String)]) {
+        /// Un título vacío es una línea de separación; una tecla en mayúscula lleva también ⇧.
+        func submenu(_ title: String, _ items: [(String, Selector?, String)]) {
             let m = NSMenu(title: title)
-            for (t, a, k) in items { m.addItem(withTitle: t, action: a, keyEquivalent: k) }
+            for (t, a, k) in items { m.addItem(t.isEmpty ? .separator() : NSMenuItem(title: t, action: a, keyEquivalent: k)) }
             let holder = NSMenuItem()
             holder.submenu = m
             main.addItem(holder)
         }
-        submenu("Afar", [(L("Cerrar ajustes"), #selector(NSApplication.terminate(_:)), "q")])
-        submenu(L("Edición"), [(L("Deshacer"), Selector(("undo:")), "z"), (L("Cortar"), #selector(NSText.cut(_:)), "x"),
+        let line: (String, Selector?, String) = ("", nil, "")
+        submenu("Afar", [(L("Acerca de Afar"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""), line,
+                         (L("Ajustes…"), #selector(showSettings), ","), line,
+                         (L("Ocultar Afar"), #selector(NSApplication.hide(_:)), "h"),
+                         (L("Ocultar otras"), #selector(NSApplication.hideOtherApplications(_:)), "h"),
+                         (L("Mostrar todas"), #selector(NSApplication.unhideAllApplications(_:)), ""), line,
+                         (L("Cerrar ajustes"), #selector(NSApplication.terminate(_:)), "q")])
+        main.items[0].submenu?.items.first { $0.action == #selector(NSApplication.hideOtherApplications(_:)) }?
+            .keyEquivalentModifierMask = [.command, .option]
+        submenu(L("Edición"), [(L("Deshacer"), Selector(("undo:")), "z"), (L("Rehacer"), Selector(("redo:")), "Z"), line,
+                            (L("Cortar"), #selector(NSText.cut(_:)), "x"),
                             (L("Copiar"), #selector(NSText.copy(_:)), "c"), (L("Pegar"), #selector(NSText.paste(_:)), "v"),
                             (L("Seleccionar todo"), #selector(NSText.selectAll(_:)), "a")])
         submenu(L("Ventana"), [(L("Minimizar"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+                            (L("Zoom"), #selector(NSWindow.performZoom(_:)), ""), line,
                             (L("Cerrar"), #selector(NSWindow.performClose(_:)), "w")])
         return main
     }
