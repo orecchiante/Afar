@@ -2,6 +2,9 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.23 — 2026-12-25
+- En el aviso previo a la pausa, el puntero se convierte en una mano al pasar por los botones.
+
 ## 3.22 — 2026-12-25
 - Al terminar lo que retrasaba la pausa, el menú ya no dice por unos segundos «llamada en curso» sin haberla.
 

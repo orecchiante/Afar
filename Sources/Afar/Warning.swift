@@ -24,6 +24,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.registerDefaults()
+        allowCursorInBackground()
         for screen in NSScreen.screens { panels.append(makePanel(on: screen)) }
         update()
         panels.forEach { $0.orderFrontRegardless() }
@@ -40,6 +41,18 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         timer = t
         if Prefs.d.bool(forKey: Prefs.debugHooks) { installDebugHooks() }
         Helper.whenParentExits { exit(Helper.exitEnded) }
+    }
+
+    /// macOS ignora el cursor que pide una app que no está activa, y activar el aviso quitaría el teclado.
+    /// Esta función no es pública: si algún día falta, solo se pierde la mano sobre los botones.
+    private func allowCursorInBackground() {
+        typealias Connection = @convention(c) () -> Int32
+        typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+        let everywhere = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
+        guard let connection = dlsym(everywhere, "_CGSDefaultConnection"),
+              let setProperty = dlsym(everywhere, "CGSSetConnectionProperty") else { return }
+        let id = unsafeBitCast(connection, to: Connection.self)()
+        _ = unsafeBitCast(setProperty, to: SetProperty.self)(id, id, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
     }
 
     private func makePanel(on screen: NSScreen) -> NSPanel {
@@ -162,8 +175,13 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         bars.forEach { $0.fill(until: date, total: Self.duration) }
     }
 
-    @objc private func startNow() { exit(Helper.exitStartNow) }
-    @objc private func postpone(_ sender: NSButton) { exit(Helper.exitPostponed(minutes: sender.tag)) }
+    @objc private func startNow() { close(Helper.exitStartNow) }
+    @objc private func postpone(_ sender: NSButton) { close(Helper.exitPostponed(minutes: sender.tag)) }
+    /// Sin devolver la flecha, la mano se quedaría hasta mover el ratón.
+    private func close(_ code: Int32) {
+        NSCursor.arrow.set()
+        exit(code)
+    }
 
     /// Solo para pruebas: un clic de verdad en el botón, sin mover el ratón.
     private func installDebugHooks() {
@@ -237,6 +255,22 @@ private final class WarningBackground: NSView {
         layer?.borderWidth = 1
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// La mano sobre los botones. El aviso no es la ventana activa, así que no sirven los `cursorRects` de la pausa.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.filter { $0.owner === self }.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways, .inVisibleRect],
+                                       owner: self))
+    }
+    override func cursorUpdate(with event: NSEvent) { showCursor(event) }
+    override func mouseEntered(with event: NSEvent) { showCursor(event) }
+    override func mouseMoved(with event: NSEvent) { showCursor(event) }
+    override func mouseExited(with event: NSEvent) { NSCursor.arrow.set() }
+    private func showCursor(_ event: NSEvent) {
+        let button = superview.flatMap { hitTest($0.convert(event.locationInWindow, from: nil)) } as? PillButton
+        (button?.isEnabled == true ? NSCursor.pointingHand : .arrow).set()
+    }
 
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
