@@ -41,15 +41,14 @@ enum Helper {
         return settings
     }
 
-    /// Menú para posponer otro tiempo. El `tag` de cada opción son los minutos.
-    static func postponeMenu(target: AnyObject, action: Selector) -> NSMenu {
-        let menu = NSMenu()
-        for minutes in postponeMinutes {
-            let item = menu.addItem(withTitle: L("Posponer %@", L("%lld minutos", minutes)), action: action, keyEquivalent: "")
-            item.target = target
-            item.tag = minutes
-        }
-        return menu
+    /// El tiempo para posponer elegido en los ajustes, en minutos.
+    static var chosenMinutes: Int { Int(Prefs.breakSettings.postponeSeconds / 60) }
+
+    /// «min», como se escriba en cada idioma.
+    static var minuteUnit: String {
+        let formatter = MeasurementFormatter()
+        formatter.unitStyle = .short
+        return formatter.string(from: UnitDuration.minutes)
     }
 
     /// Lo dice VoiceOver, si está encendido.

@@ -2,6 +2,10 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.16 — 2026-12-24
+- En la pausa también se ven los tiempos para posponer (1, 5 y 15 minutos), en lugar de una flecha con un menú.
+- En chino y japonés, el botón «Empezar» del aviso ya no sale apretado en un círculo.
+
 ## 3.15 — 2026-12-24
 - El aviso previo es más grande, destaca «Empezar» y muestra a la vista los tiempos para posponer, sin abrir ningún menú.
 - En la pausa, el contador dice «17 s» en vez de un número suelto.

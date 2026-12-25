@@ -205,12 +205,15 @@ private final class BreakWindow: NSWindow {
     }
 }
 
-/// Botón translúcido sobre el paisaje. Sin título, es un círculo con una flecha.
+/// Botón translúcido sobre el paisaje. Con una o dos cifras, es un círculo.
 private final class GhostButton: NSButton {
     private let scale: CGFloat
 
+    private let isRound: Bool
+
     init(title: String, scale: CGFloat) {
         self.scale = scale
+        isRound = title.count < 3
         super.init(frame: .zero)
         isBordered = false
         wantsLayer = true
@@ -220,13 +223,7 @@ private final class GhostButton: NSButton {
         layer?.borderColor = .white
         focusRingType = .none // lo marca el borde
         showBorder()
-        if title.isEmpty {
-            self.title = ""
-            imagePosition = .imageOnly
-            contentTintColor = .white
-            image = NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 14 * scale, weight: .semibold))
-        } else { show(title) }
+        show(title)
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 40 * scale).isActive = true
     }
@@ -253,10 +250,10 @@ private final class GhostButton: NSButton {
             .foregroundColor: NSColor.white,
             .font: NSFont.systemFont(ofSize: 16 * scale, weight: .medium),
         ])
-        label.append(NSAttributedString(string: "   esc", attributes: [
+        if !isRound { label.append(NSAttributedString(string: "   esc", attributes: [
             .foregroundColor: NSColor.white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.7),
             .font: NSFont.systemFont(ofSize: 13 * scale, weight: .medium),
-        ]))
+        ])) }
         attributedTitle = label
         setAccessibilityLabel(title)
         invalidateIntrinsicContentSize()
@@ -265,7 +262,7 @@ private final class GhostButton: NSButton {
     required init?(coder: NSCoder) { fatalError() }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.isEmpty ? 40 * scale : super.intrinsicContentSize.width + 40 * scale, height: 40 * scale)
+        NSSize(width: isRound ? 40 * scale : super.intrinsicContentSize.width + 40 * scale, height: 40 * scale)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -285,8 +282,9 @@ final class BreakContentView: NSView {
     private let digitFont, unitFont: NSFont
     var onPostponeMinutes: ((Int) -> Void)?
     private let postponeButton: GhostButton
-    /// Para posponer otro tiempo.
-    private let moreButton: GhostButton
+    /// Para posponer otro tiempo: «(1) (5) (15) min».
+    private let timeButtons: [GhostButton]
+    private let timeUnit = NSTextField(labelWithString: Helper.minuteUnit)
     /// Cómo salir, cuando no hay ningún botón que lo permita.
     private let exitHint = NSTextField(labelWithString: L("Mantén pulsado esc para salir"))
     private static var hintColor: NSColor { .white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.7) }
@@ -307,7 +305,12 @@ final class BreakContentView: NSView {
         unitFont = .systemFont(ofSize: 28 * scale, weight: .regular)
         landscape = LandscapeView(palette: content.palette)
         postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
-        moreButton = GhostButton(title: "", scale: scale)
+        timeButtons = Helper.postponeMinutes.filter { $0 != Helper.chosenMinutes }.map {
+            let button = GhostButton(title: $0.formatted(), scale: scale)
+            button.tag = $0
+            button.setAccessibilityLabel(L("Posponer %@", L("%lld minutos", $0)))
+            return button
+        }
         super.init(frame: .zero)
         wantsLayer = true
         landscape.isMirrored = userInterfaceLayoutDirection == .rightToLeft // el texto va siempre sobre la loma
@@ -331,12 +334,17 @@ final class BreakContentView: NSView {
         postponeButton.isHidden = !content.canPostpone && !content.canFinish
         postponeButton.target = self
         postponeButton.action = #selector(postponeTapped)
-        moreButton.isHidden = !content.canPostpone
-        moreButton.target = self
-        moreButton.action = #selector(moreTapped)
-        moreButton.setAccessibilityLabel(L("Elegir cuánto posponer"))
-        let buttons = NSStackView(views: [postponeButton, moreButton])
+        for button in timeButtons {
+            button.target = self
+            button.action = #selector(timeTapped(_:))
+        }
+        timeUnit.font = .systemFont(ofSize: 16 * scale, weight: .medium)
+        timeUnit.textColor = .white
+        timeUnit.setAccessibilityElement(false) // cada botón ya dice «Posponer 5 minutos»
+        for v in timeButtons + [timeUnit] { v.isHidden = !content.canPostpone }
+        let buttons = NSStackView(views: [postponeButton] + timeButtons + [timeUnit])
         buttons.spacing = 8 * scale
+        buttons.setCustomSpacing(16 * scale, after: postponeButton)
         buttons.isHidden = postponeButton.isHidden
 
         exitHint.font = .systemFont(ofSize: 15 * scale, weight: .medium)
@@ -389,7 +397,9 @@ final class BreakContentView: NSView {
         postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && (remaining > postponeCutoff || isWaitingForReturn)
         guard postponeButton.isEnabled != postponeAvailable else { return }
         show(postponeButton, postponeAvailable)
-        show(moreButton, postponeAvailable && !isWaitingForReturn)
+        let times = postponeAvailable && !isWaitingForReturn
+        timeButtons.forEach { show($0, times) }
+        timeUnit.alphaValue = times ? 1 : 0
     }
 
     /// «17 s», con la unidad más pequeña que el número y escrita como en cada idioma.
@@ -411,7 +421,7 @@ final class BreakContentView: NSView {
     }
 
     func focusNextButton() {
-        let buttons = [postponeButton, moreButton].filter { !$0.isHiddenOrHasHiddenAncestor && $0.isEnabled }
+        let buttons = ([postponeButton] + timeButtons).filter { !$0.isHiddenOrHasHiddenAncestor && $0.isEnabled }
         guard !buttons.isEmpty else { return }
         let current = buttons.firstIndex { $0 === window?.firstResponder }
         window?.makeFirstResponder(buttons[current.map { ($0 + 1) % buttons.count } ?? 0])
@@ -435,12 +445,7 @@ final class BreakContentView: NSView {
 
     @objc private func postponeTapped() { postponeIfAvailable() }
 
-    @objc private func moreTapped() {
-        guard postponeAvailable, !isWaitingForReturn else { return }
-        // Hacia arriba: debajo no hay sitio.
-        let menu = Helper.postponeMenu(target: self, action: #selector(minutesChosen(_:)))
-        let up = menu.size.height + 8
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.isFlipped ? -up : moreButton.bounds.maxY + up), in: moreButton)
+    @objc private func timeTapped(_ sender: NSButton) {
+        if postponeAvailable, !isWaitingForReturn { onPostponeMinutes?(sender.tag) }
     }
-    @objc private func minutesChosen(_ sender: NSMenuItem) { onPostponeMinutes?(sender.tag) }
 }

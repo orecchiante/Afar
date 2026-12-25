@@ -66,7 +66,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         row.setCustomSpacing(14, after: label)
         if canPostpone {
             // «Posponer (1) (3) (5) (15) min»: todos los tiempos a la vista, a un clic.
-            let title = NSTextField(labelWithString: L("Posponer")), unit = NSTextField(labelWithString: Self.minuteUnit)
+            let title = NSTextField(labelWithString: L("Posponer")), unit = NSTextField(labelWithString: Helper.minuteUnit)
             for text in [title, unit] {
                 text.font = .systemFont(ofSize: 14, weight: .medium)
                 text.setAccessibilityElement(false) // cada botón ya dice «Posponer 5 minutos»
@@ -107,14 +107,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
     /// 1, 5 y 15 minutos, más el tiempo elegido en los ajustes.
     private static var postponeChoices: [Int] {
-        Set(Helper.postponeMinutes + [Int(Prefs.breakSettings.postponeSeconds / 60)]).sorted()
-    }
-
-    /// «min», como se escriba en cada idioma.
-    private static var minuteUnit: String {
-        let formatter = MeasurementFormatter()
-        formatter.unitStyle = .short
-        return formatter.string(from: UnitDuration.minutes)
+        Set(Helper.postponeMinutes + [Helper.chosenMinutes]).sorted()
     }
 
     private func pill(_ title: String, _ action: Selector, help: String) -> PillButton {
@@ -186,10 +179,10 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 /// Botón en forma de píldora; con una o dos cifras, un círculo. El principal va relleno, al revés que el fondo.
 /// Responde al primer clic aunque se esté usando otra app.
 private final class PillButton: NSButton {
-    var isProminent = false
+    var isProminent = false { didSet { invalidateIntrinsicContentSize() } }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.count < 3 ? 36 : attributedTitle.size().width.rounded(.up) + 32, height: super.intrinsicContentSize.height)
+        NSSize(width: title.count < 3 && !isProminent ? 36 : attributedTitle.size().width.rounded(.up) + 32, height: super.intrinsicContentSize.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
