@@ -103,6 +103,16 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
                 return v.subviews.lazy.compactMap(find).first
             }
             window?.contentView.flatMap(find)?.performClick(nil)
+        } else if command.hasPrefix("up:") || command.hasPrefix("down:") {
+            // Las flechas de un campo numérico.
+            let up = command.hasPrefix("up:"), name = String(command.dropFirst(up ? 3 : 5))
+            func find(_ v: NSView) -> NSStepper? {
+                if let s = v as? NSStepper, s.accessibilityLabel() == name { return s }
+                return v.subviews.lazy.compactMap(find).first
+            }
+            guard let s = window?.contentView.flatMap(find) else { return }
+            s.doubleValue += up ? s.increment : -s.increment
+            s.sendAction(s.action, to: s.target)
         } else if command == "fits" {
             // Textos que no caben en su sitio (para revisar las traducciones).
             func all(_ v: NSView) -> [NSTextField] { (v as? NSTextField).map { [$0] } ?? v.subviews.flatMap(all) }
@@ -227,28 +237,34 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         let hoursRow = row(L("Horas"), hstack([from, label(L("a")), to])), daysRow = row(L("Días"), days)
         reveal([hoursRow, daysRow], when: hours)
 
-        let long = toggle(Prefs.longBreakEnabled, label: L("Hacer pausas largas"))
+        let long = toggle(Prefs.longBreakEnabled, label: L("Pausa larga"))
+        // Qué hace, a la vista también cuando está apagada.
+        let longDetail = label("")
         let every = number(Prefs.longBreakEvery, label: L("Una pausa larga cada"), scale: 1, range: 2...12, unit: { L("%lld pausas", $0) }, isInt: true)
         let length = number(Prefs.longBreakSeconds, label: L("Duración de la pausa larga"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })
         let everyRow = row(L("Una pausa larga cada"), every), lengthRow = row(L("Duración de la pausa larga"), length)
         let stays = toggle(Prefs.longBreakStays, label: L("Mantenerla hasta que vuelva"))
         let staysRow = row(L("Mantenerla hasta que vuelva"), stays)
-        let longSection = section(L("Pausa larga"), "figure.walk", note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
-            row(L("Hacer pausas largas"), long),
+        let longNote = noteLabel(L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."))
+        let rhythm = titled(L("Ritmo"), "timer", section([
+            row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, step: 5, unit: { L("%lld minutos", $0) })),
+            row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) })),
+            row(L("Pausa larga"), long, detail: longDetail),
             everyRow,
             lengthRow,
             staysRow,
-        ])
-        reveal([everyRow, lengthRow, staysRow, longSection.arrangedSubviews.last!], when: long)
+        ]), note: longNote)
+        reveal([everyRow, lengthRow, staysRow, longNote], when: long)
+        refreshers.append { [d] in
+            longDetail.stringValue = L("Cada %@, una de %@", L("%lld pausas", max(2, d.integer(forKey: Prefs.longBreakEvery))),
+                                       Self.short((d.double(forKey: Prefs.longBreakSeconds) / 60).rounded(), .minutes))
+            long.setAccessibilityHelp(longDetail.stringValue)
+        }
 
         return [
             summary(),
-            section(L("Ritmo"), "timer", [
-                row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, unit: { L("%lld minutos", $0) })),
-                row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) })),
-            ]),
+            rhythm,
             strictnessSection(),
-            longSection,
             section(L("Horario"), "clock.fill", [
                 row(L("Solo dentro de un horario"), hours),
                 hoursRow,
@@ -279,9 +295,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         test.setContentCompressionResistancePriority(.required, for: .horizontal)
         for v in [scene, text, test] { v.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(v) }
         NSLayoutConstraint.activate([
-            card.heightAnchor.constraint(equalToConstant: 128),
+            card.heightAnchor.constraint(equalToConstant: 112),
             // Más alto que la tarjeta: se ve la franja del horizonte, y la loma oscura queda bajo el texto.
-            scene.heightAnchor.constraint(equalToConstant: 196),
+            scene.heightAnchor.constraint(equalToConstant: 180),
             scene.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: 6),
             scene.leadingAnchor.constraint(equalTo: card.leadingAnchor), scene.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             text.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
@@ -292,10 +308,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         ])
         var shown = ""
         refreshers.append { [weak self, d] in
-            func short(_ value: Double, _ unit: UnitDuration) -> String { Measurement(value: value, unit: unit).formatted(.measurement(width: .abbreviated, usage: .asProvided)) }
             let length = d.double(forKey: Prefs.breakLengthSeconds), exact = length.truncatingRemainder(dividingBy: 60) == 0
-            rhythm.stringValue = L("Cada %@, %@ de descanso", short((d.double(forKey: Prefs.frequencySeconds) / 60).rounded(), .minutes),
-                                   exact ? short(length / 60, .minutes) : short(length, .seconds))
+            rhythm.stringValue = L("Cada %@, %@ de descanso", Self.short((d.double(forKey: Prefs.frequencySeconds) / 60).rounded(), .minutes),
+                                   exact ? Self.short(length / 60, .minutes) : Self.short(length, .seconds))
             hours.stringValue = self?.scheduleText ?? ""
             hours.isHidden = hours.stringValue.isEmpty
             let key = [Prefs.landscape].compactMap(d.string) + [Palette.current.sky.hexString]
@@ -303,7 +318,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             shown = key.joined()
             scene.palette = .current
             // Con el sol o la luna dentro de la franja que se ve.
-            scene.setProgress([.coast: 0.62, .mountains: 0.18][Palette.current.scene] ?? 0.35)
+            scene.setProgress([.coast: 0.66, .mountains: 0.18, .desert: 0.25][Palette.current.scene] ?? 0.35)
         }
         return card
     }
@@ -318,6 +333,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             return timeText(calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date())
         }.joined(separator: "–")
         return days.count == 7 ? times : days.map { Self.dayName(calendar.shortStandaloneWeekdaySymbols[$0]) }.joined(separator: " ") + " · " + times
+    }
+
+    /// «5 min».
+    private static func short(_ value: Double, _ unit: UnitDuration) -> String {
+        Measurement(value: value, unit: unit).formatted(.measurement(width: .abbreviated, usage: .asProvided))
     }
 
     private func testButton(_ test: NSButton = NSButton()) -> NSButton {
@@ -362,7 +382,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             self?.fitToScreen()
         }
         return titled(L("Al llegar la pausa"), "hand.raised.fill", content,
-                      note: L("Siempre puedes salir: cuando ya no se pueda posponer, mantén pulsado esc dos segundos."))
+                      note: L("Siempre puedes salir: si no puedes posponer, mantén pulsado esc dos segundos."))
     }
 
     /// Cuándo avisar, cuándo esperar y qué cuenta como ausencia.
@@ -610,12 +630,22 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return all
     }
 
-    private func row(_ title: String, _ control: NSView, icon: NSImage? = nil) -> NSView {
+    private func row(_ title: String, _ control: NSView, icon: NSImage? = nil, detail: NSTextField? = nil) -> NSView {
         let r = RowView(toggle: control as? NSSwitch)
-        let l = label(title)
+        let name = label(title)
+        var l: NSView = name
+        if let detail {
+            detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            detail.textColor = .quietText
+            let both = NSStackView(views: [name, detail])
+            both.orientation = .vertical
+            both.alignment = .leading
+            both.spacing = 1
+            l = both
+        }
         for v in [l, control] { v.translatesAutoresizingMaskIntoConstraints = false; r.addSubview(v) }
         NSLayoutConstraint.activate([
-            r.heightAnchor.constraint(equalToConstant: 40),
+            r.heightAnchor.constraint(equalToConstant: detail == nil ? 36 : 48),
             l.leadingAnchor.constraint(equalTo: r.leadingAnchor, constant: icon == nil ? 14 : 42),
             l.centerYAnchor.constraint(equalTo: r.centerYAnchor),
             control.trailingAnchor.constraint(equalTo: r.trailingAnchor, constant: -14),
@@ -711,9 +741,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             f.integerValue = read()
         }
         bind(stepper) { [weak self] in
-            let v = ($0 as! NSStepper).integerValue
+            let v = ($0 as! NSStepper).integerValue, shown = read()
             if field.currentEditor() != nil { self?.commitEditing() }
-            write(v)
+            // De 5 en 5 se va al múltiplo siguiente: de 22 a 25, no a 27. Escribiendo vale cualquier número.
+            let now = read()
+            if v != shown { write(v > shown ? (now / step + 1) * step : (now - 1) / step * step) }
         }
         refreshers.append {
             let v = read()
@@ -1125,7 +1157,7 @@ private final class StrictnessChoice: NSButton {
             scene.topAnchor.constraint(equalTo: topAnchor, constant: 3),
             scene.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
             scene.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
-            scene.heightAnchor.constraint(equalToConstant: 84),
+            scene.heightAnchor.constraint(equalToConstant: 70),
             marks.leadingAnchor.constraint(equalTo: scene.leadingAnchor, constant: 7),
             marks.bottomAnchor.constraint(equalTo: scene.bottomAnchor, constant: -7),
             caption.topAnchor.constraint(equalTo: scene.bottomAnchor, constant: 8),

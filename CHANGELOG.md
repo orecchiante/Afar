@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.20 — 2026-12-25
+- La pausa larga explica qué hace aunque esté apagada: «Cada 3 pausas, una de 5 min». Ahora está dentro de «Ritmo».
+- La ventana de ajustes es menos alta.
+- Las flechas de «Una pausa cada» van de 5 en 5 minutos. Escribiendo se puede poner cualquier número.
+
 ## 3.19 — 2026-12-25
 - Tres tarjetas en los ajustes para elegir cuánto se deja posponer la pausa: flexible, equilibrada o firme.
   Sustituyen al número de veces.
