@@ -246,9 +246,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             section(L("Ritmo"), "timer", [
                 row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, unit: { L("%lld minutos", $0) })),
                 row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) })),
-                row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) })),
-                row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true)),
             ]),
+            strictnessSection(),
             longSection,
             section(L("Horario"), "clock.fill", [
                 row(L("Solo dentro de un horario"), hours),
@@ -266,16 +265,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         card.layer?.cornerRadius = 12
         card.layer?.cornerCurve = .continuous
         card.layer?.masksToBounds = true
-        let rhythm = label(""), hours = label(""), test = testButton()
+        let rhythm = label(""), hours = label(""), test = testButton(CreamButton())
         rhythm.font = .systemFont(ofSize: 17, weight: .semibold)
         hours.font = .systemFont(ofSize: 13)
         for l in [rhythm, hours] { l.textColor = .white; l.lineBreakMode = .byTruncatingTail }
         let text = NSStackView(views: [rhythm, hours])
-        // Claro, para que destaque sobre la loma oscura.
-        test.bezelColor = NSColor(hex: "#f6ebcf")
         test.attributedTitle = NSAttributedString(string: test.title, attributes: [
             .foregroundColor: NSColor(hex: "#241016"), .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .medium)])
-        test.appearance = NSAppearance(named: .aqua)
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 2
@@ -324,14 +320,49 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return days.count == 7 ? times : days.map { Self.dayName(calendar.shortStandaloneWeekdaySymbols[$0]) }.joined(separator: " ") + " · " + times
     }
 
-    private func testButton() -> NSButton {
-        let test = NSButton(title: L("Probar pausa"), target: nil, action: nil)
+    private func testButton(_ test: NSButton = NSButton()) -> NSButton {
+        test.title = L("Probar pausa")
         test.bezelStyle = .rounded
         bind(test) { [weak self] _ in
             self?.commitEditing()
             self?.onTestBreak?()
         }
         return test
+    }
+
+    /// Cuánto se deja posponer la pausa, con una tarjeta para cada caso.
+    private func strictnessSection() -> NSView {
+        let choices = [(5, L("Flexible")), (1, L("Equilibrada")), (0, L("Firme"))].map { limit, name in
+            let c = StrictnessChoice(limit: limit, name: name)
+            // Quien ya permitía dos, tres o cuatro veces conserva su número al volver a pulsar «Flexible».
+            bind(c) { [d] _ in if limit <= 1 || d.integer(forKey: Prefs.postponeLimit) <= 1 { d.set(limit, forKey: Prefs.postponeLimit) } }
+            return c
+        }
+        let cards = NSStackView(views: choices)
+        cards.distribution = .fillEqually
+        cards.spacing = 10
+        cards.setAccessibilityElement(true)
+        cards.setAccessibilityRole(.radioGroup)
+        cards.setAccessibilityLabel(L("Al llegar la pausa"))
+        let time = section([row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) }))])
+        let content = NSStackView(views: [cards, time])
+        content.orientation = .vertical
+        content.spacing = 10
+        for v in [cards, time] { v.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true }
+        refreshers.append { [weak self, d] in
+            let limit = d.integer(forKey: Prefs.postponeLimit)
+            for c in choices {
+                c.state = c.limit == (limit > 1 ? 5 : limit) ? .on : .off // «Flexible» es más de una vez
+                let times = c.limit > 1 && limit > 1 ? limit : c.limit
+                c.update(palette: .current, times: times, detail: times == 0 ? L("Sin posponer") : times == 1 ? L("Posponer una vez")
+                         : L("Posponer hasta %@", L("%lld veces", times)))
+            }
+            guard time.isHidden != (limit == 0) else { return }
+            time.isHidden = limit == 0
+            self?.fitToScreen()
+        }
+        return titled(L("Al llegar la pausa"), "hand.raised.fill", content,
+                      note: L("Siempre puedes salir: cuando ya no se pueda posponer, mantén pulsado esc dos segundos."))
     }
 
     /// Cuándo avisar, cuándo esperar y qué cuenta como ausencia.
@@ -525,6 +556,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
     /// Título, tarjeta redondeada con sus filas y, si hace falta, una nota debajo.
     private func section(_ title: String, _ symbol: String, note: String? = nil, _ rows: [NSView]) -> NSStackView {
+        titled(title, symbol, section(rows), note: note)
+    }
+
+    private func section(_ rows: [NSView]) -> NSView {
         let card = CardView()
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -545,7 +580,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ])
-        return titled(title, symbol, card, note: note)
+        return card
     }
 
     private func titled(_ title: String, _ symbol: String, _ content: NSView, note: String?) -> NSStackView {
@@ -1039,6 +1074,121 @@ private final class FieldBox: NSView {
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
         layer?.borderWidth = focused ? 2 : 1
         layer?.borderColor = (focused ? NSColor.controlAccentColor : Prefs.increasesContrast ? .strongLine : .separatorColor).cgColor
+    }
+}
+
+/// Botón claro, para que destaque sobre la loma oscura. Pinta su propio fondo: el del sistema pierde el color
+/// cuando la ventana queda detrás de otra, y el texto oscuro no se leería.
+private final class CreamButton: NSButton {
+    private static let shape = { (r: NSRect) in NSBezierPath(roundedRect: r, xRadius: 6, yRadius: 6) }
+    override var isBordered: Bool { get { false } set {} }
+    override var intrinsicContentSize: NSSize { NSSize(width: attributedTitle.size().width.rounded(.up) + 24, height: 24) }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { Self.shape(bounds).fill() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor(hex: isHighlighted ? "#d9cba8" : "#f6ebcf").setFill()
+        Self.shape(bounds).fill()
+        let size = attributedTitle.size()
+        attributedTitle.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2))
+    }
+}
+
+/// Tarjeta para elegir cuánto se deja posponer: el paisaje en pequeño, con las veces que deja.
+private final class StrictnessChoice: NSButton {
+    /// Veces que deja posponer: 0, 1 o más.
+    let limit: Int
+    private let scene = LandscapeView(palette: .current)
+    private let marks = NSStackView()
+    private let detail = NSTextField(wrappingLabelWithString: "")
+    private var drawn = ""
+    override var state: NSControl.StateValue { didSet { needsDisplay = true } }
+
+    init(limit: Int, name: String) {
+        self.limit = limit
+        super.init(frame: .zero)
+        title = name
+        setButtonType(.radio)
+        wantsLayer = true
+        scene.layer?.cornerRadius = 8
+        scene.layer?.cornerCurve = .continuous
+        marks.spacing = 4
+        let caption = NSTextField(labelWithString: name)
+        caption.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        detail.textColor = .quietText
+        for l in [caption, detail] { l.alignment = .center; l.isSelectable = false; l.setAccessibilityElement(false) }
+        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for v in [scene, marks, caption, detail] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
+        translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            scene.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            scene.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
+            scene.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
+            scene.heightAnchor.constraint(equalToConstant: 84),
+            marks.leadingAnchor.constraint(equalTo: scene.leadingAnchor, constant: 7),
+            marks.bottomAnchor.constraint(equalTo: scene.bottomAnchor, constant: -7),
+            caption.topAnchor.constraint(equalTo: scene.bottomAnchor, constant: 8),
+            caption.centerXAnchor.constraint(equalTo: centerXAnchor),
+            detail.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: 1),
+            detail.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            detail.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+            bottomAnchor.constraint(greaterThanOrEqualTo: caption.bottomAnchor, constant: 16),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func update(palette: Palette, times: Int, detail text: String) {
+        let key = "\(palette.scene)\(palette.sky.hexString)\(palette.nearRidge.hexString)\(times)\(text)"
+        guard key != drawn else { return }
+        drawn = key
+        detail.stringValue = text
+        setAccessibilityLabel(title + ". " + text)
+        scene.palette = palette
+        scene.setProgress(scene.bestMoment)
+        marks.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        marks.addArrangedSubview(Self.mark(times == 0 ? nil : "×\(times)"))
+    }
+
+    /// «×5»; sin texto, un candado.
+    private static func mark(_ text: String?) -> NSView {
+        let content: NSView
+        if let text {
+            let l = NSTextField(labelWithString: text)
+            l.font = .systemFont(ofSize: 14, weight: .semibold)
+            l.textColor = .white
+            content = l
+        } else {
+            let i = NSImageView(image: NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)!)
+            i.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
+            i.contentTintColor = .white
+            content = i
+        }
+        let pill = NSView()
+        pill.wantsLayer = true
+        pill.layer?.cornerRadius = 12
+        pill.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.24).cgColor
+        content.translatesAutoresizingMaskIntoConstraints = false
+        pill.addSubview(content)
+        NSLayoutConstraint.activate([
+            pill.heightAnchor.constraint(equalToConstant: 24),
+            pill.widthAnchor.constraint(equalTo: content.widthAnchor, constant: 18),
+            content.centerXAnchor.constraint(equalTo: pill.centerXAnchor), content.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
+        ])
+        return pill
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard state == .on else { return }
+        NSColor.controlAccentColor.setStroke()
+        let ring = NSBezierPath(roundedRect: scene.frame.insetBy(dx: -2, dy: -2), xRadius: 10, yRadius: 10)
+        ring.lineWidth = 2
+        ring.stroke()
     }
 }
 

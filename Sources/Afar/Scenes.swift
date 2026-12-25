@@ -1,7 +1,7 @@
 import AppKit
 
 /// Los otros lugares: cordillera al amanecer, lago de día y desierto de noche.
-/// Las lomas del primer plano son siempre oscuras: el texto y el contador van encima.
+/// Las lomas del primer plano son siempre oscuras: el texto va encima.
 extension LandscapeView {
     private var w: CGFloat { bounds.width }
     private var h: CGFloat { bounds.height }
@@ -23,7 +23,7 @@ extension LandscapeView {
     /// Color de una pieza, según la versión de colores elegida. Lo que tiene color propio (velas, ventanas, láser) no pasa por aquí.
     private func ink(_ hex: String, _ part: Tone.Part = .land) -> NSColor { palette.tone.apply(NSColor(hex: hex), part) }
 
-    /// Loma del primer plano, alta a la izquierda (el texto) y baja a la derecha (el contador).
+    /// Loma del primer plano, alta a la izquierda, donde va el texto, y baja a la derecha.
     private func foreground(_ color: NSColor) {
         addShape(land(bounds.size, from: -0.01, to: 1.01, base: 0, height: Self.ridge), color, to: ground)
     }

@@ -325,7 +325,6 @@ final class BreakContentView: NSView {
         message.font = .systemFont(ofSize: 28 * scale, weight: .regular)
         message.textColor = NSColor.white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.86)
         countdown.font = digitFont
-        countdown.alignment = userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         for l in [title, countdown] { l.textColor = .white }
         for l in [title, message] {
             l.isSelectable = false
@@ -341,15 +340,24 @@ final class BreakContentView: NSView {
         exitHint.textColor = Self.hintColor
         exitHint.isHidden = !postponeButton.isHidden
 
-        let text = NSStackView(views: [title, message, postponeButton, exitHint])
+        // Los segundos van junto a lo que hay que leer. Ancho fijo, para que el botón no se mueva al cambiar el número.
+        let widest = [content.total, 10].map { seconds -> CGFloat in
+            showTime(seconds)
+            return countdown.intrinsicContentSize.width
+        }.max() ?? 0
+        countdown.widthAnchor.constraint(greaterThanOrEqualToConstant: widest.rounded(.up)).isActive = true
+        let controls = NSStackView(views: [countdown, postponeButton, exitHint])
+        controls.spacing = 40 * scale
+        controls.alignment = .centerY
+
+        let text = NSStackView(views: [title, message, controls])
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 8 * scale
-        text.setCustomSpacing(24 * scale, after: message)
+        text.setCustomSpacing(14 * scale, after: message)
         text.isHidden = !showsText
-        countdown.isHidden = !showsText
 
-        for v in [landscape, text, countdown] {
+        for v in [landscape, text] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -359,10 +367,8 @@ final class BreakContentView: NSView {
             landscape.leadingAnchor.constraint(equalTo: leadingAnchor),
             landscape.trailingAnchor.constraint(equalTo: trailingAnchor),
             text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 72 * scale),
-            text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -64 * scale),
+            text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -52 * scale),
             text.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.62),
-            countdown.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -72 * scale),
-            countdown.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -52 * scale),
         ])
     }
 
@@ -370,11 +376,7 @@ final class BreakContentView: NSView {
 
     func update(remaining: TimeInterval) {
         let finished = remaining <= 0
-        if finished || remaining > 59 {
-            countdown.stringValue = finished ? L("¡Listo!") : formatDuration(remaining)
-        } else {
-            countdown.attributedStringValue = secondsText(Int(remaining.rounded(.up)))
-        }
+        if finished { countdown.stringValue = L("¡Listo!") } else { showTime(remaining) }
         countdown.setAccessibilityLabel(finished ? L("Pausa completada") : L("Quedan %@", L("%lld segundos", Int(remaining.rounded(.up)))))
         // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
         // en vez de ocultarse: así conserva su lugar y el texto no salta.
@@ -391,6 +393,10 @@ final class BreakContentView: NSView {
         postponeAvailable = !postponeButton.isHiddenOrHasHiddenAncestor && (remaining > postponeCutoff || isWaitingForReturn)
         guard postponeButton.isEnabled != postponeAvailable else { return }
         show(postponeButton, postponeAvailable)
+    }
+
+    private func showTime(_ remaining: TimeInterval) {
+        if remaining > 59 { countdown.stringValue = formatDuration(remaining) } else { countdown.attributedStringValue = secondsText(Int(remaining.rounded(.up))) }
     }
 
     /// «17 s», con la unidad más pequeña que el número y escrita como en cada idioma.

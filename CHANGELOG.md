@@ -2,6 +2,12 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.19 — 2026-12-25
+- Tres tarjetas en los ajustes para elegir cuánto se deja posponer la pausa: flexible, equilibrada o firme.
+  Sustituyen al número de veces.
+- En la pausa, los segundos van junto al texto y al botón, no en la otra esquina.
+- «Probar pausa» se lee también cuando la ventana de ajustes queda detrás de otra.
+
 ## 3.18 — 2026-12-24
 - El paisaje marca el tiempo de la pausa: una línea tenue muestra el camino del sol, la luna o el velero, lo que ya
   recorrió y dónde termina.
