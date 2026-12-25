@@ -37,7 +37,7 @@ passes fills the screen. On the coast, for example, the sun sets just as the bre
   (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
 - **Barely noticeable.** It uses about 13 MB of memory while waiting.
 
-<img src="docs/img/en/aviso.png" width="303" alt="Notice before a break, with Start and Postpone buttons">
+<img src="docs/img/en/aviso.png" width="542" alt="Notice before a break: time left, the Start button, and the minutes to postpone">
 
 | Breaks | Appearance |
 | --- | --- |

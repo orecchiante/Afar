@@ -60,6 +60,19 @@ struct Palette {
         Place(id: id, name: name, colors: tones.map { ($0.0, $0.1, base.toned($0.2)) })
     }
 
+    /// El tono del paisaje elegido, ajustado para que el texto se lea siempre encima.
+    func tint(dark: Bool) -> NSColor {
+        let c = sky.usingColorSpace(.sRGB)!
+        var level: CGFloat = 1
+        while level > 0.05 {
+            let color = NSColor(colorSpace: .sRGB, hue: c.hueComponent, saturation: min(c.saturationComponent, 0.75) * (dark ? 1 : level * 0.6),
+                                brightness: dark ? level : 0.96, alpha: 1)
+            if dark ? color.luminance <= 0.1 : color.luminance >= 0.58 { return color }
+            level -= 0.02
+        }
+        return NSColor(white: dark ? 0.35 : 0.85, alpha: 1)
+    }
+
     static let customID = "personalizado"
     static let automaticID = "segunLaHora"
     static let defaultCustomColor = "#a8452f"

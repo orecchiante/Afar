@@ -35,7 +35,7 @@ enum Helper {
     /// Los ajustes con el tiempo que se eligió al posponer, o `nil` si el código no es de posponer.
     static func postponeSettings(_ code: Int32) -> BreakSettings? {
         var settings = Prefs.breakSettings
-        if postponeMinutes.map(exitPostponed(minutes:)).contains(code) {
+        if (101...130).contains(code) { // los ajustes permiten hasta 30 minutos
             settings.postponeSeconds = TimeInterval(code - 100) * 60
         } else if code != exitPostponed { return nil }
         return settings

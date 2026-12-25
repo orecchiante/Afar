@@ -234,19 +234,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         enable(every.controls + length.controls + [stays], rows: [everyRow, lengthRow, staysRow], when: long)
 
         return [
-            section(L("Ritmo"), [
+            section(L("Ritmo"), "timer", [
                 row(L("Una pausa cada"), number(Prefs.frequencySeconds, label: L("Una pausa cada"), scale: 60, range: 1...180, unit: { L("%lld minutos", $0) }).view),
                 row(L("Duración de la pausa"), number(Prefs.breakLengthSeconds, label: L("Duración de la pausa"), scale: 1, range: 5...600, step: 5, unit: { L("%lld segundos", $0) }).view),
                 row(L("Posponer por"), number(Prefs.postponeSeconds, label: L("Posponer por"), scale: 60, range: 1...30, unit: { L("%lld minutos", $0) }).view),
                 row(L("Veces que se puede posponer"), number(Prefs.postponeLimit, label: L("Veces que se puede posponer"), scale: 1, range: 0...5, unit: { L("%lld veces", $0) }, isInt: true).view),
             ]),
-            section(L("Pausa larga"), note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
+            section(L("Pausa larga"), "figure.walk", note: L("Para levantarte y moverte un poco. Si la mantienes, sigue en pantalla hasta que pulses «Volver»."), [
                 row(L("Hacer pausas largas"), long),
                 everyRow,
                 lengthRow,
                 staysRow,
             ]),
-            section(L("Horario"), [
+            section(L("Horario"), "clock.fill", [
                 row(L("Solo dentro de un horario"), hours),
                 hoursRow,
                 daysRow,
@@ -263,14 +263,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
         func option(_ title: String, _ key: String) -> NSView { row(title, toggle(key, label: title)) }
         return [
-            section(L("Antes de la pausa"), [option(L("Avisar 10 segundos antes"), Prefs.warnBefore)]),
-            section(L("Retrasar la pausa"), note: L("Trabajar a pantalla completa no retrasa la pausa. Afar no escucha, no mira ni sabe qué escribes: solo consulta si el micrófono o la captura están en uso, si una app ocupa toda la pantalla o la mantiene encendida, y cuándo pulsaste la última tecla."), [
+            section(L("Antes de la pausa"), "bell.fill", [option(L("Avisar 10 segundos antes"), Prefs.warnBefore)]),
+            section(L("Retrasar la pausa"), "hourglass", note: L("Trabajar a pantalla completa no retrasa la pausa. Afar no escucha, no mira ni sabe qué escribes: solo consulta si el micrófono o la captura están en uso, si una app ocupa toda la pantalla o la mantiene encendida, y cuándo pulsaste la última tecla."), [
                 option(L("Durante llamadas o al compartir pantalla"), Prefs.waitWhileBusy),
                 option(L("Durante videos, juegos o presentaciones a pantalla completa"), Prefs.waitFullScreen),
                 option(L("Mientras escribo, hasta 1 minuto"), Prefs.waitTyping),
             ]),
             quietAppsSection(),
-            section(L("Inactividad"), note: L("Si llevas unos minutos fuera cuando toca una pausa, cuenta como hecha. Ver un video no es una ausencia."), [
+            section(L("Inactividad"), "moon.zzz.fill", note: L("Si llevas unos minutos fuera cuando toca una pausa, cuenta como hecha. Ver un video no es una ausencia."), [
                 row(L("Reiniciar el contador si no uso el Mac"), idle),
                 idleRow,
             ]),
@@ -315,7 +315,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ] + stack.arrangedSubviews.map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
-        return titled(L("Apps en las que no interrumpir"), card,
+        return titled(L("Apps en las que no interrumpir"), "macwindow", card,
                       note: L("La pausa espera mientras una de ellas es la app que estás usando. Sirve, por ejemplo, para clases en línea."))
     }
 
@@ -400,8 +400,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         version.isSelectable = true
 
         return [
-            section(L("Inicio"), [row(L("Abrir al iniciar sesión"), loginToggle())]),
-            section(L("Acerca de Afar"), [row(L("Versión"), version)]),
+            section(L("Inicio"), "power", [row(L("Abrir al iniciar sesión"), loginToggle())]),
+            section(L("Acerca de Afar"), "info", [row(L("Versión"), version)]),
         ]
     }
 
@@ -434,12 +434,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
 
         return [
             landscapeSection(),
-            section(L("Texto de la pausa"), note: L("Una idea distinta en cada pausa. Apágalo para escribir la tuya."), [
+            section(L("Texto de la pausa"), "textformat", note: L("Una idea distinta en cada pausa. Apágalo para escribir la tuya."), [
                 row(L("Ir cambiando el texto"), vary),
                 titleRow,
                 messageRow,
             ]),
-            section(L("Sonido"), [
+            section(L("Sonido"), "speaker.wave.2.fill", [
                 row(L("Sonar al empezar y al terminar"), sound),
                 soundRow,
                 volumeRow,
@@ -451,7 +451,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     // MARK: - Estructura
 
     /// Título, tarjeta redondeada con sus filas y, si hace falta, una nota debajo.
-    private func section(_ title: String, note: String? = nil, _ rows: [NSView]) -> NSView {
+    private func section(_ title: String, _ symbol: String, note: String? = nil, _ rows: [NSView]) -> NSView {
         let card = CardView()
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -472,11 +472,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
             stack.topAnchor.constraint(equalTo: card.topAnchor), stack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor), stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
         ])
-        return titled(title, card, note: note)
+        return titled(title, symbol, card, note: note)
     }
 
-    private func titled(_ title: String, _ content: NSView, note: String?) -> NSView {
-        titled(title, content, note: note.map(noteLabel))
+    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: String?) -> NSView {
+        titled(title, symbol, content, note: note.map(noteLabel))
     }
 
     private func noteLabel(_ text: String) -> NSTextField {
@@ -488,10 +488,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         return n
     }
 
-    private func titled(_ title: String, _ content: NSView, note: NSTextField?) -> NSView {
+    private func titled(_ title: String, _ symbol: String, _ content: NSView, note: NSTextField?) -> NSView {
         let l = label(title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
-        let all = NSStackView(views: [l, content])
+        let badge = SectionBadge(symbol)
+        refreshers.append { badge.needsDisplay = true } // sigue al paisaje elegido
+        let all = NSStackView(views: [hstack([badge, l]), content])
         all.orientation = .vertical
         all.alignment = .leading
         all.spacing = 8
@@ -550,8 +552,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
     private func enable(_ controls: [NSControl], rows: [NSView], when toggle: NSSwitch, isOn: Bool = true) {
         refreshers.append {
             let on = (toggle.state == .on) == isOn
-            controls.forEach { $0.isEnabled = on }
-            rows.forEach { $0.alphaValue = on ? 1 : 0.45 }
+            for control in controls {
+                guard let field = control as? NSTextField else { control.isEnabled = on; continue }
+                // Un campo desactivado casi no se lee: se deja fijo, con su color, y se atenúa la fila.
+                field.isEditable = on
+                field.isSelectable = on
+                field.setAccessibilityEnabled(on)
+            }
+            rows.forEach { $0.alphaValue = on ? 1 : 0.7 }
         }
     }
 
@@ -819,7 +827,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTextFieldDel
         content.spacing = 12
         for v in [preview, placeRow, colorBox] { v.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true }
         colorRow.widthAnchor.constraint(equalTo: colorBox.widthAnchor).isActive = true
-        return titled(L("Paisaje"), content, note: note)
+        return titled(L("Paisaje"), "mountain.2.fill", content, note: note)
     }
 
     private func swatchRow(_ swatches: [LandscapeSwatch]) -> NSStackView {
@@ -858,6 +866,24 @@ private final class PageView: NSView {
 /// Icono de 15 puntos que se puede pulsar en 28 × 28, el tamaño que recomienda Apple. El margen no cuenta al alinearlo.
 private final class SmallIconButton: NSButton {
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets(top: 6.5, left: 6.5, bottom: 6.5, right: 6.5) }
+}
+
+/// Icono de una sección, sobre el color del paisaje elegido.
+private final class SectionBadge: NSView {
+    private let symbol: String
+    init(_ symbol: String) { self.symbol = symbol; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+    override var intrinsicContentSize: NSSize { NSSize(width: 22, height: 22) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let color = Palette.current.tint(dark: true)
+        let shape = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
+        NSGradient(starting: color, ending: color.blended(withFraction: 0.18, of: .white) ?? color)?.draw(in: shape, angle: 90)
+        let style = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold).applying(.init(paletteColors: [.white]))
+        guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(style) else { return }
+        image.draw(in: NSRect(x: bounds.midX - image.size.width / 2, y: bounds.midY - image.size.height / 2,
+                              width: image.size.width, height: image.size.height))
+    }
 }
 
 /// Fila de ajustes. Si tiene un interruptor, se puede pulsar en cualquier parte de ella.

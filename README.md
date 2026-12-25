@@ -20,7 +20,7 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
 ![Los cuatro paisajes: cordillera al amanecer, lago de día, costa al atardecer y desierto de noche](docs/img/escenarios.png)
 
 ## Qué hace
-- **Avisa antes.** Diez segundos antes aparece un aviso pequeño que se va llenando. Desde ahí puedes posponerla
+- **Avisa antes.** Diez segundos antes aparece un aviso que se va llenando. Desde ahí puedes posponerla
   (1, 5 o 15 minutos, o el tiempo que elijas) o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
   o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
@@ -36,7 +36,7 @@ a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo c
   tradicional), japonés y coreano. Usa el idioma del Mac.
 - **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
 
-<img src="docs/img/aviso.png" width="333" alt="Aviso previo: Pausa en 6 s, con los botones Empezar y Posponer">
+<img src="docs/img/aviso.png" width="577" alt="Aviso previo: cuánto falta, el botón Empezar y los minutos para posponer">
 
 | Pausas | Apariencia |
 | --- | --- |

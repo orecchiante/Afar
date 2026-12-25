@@ -282,6 +282,7 @@ final class BreakContentView: NSView {
     var onPostpone: (() -> Void)?
     let landscape: LandscapeView
     private let countdown = NSTextField(labelWithString: "")
+    private let digitFont, unitFont: NSFont
     var onPostponeMinutes: ((Int) -> Void)?
     private let postponeButton: GhostButton
     /// Para posponer otro tiempo.
@@ -302,6 +303,8 @@ final class BreakContentView: NSView {
         // Al final ya no tiene sentido posponer. En pausas muy cortas el margen es menor.
         postponeCutoff = min(5, content.total * 0.25)
         staysOpen = content.staysOpen
+        digitFont = .monospacedDigitSystemFont(ofSize: 46 * scale, weight: .regular)
+        unitFont = .systemFont(ofSize: 28 * scale, weight: .regular)
         landscape = LandscapeView(palette: content.palette)
         postponeButton = GhostButton(title: content.canFinish ? L("Terminar la pausa") : content.postponeLabel, scale: scale)
         moreButton = GhostButton(title: "", scale: scale)
@@ -315,7 +318,7 @@ final class BreakContentView: NSView {
         let message = NSTextField(wrappingLabelWithString: content.message)
         message.font = .systemFont(ofSize: 28 * scale, weight: .regular)
         message.textColor = NSColor.white.withAlphaComponent(Prefs.increasesContrast ? 1 : 0.86)
-        countdown.font = .monospacedDigitSystemFont(ofSize: 46 * scale, weight: .regular)
+        countdown.font = digitFont
         countdown.alignment = userInterfaceLayoutDirection == .rightToLeft ? .left : .right
         for l in [title, countdown] { l.textColor = .white }
         for l in [title, message] {
@@ -369,8 +372,11 @@ final class BreakContentView: NSView {
 
     func update(remaining: TimeInterval) {
         let finished = remaining <= 0
-        countdown.stringValue = finished ? L("¡Listo!")
-            : remaining > 59 ? formatDuration(remaining) : Int(remaining.rounded(.up)).formatted()
+        if finished || remaining > 59 {
+            countdown.stringValue = finished ? L("¡Listo!") : formatDuration(remaining)
+        } else {
+            countdown.attributedStringValue = secondsText(Int(remaining.rounded(.up)))
+        }
         countdown.setAccessibilityLabel(finished ? L("Pausa completada") : L("Quedan %@", L("%lld segundos", Int(remaining.rounded(.up)))))
         // Posponer solo si queda alguna posposición y no está por terminar. El botón se vuelve transparente
         // en vez de ocultarse: así conserva su lugar y el texto no salta.
@@ -384,6 +390,16 @@ final class BreakContentView: NSView {
         guard postponeButton.isEnabled != postponeAvailable else { return }
         show(postponeButton, postponeAvailable)
         show(moreButton, postponeAvailable && !isWaitingForReturn)
+    }
+
+    /// «17 s», con la unidad más pequeña que el número y escrita como en cada idioma.
+    private func secondsText(_ seconds: Int) -> NSAttributedString {
+        let text = Measurement(value: Double(seconds), unit: UnitDuration.seconds).formatted(.measurement(width: .narrow))
+        let all = NSMutableAttributedString(string: text, attributes: [.font: unitFont, .foregroundColor: NSColor.white.withAlphaComponent(0.86)])
+        if let digits = text.range(of: seconds.formatted()) {
+            all.addAttributes([.font: digitFont, .foregroundColor: NSColor.white], range: NSRange(digits, in: text))
+        }
+        return all
     }
 
     private func show(_ button: GhostButton, _ visible: Bool) {

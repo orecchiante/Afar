@@ -2,6 +2,11 @@
 
 El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
 
+## 3.15 — 2026-12-24
+- El aviso previo es más grande, destaca «Empezar» y muestra a la vista los tiempos para posponer, sin abrir ningún menú.
+- En la pausa, el contador dice «17 s» en vez de un número suelto.
+- En los ajustes, cada sección lleva un icono con el color del paisaje elegido, y las opciones apagadas se leen mejor.
+
 ## 3.14 — 2026-12-24
 - Si llevas dos minutos o más lejos del Mac cuando toca una pausa, o acabas de volver, cuenta como hecha: ya no sale ante una
   silla vacía ni te recibe al sentarte.

@@ -3,8 +3,8 @@ import AfarCore
 
 /// Aviso pequeño, arriba al centro de cada pantalla, unos segundos antes de la pausa. No quita el teclado.
 /// Se va llenando con el color del paisaje: lleno = empieza la pausa.
-/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 10 = se eligió posponer; 11 = empezar ya;
-/// 100 o más = posponer esos minutos menos 100.
+/// Es una ayudante aparte (`--warn`), que se cierra al llegar la hora: código 11 = empezar ya;
+/// más de 100 = posponer esos minutos menos 100.
 final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var panels: [NSPanel] = []
     private var labels: [NSTextField] = []
@@ -12,7 +12,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     private var backs: [WarningBackground] = []
     /// Cuánto dura el aviso completo, en segundos. Lo usa también el proceso principal para saber cuándo abrirlo.
     static let duration: TimeInterval = 10
-    private static let height: CGFloat = 44, side: CGFloat = 18, buttonInset: CGFloat = 8
+    private static let height: CGFloat = 56, side: CGFloat = 20, buttonInset: CGFloat = 10
     private var timer: Timer?
     private let date = Date(timeIntervalSince1970: TimeInterval(Helper.value(after: Helper.atArg) ?? "") ?? 0)
     private let canPostpone = Helper.value(after: Helper.canPostponeArg) == "1"
@@ -44,7 +44,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
 
     private func makePanel(on screen: NSScreen) -> NSPanel {
         let label = NSTextField(labelWithString: "")
-        label.font = .monospacedDigitSystemFont(ofSize: 15, weight: .medium)
+        label.font = .monospacedDigitSystemFont(ofSize: 18, weight: .semibold)
         // Ancho fijo, para que nada se mueva al cambiar el número. Con una cifra sobran unos puntos a cada
         // lado del texto; los márgenes de alrededor ya los descuentan.
         label.alignment = .center
@@ -55,18 +55,30 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         label.widthAnchor.constraint(equalToConstant: widest.rounded(.up)).isActive = true
         labels.append(label)
 
-        let row = NSStackView(views: [NSImageView(image: AppDelegate.menuBarIcon()), label])
-        row.spacing = 5
+        let icon = NSImageView(image: AppDelegate.menuBarIcon())
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: 24), icon.heightAnchor.constraint(equalToConstant: 24)])
+        let row = NSStackView(views: [icon, label])
+        row.spacing = 6
         let start = pill(L("Empezar"), #selector(startNow), help: L("Hacer una pausa ahora"))
+        start.isProminent = true
         row.addArrangedSubview(start)
-        row.setCustomSpacing(10, after: label)
+        row.setCustomSpacing(14, after: label)
         if canPostpone {
-            let postponeText = L("Posponer %@", describeDuration(Prefs.breakSettings.postponeSeconds))
-            let postpone = pill(L("Posponer"), #selector(postpone), help: postponeText)
-            row.addArrangedSubview(postpone)
-            row.setCustomSpacing(6, after: start)
-            row.addArrangedSubview(pill("", #selector(chooseTime(_:)), help: L("Elegir cuánto posponer")))
-            row.setCustomSpacing(4, after: postpone)
+            // «Posponer (1) (3) (5) (15) min»: todos los tiempos a la vista, a un clic.
+            let title = NSTextField(labelWithString: L("Posponer")), unit = NSTextField(labelWithString: Self.minuteUnit)
+            for text in [title, unit] {
+                text.font = .systemFont(ofSize: 14, weight: .medium)
+                text.setAccessibilityElement(false) // cada botón ya dice «Posponer 5 minutos»
+            }
+            row.addArrangedSubview(title)
+            row.setCustomSpacing(16, after: start)
+            for minutes in Self.postponeChoices {
+                let time = pill(minutes.formatted(), #selector(postpone(_:)), help: L("Posponer %@", L("%lld minutos", minutes)))
+                time.tag = minutes
+                row.addArrangedSubview(time)
+            }
+            row.addArrangedSubview(unit)
         }
         row.translatesAutoresizingMaskIntoConstraints = false
         let back = WarningBackground()
@@ -77,7 +89,7 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
             row.centerYAnchor.constraint(equalTo: back.centerYAnchor),
         ])
 
-        let size = NSSize(width: row.fittingSize.width + Self.side + Self.buttonInset, height: Self.height)
+        let size = NSSize(width: row.fittingSize.width + Self.side + (canPostpone ? Self.side : Self.buttonInset), height: Self.height)
         let area = screen.visibleFrame
         let p = NSPanel(contentRect: NSRect(x: (area.midX - size.width / 2).rounded(), y: area.maxY - size.height - 12,
                                             width: size.width, height: size.height),
@@ -93,10 +105,22 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
-    private func pill(_ title: String, _ action: Selector, help: String) -> NSButton {
+    /// 1, 5 y 15 minutos, más el tiempo elegido en los ajustes.
+    private static var postponeChoices: [Int] {
+        Set(Helper.postponeMinutes + [Int(Prefs.breakSettings.postponeSeconds / 60)]).sorted()
+    }
+
+    /// «min», como se escriba en cada idioma.
+    private static var minuteUnit: String {
+        let formatter = MeasurementFormatter()
+        formatter.unitStyle = .short
+        return formatter.string(from: UnitDuration.minutes)
+    }
+
+    private func pill(_ title: String, _ action: Selector, help: String) -> PillButton {
         let button = PillButton(title: title, target: self, action: action)
         button.isBordered = false
-        button.font = .systemFont(ofSize: 13, weight: .medium)
+        button.font = .systemFont(ofSize: 15, weight: .medium)
         button.heightAnchor.constraint(equalToConstant: Self.height - Self.buttonInset * 2).isActive = true
         button.toolTip = help
         button.setAccessibilityLabel(help)
@@ -137,19 +161,17 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func startNow() { exit(Helper.exitStartNow) }
-    @objc private func postpone() { exit(Helper.exitPostponed) }
-    @objc private func chooseTime(_ sender: NSButton) {
-        Helper.postponeMenu(target: self, action: #selector(postponeMinutes(_:)))
-            .popUp(positioning: nil, at: NSPoint(x: 0, y: sender.isFlipped ? sender.bounds.maxY + 6 : -6), in: sender)
-    }
-    @objc private func postponeMinutes(_ sender: NSMenuItem) { exit(Helper.exitPostponed(minutes: sender.tag)) }
+    @objc private func postpone(_ sender: NSButton) { exit(Helper.exitPostponed(minutes: sender.tag)) }
 
     /// Solo para pruebas: un clic de verdad en el botón, sin mover el ratón.
     private func installDebugHooks() {
         DistributedNotificationCenter.default().addObserver(forName: Helper.debugNotification, object: nil, queue: .main) { [weak self] note in
-            let wanted = ["warnPostpone": #selector(WarningHelperDelegate.postpone), "warnStart": #selector(WarningHelperDelegate.startNow),
-                          "warnMore": #selector(WarningHelperDelegate.chooseTime(_:))][note.object as? String ?? ""]
-            guard let wanted, let button = self?.buttons.first(where: { $0.action == wanted }), let window = button.window else { return }
+            // «warnStart» o «warnPostpone:5».
+            let parts = (note.object as? String ?? "").split(separator: ":")
+            guard let wanted = ["warnPostpone": #selector(WarningHelperDelegate.postpone(_:)),
+                                "warnStart": #selector(WarningHelperDelegate.startNow)][parts.first ?? ""],
+                  let button = self?.buttons.first(where: { $0.action == wanted && (parts.count < 2 || $0.tag == Int(parts[1])) }),
+                  let window = button.window else { return }
             let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
             func event(_ type: NSEvent.EventType) -> NSEvent {
                 NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -161,17 +183,23 @@ final class WarningHelperDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Botón en forma de píldora (sin título, un círculo con una flecha), con el mismo margen arriba, abajo y a la derecha.
+/// Botón en forma de píldora; con una o dos cifras, un círculo. El principal va relleno, al revés que el fondo.
 /// Responde al primer clic aunque se esté usando otra app.
 private final class PillButton: NSButton {
+    var isProminent = false
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.isEmpty ? 28 : attributedTitle.size().width.rounded(.up) + 26, height: super.intrinsicContentSize.height)
+        NSSize(width: title.count < 3 ? 36 : attributedTitle.size().width.rounded(.up) + 32, height: super.intrinsicContentSize.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let dark = effectiveAppearance.isDark
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        if isProminent {
+            NSColor(white: dark ? 1 : 0.1, alpha: isEnabled ? (isHighlighted ? 0.75 : 1) : 0.4).setFill()
+            shape.fill()
+            return drawTitle(NSColor(white: dark ? 0.08 : 1, alpha: 1))
+        }
         NSColor(white: 1, alpha: dark ? (isHighlighted ? 0.3 : 0.16) : 1).setFill()
         shape.fill()
         if !dark {
@@ -182,15 +210,10 @@ private final class PillButton: NSButton {
             NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : 0.18).setStroke()
             shape.stroke()
         }
-        let color = isEnabled ? NSColor.labelColor : NSColor.secondaryLabelColor
-        if title.isEmpty {
-            let style = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold).applying(.init(paletteColors: [color]))
-            guard let arrow = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)?.withSymbolConfiguration(style) else { return }
-            arrow.draw(in: NSRect(x: (bounds.width - arrow.size.width) / 2, y: (bounds.height - arrow.size.height) / 2,
-                                  width: arrow.size.width, height: arrow.size.height), from: .zero, operation: .sourceOver, fraction: 1,
-                       respectFlipped: true, hints: nil)
-            return
-        }
+        drawTitle(isEnabled ? .labelColor : .secondaryLabelColor)
+    }
+
+    private func drawTitle(_ color: NSColor) {
         let text = NSAttributedString(string: title, attributes: [.font: font!, .foregroundColor: color])
         let size = text.size()
         text.draw(at: NSPoint(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2))
@@ -221,7 +244,7 @@ private final class WarningBackground: NSView {
         layer?.cornerRadius = bounds.height / 2
         layer?.backgroundColor = NSColor(white: dark ? 0.2 : 0.98, alpha: 1).cgColor
         layer?.borderColor = NSColor(white: dark ? 1 : 0, alpha: Prefs.increasesContrast ? 0.8 : dark ? 0.28 : 0.18).cgColor
-        bar.backgroundColor = Self.tint(dark: dark).cgColor
+        bar.backgroundColor = Palette.current.tint(dark: dark).cgColor
     }
 
     /// Lo anima macOS, sin despertar a la app en cada cuadro. Con «Reducir movimiento» avanza un paso por segundo.
@@ -250,18 +273,5 @@ private final class WarningBackground: NSView {
             a.timingFunction = CAMediaTimingFunction(name: .linear)
             bar.add(a, forKey: "fill")
         }
-    }
-
-    /// El tono del paisaje elegido, ajustado para que el texto se lea siempre encima.
-    private static func tint(dark: Bool) -> NSColor {
-        let c = Palette.current.sky.usingColorSpace(.sRGB)!
-        var level: CGFloat = 1
-        while level > 0.05 {
-            let color = NSColor(colorSpace: .sRGB, hue: c.hueComponent, saturation: min(c.saturationComponent, 0.75) * (dark ? 1 : level * 0.6),
-                                brightness: dark ? level : 0.96, alpha: 1)
-            if dark ? color.luminance <= 0.1 : color.luminance >= 0.58 { return color }
-            level -= 0.02
-        }
-        return NSColor(white: dark ? 0.35 : 0.85, alpha: 1)
     }
 }
