@@ -25,6 +25,7 @@ Una línea tenue muestra su camino: con una mirada sabes cuánto falta.
   (el tiempo que elijas, 5 o 15 minutos) o empezar ya.
 - **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
   o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
+  Las llamadas se detectan desde macOS 14.2.
 - **Siempre puedes salir.** Esc pospone la pausa y, si ya no se puede posponer, mantenerlo pulsado dos segundos la cierra.
 - **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
   Puede quedarse en pantalla hasta que vuelvas.
@@ -44,16 +45,25 @@ Una línea tenue muestra su camino: con una mirada sabes cuánto falta.
 | <img src="docs/img/ajustes-pausas.png" width="380" alt="Ajustes de las pausas"> | <img src="docs/img/ajustes-apariencia.png" width="380" alt="Ajustes de apariencia"> |
 
 ## Instalar
-Por ahora hay que compilarla. Necesitas macOS 14 o posterior y una versión de Xcode compatible con Icon Composer
-(26 o posterior). En la Terminal:
+Necesitas macOS 14 o posterior.
+
+1. Descarga el archivo `.dmg` de la [última versión](https://github.com/orecchiante/Afar/releases/latest).
+2. Ábrelo y arrastra Afar a Aplicaciones.
+3. Abre Afar. La primera vez, macOS avisará de que no puede verificarla, porque no está registrada ante Apple (es un servicio
+   de pago). Si confías en ella, ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta Seguridad y pulsa «Abrir igualmente».
+
+Busca el faro en la barra de menús. Se ha probado en un Mac con chip de Apple; también incluye una versión para Intel, sin probar.
+
+Para quitarla, elige «Salir de Afar» en su menú y arrastra la app de Aplicaciones a la Papelera.
+
+### Compilarla
+Con Xcode 26 o posterior, en la Terminal:
 
 ```bash
 git clone https://github.com/orecchiante/Afar.git
 cd Afar
 ./build.sh install
 ```
-
-Afar queda en Aplicaciones y se abre sola: busca el faro en la barra de menús. Se ha probado en un Mac con chip de Apple.
 
 ## Privacidad
 Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo

@@ -25,6 +25,7 @@ A faint line shows its path, so one glance tells you how much is left.
   (the time you choose, 5, or 15 minutes) or start right away from there.
 - **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
   It also waits while you use the apps you choose, such as the one for your online classes.
+  Calls are detected on macOS 14.2 or later.
 - **You can always leave.** Esc postpones the break and, once it can no longer be postponed, holding it for two seconds
   closes it.
 - **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
@@ -45,17 +46,25 @@ A faint line shows its path, so one glance tells you how much is left.
 | <img src="docs/img/en/ajustes-pausas.png" width="380" alt="Break settings"> | <img src="docs/img/en/ajustes-apariencia.png" width="380" alt="Appearance settings"> |
 
 ## Install
-For now you need to build it yourself. You need macOS 14 or later and a version of Xcode that supports Icon Composer
-(26 or later). In Terminal:
+You need macOS 14 or later.
+
+1. Download the `.dmg` file from the [latest release](https://github.com/orecchiante/Afar/releases/latest).
+2. Open it and drag Afar to Applications.
+3. Open Afar. The first time, macOS will say it cannot verify the app, because it is not registered with Apple (a paid
+   service). If you trust it, go to System Settings → Privacy & Security, scroll down to Security and click “Open Anyway”.
+
+Look for the lighthouse in the menu bar. It has been tested on a Mac with Apple silicon; an Intel version is included, untested.
+
+To remove it, choose “Quit Afar” in its menu and drag the app from Applications to the Trash.
+
+### Build it
+With Xcode 26 or later, in Terminal:
 
 ```bash
 git clone https://github.com/orecchiante/Afar.git
 cd Afar
 ./build.sh install
 ```
-
-Afar goes into Applications and opens by itself: look for the lighthouse in the menu bar. It has been tested on a Mac with
-Apple silicon.
 
 ## Privacy
 Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only

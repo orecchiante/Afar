@@ -2,6 +2,9 @@
 
 - Compilar: `./build.sh`  ·  Compilar e instalar en /Applications: `./build.sh install`
 - Pruebas de la lógica: `swift test`
+- Crear el instalador: `./build.sh dmg` (Apple e Intel, en `build/`)
+- Publicar una versión: con `VERSION` y `CHANGELOG.md` al día y subidos a `main`, `git tag v3.24 && git push origin v3.24`.
+  GitHub la prueba, crea el DMG y lo pone en Releases con las novedades del historial (`.github/workflows/publicar.yml`).
 - Versión: archivo `VERSION` (cambios en `CHANGELOG.md`). Se ve en Ajustes → General.
 - Ajustes guardados: `defaults read io.github.orecchiante.afar`
 
@@ -53,6 +56,7 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - Las traducciones las hizo una IA y no las han revisado hablantes nativos.
 
 ## Limitaciones conocidas
+- La app no está firmada con una cuenta de desarrollador de Apple: quien la descarga debe autorizarla la primera vez.
 - `build.sh` anota en la app la versión de macOS de las herramientas (`vtool`) para que use Liquid Glass; el mínimo sigue
   siendo macOS 14. Compilada solo con `swift build`, se ve con el diseño antiguo.
 - La pantalla compartida se detecta con una función de macOS que no es pública (`Interruption.swift`). Si un día
@@ -60,7 +64,7 @@ Para medirla: `footprint <pid>` del proceso `Afar --break`.
 - «A pantalla completa» solo cuenta si la app de delante es un juego o si algo impide que la pantalla se apague (como hacen
   los videos y las presentaciones). Así, quien trabaja a pantalla completa sigue teniendo pausas. Con una app que mantiene la
   pantalla encendida siempre, como Amphetamine, sí esperaría.
-- Una llamada se reconoce por el micrófono: si solo se escucha, Afar puede no notarla. Para eso están las «apps en las que no
+- Una llamada se reconoce por el micrófono, desde macOS 14.2 (antes, Afar no lo consulta): si solo se escucha, Afar puede no notarla. Para eso están las «apps en las que no
   interrumpir», que cuentan solo mientras son la app de delante: al pasar a otra, la pausa llega a los pocos segundos.
 - La pausa larga que espera el regreso avisa al proceso principal (`waitingForReturn`) al llegar a cero. Sin ese aviso, la
   tomaría por una pausa pegada y la cerraría.

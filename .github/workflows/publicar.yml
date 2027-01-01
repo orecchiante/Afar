@@ -1,0 +1,37 @@
+# Al subir una etiqueta de versión (v3.24), prueba Afar, crea el DMG y lo publica en Releases.
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # el número interno de la app es la cantidad de commits
+      - name: La etiqueta coincide con VERSION
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::La etiqueta es $GITHUB_REF_NAME y VERSION dice $version"; exit 1; }
+      - name: Pruebas
+        run: swift test
+      - name: DMG
+        run: ./build.sh dmg
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Las novedades de esta versión, sacadas del historial.
+          awk -v v="$version" '/^## /{ on = ($2 == v); next } on' CHANGELOG.md > notas.md
+          grep -q '[^[:space:]]' notas.md || { echo "::error::CHANGELOG.md no tiene la versión $version"; exit 1; }
+          (cd build && shasum -a 256 "Afar-$version.dmg" > "Afar-$version.dmg.sha256")
+          gh release create "$GITHUB_REF_NAME" "build/Afar-$version.dmg" "build/Afar-$version.dmg.sha256" \
+            --verify-tag --title "Afar $version" --notes-file notas.md
