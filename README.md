@@ -1,63 +1,64 @@
 <div align="center">
 
-<img src="docs/img/icono.png" width="128" alt="Icono de Afar: un faro sobre el mar">
+<img src="docs/img/icono.png" width="128" alt="Afar icon: a lighthouse over the sea">
 
 # Afar
 
-**Una pausa frente al mar para descansar la vista.**
+**A break by the sea to rest your eyes.**
 
-App gratuita y de código abierto para la barra de menús de macOS.
+A free, open source menu bar app for macOS.
 
-[English](README.en.md)
+[Español](README.es.md)
 
 </div>
 
-![Pausa de Afar: un mar al atardecer con un faro](docs/img/pausa.png)
+![An Afar break: a sea at dusk with a lighthouse](docs/img/en/pausa.png)
 
-Cada 20 minutos, Afar te invita a mirar lejos durante 20 segundos. En la pantalla aparece un paisaje que cambia
-a medida que pasa el tiempo. En la costa, por ejemplo, el sol se esconde justo cuando termina la pausa y el faro se enciende.
-Una línea tenue muestra su camino: con una mirada sabes cuánto falta.
+Every 20 minutes, Afar invites you to look into the distance for 20 seconds. A landscape that changes as time
+passes fills the screen. On the coast, for example, the sun sets just as the break ends, and the lighthouse turns on.
+A faint line shows its path, so one glance tells you how much is left.
 
-![Los cuatro paisajes: cordillera al amanecer, lago de día, costa al atardecer y desierto de noche](docs/img/escenarios.png)
+![The four landscapes: mountains at sunrise, lake by day, coast at sunset, and desert at night](docs/img/escenarios.png)
 
-## Qué hace
-- **Avisa antes.** Diez segundos antes aparece un aviso que se va llenando. Desde ahí puedes posponerla
-  (el tiempo que elijas, 5 o 15 minutos) o empezar ya.
-- **Sabe cuándo esperar.** La pausa espera si estás en una llamada, compartes la pantalla, ves un video a pantalla completa
-  o estás escribiendo. También mientras usas las apps que elijas, por ejemplo la de tus clases en línea.
-  Las llamadas se detectan desde macOS 14.2.
-- **Siempre puedes salir.** Esc pospone la pausa y, si ya no se puede posponer, mantenerlo pulsado dos segundos la cierra.
-- **Pausas largas, si quieres.** Por ejemplo, una de cinco minutos cada tres pausas, para levantarte y moverte.
-  Puede quedarse en pantalla hasta que vuelvas.
-- **No repite siempre lo mismo.** Cada pausa trae una idea distinta: parpadear, soltar los hombros, respirar. O escribe la tuya.
-- **Entiende tus ausencias.** Si dejas de usar el Mac, el contador vuelve a empezar, y si estabas lejos cuando tocaba una pausa, cuenta como hecha. Ver un video no cuenta como ausencia.
-- **Respeta tu horario.** Eliges los días y las horas en que quieres pausas.
-- **Se adapta a ti.** Cuatro paisajes, que puedes dejar que cambien según la hora, y cinco sonidos propios. Cada paisaje
-  tiene cuatro versiones de color, o una a partir del tuyo.
-- **Habla tu idioma.** Español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino (simplificado y
-  tradicional), japonés y coreano. Usa el idioma del Mac.
-- **Casi no se nota.** Ocupa unos 13 MB de memoria mientras espera.
+## What it does
+- **Warns you first.** Ten seconds before a break, a small notice fills up. You can postpone it
+  (the time you choose, 5, or 15 minutes) or start right away from there.
+- **Knows when to wait.** The break waits if you are on a call, sharing your screen, watching a full-screen video or typing.
+  It also waits while you use the apps you choose, such as the one for your online classes.
+  Calls are detected on macOS 14.2 or later.
+- **You can always leave.** Esc postpones the break and, once it can no longer be postponed, holding it for two seconds
+  closes it.
+- **Long breaks, if you want them.** For example, five minutes every third break, to get up and move around.
+  It can stay on screen until you are back.
+- **Doesn’t always say the same thing.** Each break brings a different idea: blink, relax your shoulders, breathe. Or write your own.
+- **Understands when you are away.** Stop using your Mac and the timer starts over. If you were away when a break was due, it counts as taken. Watching a video does not count as being away.
+- **Respects your schedule.** Choose the days and hours when you want breaks.
+- **Adapts to you.** Four landscapes, which can follow the time of day, and five original sounds. Each landscape
+  comes in four color versions, or one made from your own color.
+- **Speaks your language.** English, Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Chinese
+  (Simplified and Traditional), Japanese and Korean. It follows your Mac’s language.
+- **Barely noticeable.** It uses about 13 MB of memory while waiting.
 
-<img src="docs/img/aviso.png" width="570" alt="Aviso previo: cuánto falta, el botón Empezar, los minutos para posponer y el paisaje que viene">
+<img src="docs/img/en/aviso.png" width="544" alt="Notice before a break: time left, the Start button, the minutes to postpone, and the landscape coming up">
 
-| Pausas | Apariencia |
+| Breaks | Appearance |
 | --- | --- |
-| <img src="docs/img/ajustes-pausas.png" width="380" alt="Ajustes de las pausas"> | <img src="docs/img/ajustes-apariencia.png" width="380" alt="Ajustes de apariencia"> |
+| <img src="docs/img/en/ajustes-pausas.png" width="380" alt="Break settings"> | <img src="docs/img/en/ajustes-apariencia.png" width="380" alt="Appearance settings"> |
 
-## Instalar
-Necesitas macOS 14 o posterior.
+## Install
+You need macOS 14 or later.
 
-1. Descarga el archivo `.dmg` de la [última versión](https://github.com/orecchiante/Afar/releases/latest).
-2. Ábrelo y arrastra Afar a Aplicaciones.
-3. Abre Afar. La primera vez, macOS avisará de que no puede verificarla, porque no está registrada ante Apple (es un servicio
-   de pago). Si confías en ella, ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta Seguridad y pulsa «Abrir igualmente».
+1. Download the `.dmg` file from the [latest release](https://github.com/orecchiante/Afar/releases/latest).
+2. Open it and drag Afar to Applications.
+3. Open Afar. The first time, macOS will say it cannot verify the app, because it is not registered with Apple (a paid
+   service). If you trust it, go to System Settings → Privacy & Security, scroll down to Security and click “Open Anyway”.
 
-Busca el faro en la barra de menús. Se ha probado en un Mac con chip de Apple; también incluye una versión para Intel, sin probar.
+Look for the lighthouse in the menu bar. It has been tested on a Mac with Apple silicon; an Intel version is included, untested.
 
-Para quitarla, elige «Salir de Afar» en su menú y arrastra la app de Aplicaciones a la Papelera.
+To remove it, choose “Quit Afar” in its menu and drag the app from Applications to the Trash.
 
-### Compilarla
-Con Xcode 26 o posterior, en la Terminal:
+### Build it
+With Xcode 26 or later, in Terminal:
 
 ```bash
 git clone https://github.com/orecchiante/Afar.git
@@ -65,19 +66,18 @@ cd Afar
 ./build.sh install
 ```
 
-## Privacidad
-Afar no se conecta a internet ni recoge datos. Para saber si estás en una llamada o compartiendo la pantalla, solo
-consulta a macOS si el micrófono o la captura están encendidos. Para no interrumpirte, también consulta si una app ocupa toda la
-pantalla o la mantiene encendida, qué app estás usando, si elegiste
-alguna en la que no interrumpir, y cuándo pulsaste la última tecla, no cuál. No escucha ni mira nada, y no pide permisos.
+## Privacy
+Afar does not connect to the internet or collect data. To know whether you are on a call or sharing your screen, it only
+asks macOS if the microphone or screen capture is on. To avoid interrupting you, it also asks whether an app fills
+the screen or keeps it on, which app you are using, if you chose any not to interrupt, and when you last pressed a key, not which one. It does not listen or watch, and it needs no permissions.
 
-## Participar
-Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal
-hecho en ratos libres, con ayuda de IA, así que la respuesta puede tardar. Las traducciones se
-hicieron con IA: si hablas uno de esos idiomas y algo suena raro, avisa. Cómo está hecha y cómo probarla:
+## Contributing
+Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a
+personal project made in spare time, with help from AI, so replies may take a while. The translations were
+made with AI: if you speak one of these languages and something sounds off, please say so. Development notes (in Spanish):
 [docs/DESARROLLO.md](docs/DESARROLLO.md).
 
-Afar es un recordatorio, no un producto médico. Si tienes molestias en la vista, consulta a un profesional.
+Afar is a reminder, not a medical product. If your eyes bother you, see a professional.
 
-## Licencia
+## License
 [MIT](LICENSE)
