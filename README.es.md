@@ -75,7 +75,7 @@ alguna en la que no interrumpir, y cuándo pulsaste la última tecla, no cuál. 
 Los errores y las ideas son bienvenidos en [Issues](https://github.com/orecchiante/Afar/issues). Es un proyecto personal
 hecho en ratos libres, con ayuda de IA, así que la respuesta puede tardar. Las traducciones se
 hicieron con IA: si hablas uno de esos idiomas y algo suena raro, avisa. Cómo está hecha y cómo probarla:
-[docs/DESARROLLO.md](docs/DESARROLLO.md).
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (en inglés).
 
 Afar es un recordatorio, no un producto médico. Si tienes molestias en la vista, consulta a un profesional.
 

@@ -74,8 +74,8 @@ the screen or keeps it on, which app you are using, if you chose any not to inte
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/orecchiante/Afar/issues), in English or Spanish. This is a
 personal project made in spare time, with help from AI, so replies may take a while. The translations were
-made with AI: if you speak one of these languages and something sounds off, please say so. Development notes (in Spanish):
-[docs/DESARROLLO.md](docs/DESARROLLO.md).
+made with AI: if you speak one of these languages and something sounds off, please say so. Development notes:
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 Afar is a reminder, not a medical product. If your eyes bother you, see a professional.
 

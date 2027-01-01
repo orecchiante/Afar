@@ -1,212 +1,216 @@
-# Historial de versiones
+# Changelog
 
-El número de versión está en el archivo `VERSION`. `./build.sh` lo copia a la app.
+The version number lives in the `VERSION` file. `./build.sh` copies it into the app.
 
 ## 3.24 — 2027-01-01
-- Afar se puede descargar ya lista, en un archivo DMG, para Mac con chip de Apple o Intel (en Intel no se ha probado).
-- Al compilarla, si falta Xcode 26 o algo falla, el mensaje dice qué pasa.
+- Afar can now be downloaded ready to use, as a DMG file, for Macs with Apple silicon or Intel (not tested on Intel).
+- When building it, if Xcode 26 is missing or something fails, the message says what went wrong.
 
 ## 3.23 — 2026-12-25
-- En el aviso previo a la pausa, el puntero se convierte en una mano al pasar por los botones.
+- In the notice before a break, the pointer turns into a hand over the buttons.
 
 ## 3.22 — 2026-12-25
-- Al terminar lo que retrasaba la pausa, el menú ya no dice por unos segundos «llamada en curso» sin haberla.
+- When whatever was delaying the break ends, the menu no longer says “call in progress” for a few seconds without one.
 
 ## 3.21 — 2026-12-25
-- Icono nuevo en la pestaña «Apariencia»: el anterior se veía achatado al lado de los demás.
-- La ventana de ajustes gasta un tercio menos de memoria (de unos 57 a 38 MB), y la pausa, algo menos.
-- Si el menú falla, ya no se toma por una opción elegida: podía detener las pausas sin pedirlo.
-- El reposo del Mac cuenta como descanso aunque esté apagado «Reiniciar el contador si no uso el Mac».
-- Una llamada larga sin tocar el Mac ya no cuenta como ausencia, y no empiezan pausas con la pantalla apagada.
-- «Hasta mañana» acierta los días en que cambia la hora, y atrasar el reloj ya no deja horas sin pausas.
-- Un horario con la misma hora al empezar y al terminar vale por 24 horas.
+- New icon for the “Appearance” tab: the old one looked squashed next to the others.
+- The settings window uses a third less memory (from about 57 to 38 MB), and the break a little less.
+- If the menu fails, it is no longer taken as a chosen option: it could turn off breaks without being asked.
+- Time with the Mac asleep counts as rest even if “Restart the timer when I’m away” is off.
+- A long call without touching the Mac no longer counts as being away, and breaks don’t start with the display off.
+- “Until Tomorrow” is right on days when the clocks change, and setting the clock back no longer leaves hours without breaks.
+- A schedule with the same start and end time means 24 hours.
 
 ## 3.20 — 2026-12-25
-- La pausa larga explica qué hace aunque esté apagada: «Cada 3 pausas, una de 5 min». Ahora está dentro de «Ritmo».
-- La ventana de ajustes es menos alta.
-- Las flechas de «Una pausa cada» van de 5 en 5 minutos. Escribiendo se puede poner cualquier número.
+- The long break explains what it does even when it is off: “Every 3 breaks, for 5 min”. It is now inside “Rhythm”.
+- The settings window is shorter.
+- The arrows in “Take a break every” go in steps of 5 minutes. You can type any number.
 
 ## 3.19 — 2026-12-25
-- Tres tarjetas en los ajustes para elegir cuánto se deja posponer la pausa: flexible, equilibrada o firme.
-  Sustituyen al número de veces.
-- En la pausa, los segundos van junto al texto y al botón, no en la otra esquina.
-- «Probar pausa» se lee también cuando la ventana de ajustes queda detrás de otra.
+- Three cards in the settings to choose how far a break can be postponed: flexible, balanced or firm.
+  They replace the number of times.
+- During a break, the seconds are next to the text and the button, not in the opposite corner.
+- “Try a Break” is also readable when the settings window is behind another one.
 
 ## 3.18 — 2026-12-24
-- El paisaje marca el tiempo de la pausa: una línea tenue muestra el camino del sol, la luna o el velero, lo que ya
-  recorrió y dónde termina.
-- Al terminar, el resplandor del sol o la luna crece un instante.
-- En la pausa, los segundos son más grandes y «esc» se ve como una tecla.
-- En el aviso, los tiempos para posponer son el elegido en los ajustes y los más largos.
-- Los ajustes empiezan con el paisaje de ahora y un resumen de lo elegido. Las opciones de algo apagado se ocultan.
+- The landscape keeps the time of the break: a faint line shows the path of the sun, the moon or the sailboat, how much
+  it has covered and where it ends.
+- At the end, the glow of the sun or the moon grows for a moment.
+- During a break, the seconds are larger and “esc” looks like a key.
+- In the notice, the times to postpone are the one chosen in the settings and the longer ones.
+- The settings start with the current landscape and a summary of your choices. Options for something turned off are hidden.
 
 ## 3.17 — 2026-12-24
-- El aviso previo es una tarjeta con el paisaje de la pausa que viene, una barra con el tiempo que falta y botones con su
-  unidad: «1 min», «5 min», «15 min».
-- La pausa vuelve a tener un solo botón para posponer, más grande. Los demás tiempos están en el aviso.
-- Los controles de los ajustes toman el color del paisaje, salvo que hayas elegido un color de acento en tu Mac.
+- The notice before a break is a card with the landscape of the coming break, a bar with the time left and buttons with
+  their unit: “1 min”, “5 min”, “15 min”.
+- The break has a single, larger button to postpone again. The other times are in the notice.
+- The controls in the settings take the color of the landscape, unless you chose an accent color on your Mac.
 
 ## 3.16 — 2026-12-24
-- En la pausa también se ven los tiempos para posponer (1, 5 y 15 minutos), en lugar de una flecha con un menú.
-- En chino y japonés, el botón «Empezar» del aviso ya no sale apretado en un círculo.
+- The times to postpone (1, 5 and 15 minutes) are also visible during a break, instead of an arrow with a menu.
+- In Chinese and Japanese, the “Start” button in the notice is no longer squeezed into a circle.
 
 ## 3.15 — 2026-12-24
-- El aviso previo es más grande, destaca «Empezar» y muestra a la vista los tiempos para posponer, sin abrir ningún menú.
-- En la pausa, el contador dice «17 s» en vez de un número suelto.
-- En los ajustes, cada sección lleva un icono con el color del paisaje elegido, y las opciones apagadas se leen mejor.
+- The notice before a break is larger, highlights “Start” and shows the times to postpone without opening a menu.
+- During a break, the countdown says “17 s” instead of a bare number.
+- In the settings, each section has an icon in the color of the chosen landscape, and disabled options are easier to read.
 
 ## 3.14 — 2026-12-24
-- Si llevas dos minutos o más lejos del Mac cuando toca una pausa, o acabas de volver, cuenta como hecha: ya no sale ante una
-  silla vacía ni te recibe al sentarte.
-- Posponer 1, 5 o 15 minutos, desde la flecha junto a «Posponer», en el aviso y en la pausa.
-- Afar ya no viene con un horario puesto. Quien ya la usaba conserva el suyo.
-- VoiceOver dice la pausa al empezar y al terminar, y los botones de la pausa se pueden usar con Tab, espacio e Intro.
-- En el menú, cuándo toca la próxima pausa se lee mejor.
+- If you have been away from the Mac for two minutes or more when a break is due, or have just come back, it counts as
+  taken: it no longer appears in front of an empty chair or greets you when you sit down.
+- Postpone 1, 5 or 15 minutes, from the arrow next to “Postpone”, in the notice and during the break.
+- Afar no longer comes with a schedule. Anyone already using it keeps theirs.
+- VoiceOver announces the break when it starts and ends, and the break’s buttons work with Tab, Space and Return.
+- In the menu, the time of the next break is easier to read.
 
 ## 3.13 — 2026-12-24
-Ajustes de diseño según las guías de Apple:
-- Siempre se puede salir de una pausa: si no hay botón para posponer, basta con mantener pulsado Esc dos segundos.
-- Los ajustes se abren en la última pestaña que usaste, y sus botones de minimizar y ampliar van atenuados.
-- Menús completos en los ajustes: «Acerca de Afar», «Ajustes…» (⌘,), «Ocultar», «Rehacer» y «Zoom».
-- Con «Aumentar contraste», los bordes y los textos de la pausa, el aviso y los ajustes se marcan más.
-- La cuenta atrás se lee mejor y el botón para quitar una app es más fácil de pulsar.
+Design adjustments following Apple’s guidelines:
+- You can always leave a break: if there is no button to postpone, just hold Esc for two seconds.
+- The settings open on the last tab you used, and their minimize and zoom buttons are dimmed.
+- Complete menus in the settings: “About Afar”, “Settings…” (⌘,), “Hide”, “Redo” and “Zoom”.
+- With “Increase contrast”, the borders and text of the break, the notice and the settings stand out more.
+- The countdown is easier to read and the button to remove an app is easier to click.
 
 ## 3.12.1 — 2026-12-22
-- Si la próxima pausa cae fuera de tu horario, el menú ya no la anuncia: dice cuándo vuelven las pausas. Tampoco sale su aviso.
+- If the next break falls outside your schedule, the menu no longer announces it: it says when breaks resume. Its notice
+  doesn’t appear either.
 
 ## 3.12 — 2026-12-22
-- Apps en las que no interrumpir: eliges cuáles y la pausa espera mientras las usas. El menú dice cuál la retrasa.
-- El texto de la pausa va cambiando, con seis ideas para las pausas cortas y tres para las largas. Se puede apagar, y quien
-  ya había escrito su propio texto lo conserva.
-- Opción para que la pausa larga siga en pantalla hasta que pulses «Volver». Viene apagada.
+- Apps not to interrupt: you choose which, and the break waits while you use them. The menu says which one is delaying it.
+- The break text changes, with six ideas for short breaks and three for long ones. It can be turned off, and anyone who
+  had already written their own text keeps it.
+- Option to keep the long break on screen until you click “I’m Back”. Off by default.
 
 ## 3.11 — 2026-12-22
-- Costa: al oscurecer salen las estrellas y el horizonte se enciende. El cabo tiene rocas, espuma y la casa del farero.
-- Cordillera: la nieve se tiñe con el primer sol, se apagan las últimas estrellas y pasa un cóndor.
-- Lago: el velero va hacia un pueblito en la otra orilla, el agua brilla y hay juncos.
-- Desierto: cactus en silueta y un halo de luna más limpio, sin estrellas dentro de la luna.
-- Si se conecta un monitor o cambia la resolución durante la pausa, la pausa vuelve a cubrir todas las pantallas.
+- Coast: as it gets dark, the stars come out and the horizon lights up. The cape has rocks, foam and the keeper’s house.
+- Mountains: the snow takes the color of the first sun, the last stars fade and a condor flies by.
+- Lake: the sailboat heads for a small village on the other shore, the water glitters and there are reeds.
+- Desert: cactus silhouettes and a cleaner moon halo, with no stars inside the moon.
+- If a display is connected or the resolution changes during a break, the break covers all the screens again.
 
 ## 3.10 — 2026-12-22
-- Todos los paisajes tienen cuatro versiones de color, o una a partir de tu color. Cada uno recuerda la suya.
-- Desierto: observatorio nuevo, con un láser que se enciende al abrir la cúpula, luz de luna en los volcanes y una duna.
-- Lago: nubes, reflejo del volcán, bosque y velero más cuidados.
-- Cordillera: nieve menos regular, refugio con volumen y pinos.
+- Every landscape has four color versions, or one made from your color. Each one remembers its own.
+- Desert: new observatory, with a laser that turns on when the dome opens, moonlight on the volcanoes and a dune.
+- Lake: more polished clouds, volcano reflection, forest and sailboat.
+- Mountains: less regular snow, a cabin with depth and pine trees.
 
 ## 3.9 — 2026-12-22
-- Tres paisajes nuevos, cada uno con su momento del día: cordillera al amanecer, lago de día y desierto de noche.
-- «Según la hora»: Afar elige el paisaje de acuerdo con el momento del día.
-- La costa conserva sus colores, en una fila propia. «Alba» ahora se llama «Ocaso», porque el sol se pone.
-- La vista previa de los ajustes muestra cada paisaje en su mejor momento.
+- Three new landscapes, each with its own time of day: mountains at sunrise, lake by day and desert at night.
+- “Time of day”: Afar chooses the landscape to match the time of day.
+- The coast keeps its colors, in a row of their own. “Dawn” is now called “Sunset”, because the sun goes down.
+- The preview in the settings shows each landscape at its best moment.
 
 ## 3.8 — 2026-12-22
-- Los ajustes usan Liquid Glass, el diseño actual de macOS. Afar sigue funcionando desde macOS 14, con el diseño de esa versión.
+- The settings use Liquid Glass, the current macOS design. Afar still works on macOS 14 and later, with that version’s design.
 
 ## 3.7.1 — 2026-12-22
-- Interrupciones: textos más claros y nota de privacidad completa.
-- Las notas y las unidades de los ajustes se leen mejor en modo claro.
-- Los interruptores responden al pulsar en cualquier parte de su fila.
+- Interruptions: clearer text and a complete privacy note.
+- The notes and units in the settings are easier to read in light mode.
+- Switches respond to a click anywhere in their row.
 
 ## 3.7 — 2026-12-22
-- La pausa espera si hay un video, un juego o una presentación a pantalla completa.
-- La pausa espera a que termines de escribir, como mucho un minuto.
-- Pausas largas opcionales, para levantarse: vienen apagadas y se activan en Ajustes → Pausas.
-- Botón «Empezar» en el aviso, para hacer la pausa sin esperar.
-- Los ajustes tienen una pestaña nueva, Interrupciones, con el aviso, las esperas y la inactividad.
+- The break waits if there is a full-screen video, game or presentation.
+- The break waits for you to finish typing, for up to one minute.
+- Optional long breaks, to get up: they are off by default and can be turned on in Settings → Breaks.
+- “Start” button in the notice, to take the break without waiting.
+- The settings have a new tab, Interruptions, with the notice, the waits and inactivity.
 
 ## 3.6 — 2026-12-21
-- Afar en trece idiomas: español, inglés, portugués, francés, alemán, italiano, ruso, árabe, hindi, chino simplificado
-  y tradicional, japonés y coreano. Sigue el idioma del Mac y, si no está traducido, usa el inglés.
-- Las horas y el primer día de la semana se muestran como en el resto del Mac.
-- En árabe, la app y el paisaje de la pausa se ven de derecha a izquierda.
+- Afar in thirteen languages: Spanish, English, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Simplified
+  and Traditional Chinese, Japanese and Korean. It follows the Mac’s language and falls back to English.
+- Times and the first day of the week are shown as in the rest of the Mac.
+- In Arabic, the app and the break’s landscape run from right to left.
 
 ## 3.5 — 2026-12-21
-- Preparación para código abierto: licencia MIT, portada en español e inglés y notas de desarrollo aparte.
-- Identificador nuevo de la app: `io.github.orecchiante.afar`.
+- Preparation for open source: MIT license, README in Spanish and English, and separate development notes.
+- New app identifier: `io.github.orecchiante.afar`.
 
 ## 3.4 — 2026-12-21
-- Nueva pestaña «General» en los ajustes, con el inicio de sesión y la versión. «Pausas» queda más corta.
+- New “General” tab in the settings, with open at login and the version. “Breaks” is now shorter.
 
 ## 3.3.1 — 2026-12-21
-- Corregido: la ventana de ajustes ya no queda tapada por el Dock. Se adapta a la pantalla, se puede cambiar de alto y se desplaza si no cabe.
+- Fixed: the settings window is no longer covered by the Dock. It adapts to the screen, its height can be changed and it
+  scrolls if it doesn’t fit.
 
 ## 3.3 — 2026-12-21
-- Si una pausa se queda pegada, Afar la cierra sola para que no siga tapando la pantalla.
-- Fuera de horario y con las pausas detenidas, la app revisa el reloj cada 10 minutos en vez de cada 30 segundos.
-- Código repetido unificado.
+- If a break gets stuck, Afar closes it by itself so that it doesn’t keep covering the screen.
+- Outside the schedule and with breaks off, the app checks the clock every 10 minutes instead of every 30 seconds.
+- Repeated code unified.
 
 ## 3.2 — 2026-12-21
-- El aviso previo se va llenando con el color del paisaje hasta que empieza la pausa.
-- Márgenes del aviso corregidos: mismos espacios a ambos lados y botón mejor encajado.
+- The notice before a break fills up with the color of the landscape until the break starts.
+- Notice margins fixed: equal space on both sides and a better placed button.
 
 ## 3.1 — 2026-12-21
-- El aviso previo permite posponer la pausa, con el mismo límite de siempre.
-- El aviso sale en todas las pantallas, con fondo sólido y borde para que se distinga mejor.
-- Si la pausa esperó a que terminara una llamada, el aviso dice «Pausa pendiente».
+- The notice before a break lets you postpone it, with the same limit as always.
+- The notice appears on every screen, with a solid background and a border so that it stands out.
+- If the break was waiting for a call to end, the notice says “Pending break”.
 
 ## 3.0 — 2026-12-21
-- La pausa espera si hay una llamada (micrófono en uso) o si se comparte, graba o duplica la pantalla.
-- Aviso pequeño 10 segundos antes de cada pausa; se puede apagar.
-- Las pausas detenidas se recuerdan aunque la app se reinicie.
-- El menú dice cuándo vuelven las pausas fuera de horario y desactiva «Reiniciar el contador» cuando no hace nada.
-- Los ajustes se abren la primera vez que se usa la app.
-- Con «Reducir movimiento» del Mac, el paisaje de la pausa se queda quieto.
-- Corregido: con las pausas detenidas, la app revisaba el reloj cinco veces por segundo.
+- The break waits if there is a call (microphone in use) or if the screen is being shared, recorded or mirrored.
+- Small notice 10 seconds before each break; it can be turned off.
+- Turned-off breaks are remembered even if the app restarts.
+- The menu says when breaks resume outside the schedule, and disables “Restart Timer” when it does nothing.
+- The settings open the first time the app is used.
+- With the Mac’s “Reduce motion”, the break’s landscape stays still.
+- Fixed: with breaks off, the app checked the clock five times per second.
 
 ## 2.7 — 2026-12-21
-- Todos los sonidos propios bajan al empezar la pausa y suben al terminar (Acorde, Madera y Brisa iban al revés).
-- Los sonidos propios suenan igual de fuerte entre sí y ya no se cortan de golpe.
-- Los sonidos del Mac suenan más fuerte y se repiten dos veces al terminar.
+- All the original sounds go down when the break starts and up when it ends (Chord, Wood and Breeze did the opposite).
+- The original sounds are equally loud and no longer cut off abruptly.
+- The Mac’s sounds are louder and play twice at the end.
 
 ## 2.6 — 2026-12-21
-- Los iconos de color tienen el brillo y las esquinas del original, para que se vean como una familia.
-- El faro se distingue mejor en «Noche» y con un «Tu color» muy claro.
-- Dibujo más simple en los tamaños pequeños, y techo redondeado en el faro de la barra.
+- The colored icons have the shine and corners of the original, so that they look like a family.
+- The lighthouse stands out more in “Night” and with a very light “Your color”.
+- Simpler drawing at small sizes, and a rounded roof on the menu bar lighthouse.
 
 ## 2.5 — 2026-12-21
-- Pausa: el texto ya no salta al terminar y «¡Listo!» se alcanza a leer.
-- Pausa: la tecla Esc pospone, y el botón desaparece en los últimos segundos.
-- Pausa: el texto crece en pantallas grandes; con varios monitores solo sale en el que se está usando.
-- Pausa: mensaje más grande y contador en segundos cuando queda menos de un minuto.
+- Break: the text no longer jumps at the end and there is time to read “Done!”.
+- Break: the Esc key postpones, and the button disappears in the last few seconds.
+- Break: the text grows on large screens; with several displays it only appears on the one in use.
+- Break: larger message, and a countdown in seconds when less than a minute is left.
 
 ## 2.4.1 — 2026-12-21
-- Corregido: al menú de la barra le faltaba espacio debajo de la última opción.
-- Corregido: con un monitor encima de otro, el menú podía abrirse en la pantalla equivocada.
+- Fixed: the menu bar menu was missing space below the last option.
+- Fixed: with one display above another, the menu could open on the wrong screen.
 
 ## 2.4 — 2026-12-21
-- Ajustes más claros: textos nuevos, días como «Lu Ma Mi…» y título en el bloque de paisajes.
-- Dos notas explican que ver un video no cuenta como ausencia y que el paisaje también cambia el icono.
-- Las opciones que dependen de un interruptor apagado se atenúan enteras.
-- Mensaje de la pausa por defecto más claro.
+- Clearer settings: new text, short day names and a title for the landscapes block.
+- Two notes explain that watching a video doesn’t count as being away and that the landscape also changes the icon.
+- Options that depend on a switch that is off are dimmed entirely.
+- Clearer default break message.
 
 ## 2.3 — 2026-12-21
-- Menú más claro: «Hacer una pausa ahora», «Detener las pausas», «Reiniciar el contador» y «Salir de Afar», separado de los ajustes.
-- El menú muestra en minutos lo que falta para la próxima pausa.
-- El faro de la barra se atenúa mientras las pausas están detenidas.
+- Clearer menu: “Take a Break Now”, “Turn Off Breaks”, “Restart Timer” and “Quit Afar”, separate from the settings.
+- The menu shows the time left until the next break in minutes.
+- The menu bar lighthouse is dimmed while breaks are off.
 
 ## 2.2.1 — 2026-12-21
-- La versión se ve en los ajustes (Pausas → General) y ya no en el menú de la barra.
+- The version is shown in the settings (Breaks → General) and no longer in the menu bar menu.
 
 ## 2.2 — 2026-12-21
-- El icono de la app toma los colores del paisaje elegido, también con «Tu color». «Hora azul» conserva el original.
-- Las muestras de paisaje quedan centradas en los ajustes; el selector de «Tu color» va encima de su muestra.
+- The app icon takes the colors of the chosen landscape, also with “Your color”. “Blue hour” keeps the original.
+- The landscape samples are centered in the settings; the “Your color” picker sits on top of its sample.
 
 ## 2.1 — 2026-12-21
-- La pausa también suena al terminar. Los cinco sonidos propios tienen su final, con la melodía al revés; los del Mac se repiten.
-- Al elegir o escuchar un sonido en los ajustes se oyen el inicio y el final.
+- The break also plays a sound when it ends. The five original sounds have their own ending, with the melody reversed;
+  the Mac’s are repeated.
+- Choosing or listening to a sound in the settings plays both the start and the end.
 
 ## 2.0.1 — 2026-12-21
-- Corregido: ver un video sin tocar el Mac se tomaba por descanso y reiniciaba el contador, así que la pausa no llegaba.
-- El contador se reinicia tras 10 minutos sin usar el Mac (antes 5), para no confundir la lectura con una ausencia.
+- Fixed: watching a video without touching the Mac was taken as rest and restarted the timer, so the break never came.
+- The timer restarts after 10 minutes without using the Mac (it was 5), so that reading isn’t mistaken for being away.
 
 ## 2.0 — 2026-12-21
-- Pantalla de pausa nueva: mar, sol que se pone con el tiempo y faro que se enciende al final. Cuatro paisajes y uno a partir de un color propio.
-- El paisaje se dibuja con formas y no con imágenes: la pausa ocupa ~20 MB.
-- Icono nuevo: un faro, también en la barra de menús.
-- Ajustes rediseñados en dos pestañas, con vista previa del paisaje.
-- Selector de sonido: cinco propios y los del Mac.
-- Corregido: los ajustes aparecen en el Dock, y «Ajustes…» trae la ventana al frente si ya estaba abierta.
-- Corregido: un número escrito sin pulsar Intro se perdía.
-- Corregido: al despertar el Mac podía saltar una pausa atrasada.
-- Corregido: «Iniciar pausa ahora» reactivaba las pausas detenidas.
-- Copiar, pegar y cerrar con el teclado funcionan en los ajustes.
+- New break screen: a sea, a sun that sets as time passes and a lighthouse that turns on at the end. Four landscapes and
+  one made from your own color.
+- The landscape is drawn with shapes instead of images: the break uses ~20 MB.
+- New icon: a lighthouse, also in the menu bar.
+- Settings redesigned in two tabs, with a landscape preview.
+- Sound picker: five original sounds and the Mac’s own.
+- Fixed: the settings appear in the Dock, and “Settings…” brings the window to the front if it was already open.
+- Fixed: a number typed without pressing Return was lost.
+- Fixed: an overdue break could appear when the Mac woke up.
+- Fixed: “Start break now” turned breaks back on when they were off.
+- Copy, paste and close from the keyboard work in the settings.

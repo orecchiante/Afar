@@ -13,16 +13,16 @@ fail() { printf '\n✗ %s\n' "$@" >&2; exit 1; }
 # Ejecuta una herramienta en silencio y, si falla, muestra lo que dijo.
 quiet() {
   local out
-  out="$("$@" 2>&1)" || { printf '%s\n' "$out" >&2; fail "Falló «$2». / “$2” failed."; }
+  out="$("$@" 2>&1)" || { printf '%s\n' "$out" >&2; fail "“$2” failed. / Falló «$2»."; }
 }
 
 # Hace falta Xcode completo: las herramientas de línea de comandos no traen las del icono ni las de las traducciones.
 XCODE="$(xcodebuild -version 2>/dev/null | awk 'NR == 1 { split($2, v, "."); print v[1] }' || true)"
 if [ "${XCODE:-0}" -lt 26 ]; then
-  fail "Afar necesita Xcode 26 o posterior. Instálalo desde la App Store y ábrelo una vez.
-  Si ya lo tienes, elígelo con: sudo xcode-select -s /Applications/Xcode.app" \
-       "Afar needs Xcode 26 or later. Install it from the App Store and open it once.
-  If you already have it, select it with: sudo xcode-select -s /Applications/Xcode.app"
+  fail "Afar needs Xcode 26 or later. Install it from the App Store and open it once.
+  If you already have it, select it with: sudo xcode-select -s /Applications/Xcode.app" \
+       "Afar necesita Xcode 26 o posterior. Instálalo desde la App Store y ábrelo una vez.
+  Si ya lo tienes, elígelo con: sudo xcode-select -s /Applications/Xcode.app"
 fi
 
 mkdir -p build
@@ -63,7 +63,7 @@ quiet xcrun actool "$PWD/Resources/Afar.icon" --compile "$PWD/$APP/Contents/Reso
   --output-partial-info-plist "$PWD/build/icon-partial.plist"
 codesign --force --sign - --options runtime "$APP"
 codesign --verify --verbose "$APP"
-echo "Listo: $APP (versión $VERSION, build $BUILD)"
+echo "Done: $APP (version $VERSION, build $BUILD)"
 
 if [ "${1:-}" = "install" ]; then
   pkill -x Afar 2>/dev/null || true
@@ -71,7 +71,7 @@ if [ "${1:-}" = "install" ]; then
   rm -rf /Applications/Afar.app
   cp -R "$APP" /Applications/Afar.app
   open /Applications/Afar.app
-  echo "Instalado en /Applications/Afar.app"
+  echo "Installed in /Applications/Afar.app"
 fi
 
 if [ "${1:-}" = "dmg" ]; then
@@ -82,5 +82,5 @@ if [ "${1:-}" = "dmg" ]; then
   ln -s /Applications build/dmg/Applications
   hdiutil create -volname Afar -srcfolder build/dmg -fs HFS+ -format UDZO "$DMG"
   rm -rf build/dmg
-  echo "Listo: $DMG"
+  echo "Done: $DMG"
 fi
